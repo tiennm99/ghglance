@@ -10,7 +10,6 @@ Fix the Markdown-blog misattribution case (and any repo where linguist's byte vi
 
 - **Approach**: `GET /repos/{owner}/{repo}/commits/{sha}` per commit → classify each file with `go-enry`. Weight by `additions + deletions`.
 - **Cost**: ~1 REST call per commit. At current defaults (30 seed repos × 500 commits = 15 000 commits worst case) this is heavy; opt-in flag, schedule weekly not daily.
-- **Research**: `plans/reports/researcher-260418-2001-accurate-language-stats.md`.
 - **Status**: designed, not implemented.
 
 ### Partial bare clone for lifetime language stats (`-deep`)

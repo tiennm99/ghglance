@@ -59,7 +59,6 @@ ghglance/
 │   ├── release.yml                      # GHCR image + cross-platform binaries on tag
 │   └── demo.yml                         # Renders every theme for the repo owner on push to main
 ├── docs/                                # This directory
-├── plans/                               # Research reports + implementation plans
 └── demo/                                # Auto-generated gallery
     ├── README.md                         # Lightweight index (links only, zero images)
     └── <theme>/                          # Per-theme page: every SVG, two per row
