@@ -107,6 +107,9 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           fetch-depth: 0
+          # The built-in token can never move a tag across a commit that
+          # changes .github/workflows; this fine-grained token has Workflows write.
+          token: ${{ secrets.MAJOR_TAG_TOKEN }}
       - name: Retag major version
         env:
           TAG: ${{ github.ref_name }}
