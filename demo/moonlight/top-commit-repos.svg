@@ -34,6 +34,6 @@
   <circle cx="24" cy="171" r="4" fill="#f1e05a"/>
   <text x="34" y="175" font-size="12" fill="#f8f8f8">composes</text>
   <rect x="196" y="167" width="66" height="10" rx="3" fill="#ff757f" fill-opacity="0.15"/>
-  <rect x="196" y="167" width="11.05" height="10" rx="3" fill="#ff757f"/>
-  <text x="334" y="175" font-size="12" font-weight="600" fill="#ff757f" text-anchor="end">282</text>
+  <rect x="196" y="167" width="11.12" height="10" rx="3" fill="#ff757f"/>
+  <text x="334" y="175" font-size="12" font-weight="600" fill="#ff757f" text-anchor="end">284</text>
 </svg>
