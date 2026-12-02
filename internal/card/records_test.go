@@ -121,10 +121,10 @@ func TestRecordsCardSVG(t *testing.T) {
 	out := string(svg)
 
 	mustContain := []string{
-		"Records (all time)",
-		"Best day", "88 on 2026-04-18",
-		"Best month", "in Apr 2026",
-		"Best week",
+		"Contribution Records",
+		"Best day", ">Apr 18, 2026</tspan>", ">88</tspan>",
+		"Best month", ">Apr 2026</tspan>",
+		"Best week", ">week of Apr 12, 2026</tspan>",
 	}
 	for _, s := range mustContain {
 		if !strings.Contains(out, s) {
@@ -154,5 +154,30 @@ func TestRecordsCardEmptyProfile(t *testing.T) {
 	}
 	if !strings.Contains(out, "—") {
 		t.Error("empty profile should emit em-dash placeholder")
+	}
+}
+
+// TestRecordsRowsFitBesideLabels guards the end-anchored note and value,
+// which TestCardsFitFrame cannot measure because the <text> holds tspans: at
+// the 0.6 em estimate, even a 10-digit count and its note must start right of
+// the longest label, the week note dropping its prefix to make room.
+func TestRecordsRowsFitBesideLabels(t *testing.T) {
+	var days []github.DailyContribution
+	start := time.Date(2026, 9, 28, 0, 0, 0, 0, time.UTC)
+	for i := 0; i < 7; i++ {
+		days = append(days, github.DailyContribution{Date: start.AddDate(0, 0, i), Count: 300_000_000})
+	}
+	rows := buildRecordRows(&github.Profile{DailyContributionsAllTime: days, WeekStart: time.Monday})
+	for _, r := range rows {
+		if !recordFits(r) {
+			t.Errorf("%s: note %q and value %q overlap the label", r.label, r.note, r.value)
+		}
+	}
+	if rows[1].note != "Sep 28, 2026" {
+		t.Errorf("week note = %q, want the short form for a 10-digit count", rows[1].note)
+	}
+	small := buildRecordRows(&github.Profile{DailyContributionsAllTime: days[:1], WeekStart: time.Monday})
+	if small[1].note != "week of Sep 28, 2026" {
+		t.Errorf("week note = %q, want the full form", small[1].note)
 	}
 }

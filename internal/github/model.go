@@ -95,11 +95,10 @@ type RepoCommits struct {
 }
 
 // OutsidePRs holds last-year counts of the user's PRs to public repos outside
-// their own namespaces. Each count dates PRs by its own event: Opened by
-// creation, Merged by merge, Closed (closed without merging) by close. Open
-// is every PR still open, whatever its age.
+// their own namespaces. Each count dates PRs by its own event: Merged by
+// merge, Closed (closed without merging) by close. Open is every PR still
+// open, whatever its age.
 type OutsidePRs struct {
-	Opened int
 	Merged int
 	Closed int
 	Open   int

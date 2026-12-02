@@ -36,7 +36,7 @@ func renderHeatmap(title string, days []github.DailyContribution, weekStart time
 		cellSize = 8
 		cellGap  = 1
 		leftPad  = 30
-		topPadA  = 45 // top half origin (month labels land at topPadA - 4)
+		topPadA  = 52 // top half origin; month labels at topPadA - 4 clear the title
 		halfGap  = 13 // vertical space between the two halves
 	)
 	halfH := 7*(cellSize+cellGap) - cellGap // 7 rows of cells occupy this many px
@@ -46,8 +46,7 @@ func renderHeatmap(title string, days []github.DailyContribution, weekStart time
 	b.WriteString(header(width, height, t.Background, t.Stroke, t.StrokeOpacity, t.Title, title))
 
 	if len(days) == 0 {
-		fmt.Fprintf(&b, `
-  <text x="25" y="100" font-size="13" fill="%s">No contribution data available.</text>`, t.Muted)
+		writeEmpty(&b, "No contribution data available.", t)
 		b.WriteString(footer)
 		return []byte(b.String())
 	}
@@ -73,6 +72,7 @@ func renderHeatmap(title string, days []github.DailyContribution, weekStart time
 	for _, h := range halves {
 		renderHeatmapHalf(&b, cells, h.startWeek, h.endWeek, h.topPad, leftPad, cellSize, cellGap, ramp, limits, weekStart, t)
 	}
+	writeHeatmapTotal(&b, days, topPadA+halfH, t)
 
 	b.WriteString(footer)
 	return []byte(b.String())
@@ -132,6 +132,23 @@ func renderHeatmapHalf(b *strings.Builder, cells []github.DailyContribution, sta
 	}
 }
 
+// writeHeatmapTotal prints the window's contribution sum in the gutter right
+// of the grid, which ends at x=272 even for a 54-week grid (27 weeks per
+// half), so a right-anchored value at x=330 has 58 px: a compactInt value is
+// at most 4 characters, 48 px at 20 px. The caption sits at baseY, level with
+// the bottom of the top half.
+func writeHeatmapTotal(b *strings.Builder, days []github.DailyContribution, baseY int, t theme.Theme) {
+	total := 0
+	for _, d := range days {
+		total += d.Count
+	}
+	fmt.Fprintf(b, `
+  <text x="330" y="%d" font-size="20" font-weight="700" fill="%s" text-anchor="end">%s</text>
+  <text x="330" y="%d" font-size="%d" fill="%s" text-anchor="end">total</text>`,
+		baseY-14, t.Accent, compactInt(total),
+		baseY, fontAxis, t.Text)
+}
+
 // padToWeekGrid prepends zero-date slots so the returned slice is a clean
 // weeks×7 grid where row 0 corresponds to the configured weekStart. For
 // example, with weekStart = time.Monday, a series beginning on a Thursday
@@ -155,11 +172,13 @@ func padToWeekGrid(days []github.DailyContribution, weekStart time.Weekday) []gi
 // spelling.
 var weekdayShort = [7]string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"}
 
-// heatmapRamp returns the five cell colors, from an empty day (bucket 0, the
-// card background) to the busiest day (bucket 4, the accent).
+// heatmapRamp returns the five cell colors, from an empty day (bucket 0, a
+// faint accent tint) to the busiest day (bucket 4, the accent). Bucket 0 is
+// tinted rather than the bare background so zero days still draw a cell and
+// the calendar has no holes.
 func heatmapRamp(t theme.Theme) [5]string {
 	return [5]string{
-		mixHex(t.Background, t.Accent, 0.00),
+		mixHex(t.Background, t.Accent, 0.12),
 		mixHex(t.Background, t.Accent, 0.25),
 		mixHex(t.Background, t.Accent, 0.50),
 		mixHex(t.Background, t.Accent, 0.75),

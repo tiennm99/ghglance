@@ -23,16 +23,16 @@ type Card interface {
 var allCards = []Card{
 	profileCard{},
 	statsCard{},
-	outsidePRsCard{},
-	topCommitReposCard{},
 	languagesBySizeCard{},
 	mostCommitLanguageCard{},
 	contributionsHeatmapCard{},
 	contributionsByYearCard{},
+	topCommitReposCard{},
+	topStarredReposCard{},
+	outsidePRsCard{},
+	streakCard{},
 	punchCard{},
 	recordsCard{},
-	streakCard{},
-	topStarredReposCard{},
 }
 
 // RenderAll writes every card into outDir/<themeID>/.

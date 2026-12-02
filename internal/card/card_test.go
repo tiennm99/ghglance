@@ -77,16 +77,19 @@ func TestRenderAll(t *testing.T) {
 	want := []string{
 		"profile-details.svg",
 		"stats.svg",
-		"outside-prs.svg",
-		"top-commit-repos.svg",
 		"languages-by-size.svg",
 		"most-commit-language.svg",
 		"contributions-heatmap.svg",
 		"contributions-by-year.svg",
+		"top-commit-repos.svg",
+		"top-starred-repos.svg",
+		"outside-prs.svg",
+		"streak.svg",
 		"punch-card.svg",
 		"records.svg",
-		"streak.svg",
-		"top-starred-repos.svg",
+	}
+	if got := Filenames(); strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Errorf("render order = %v, want %v", got, want)
 	}
 	entries, err := os.ReadDir(filepath.Join(dir, "dracula"))
 	if err != nil {
@@ -201,7 +204,8 @@ func TestFitTitleFontSize(t *testing.T) {
 		{"Stats", 15},
 		{"Streak", 15},
 		{"Top Starred Repos", 15},
-		{"Top Languages by Commits (last year)", 14}, // 36 chars
+		{"Languages by Commits (last year)", 15}, // 32 chars
+		{"Contribution Records", 15},
 		{"Contributions by Year", 15},
 		{"Punch Card (last year, UTC+7)", 15},     // 29 chars, common integer-zone case
 		{"Punch Card (last year, UTC+12:45)", 15}, // 33 chars, longest realistic zone
@@ -419,7 +423,7 @@ func adversarialProfile() *github.Profile {
 		}
 	}
 	p.TotalPRs = 999_999_999
-	p.Outside = &github.OutsidePRs{Opened: 999_999_999, Merged: 999_999_999, Closed: 999_999_999, Open: 999_999_999, MergedRepoCount: 999_999}
+	p.Outside = &github.OutsidePRs{Merged: 999_999_999, Closed: 999_999_999, Open: 999_999_999, MergedRepoCount: 999_999}
 	for i := 0; i < 8; i++ {
 		p.Outside.TopRepos = append(p.Outside.TopRepos, github.OutsideRepo{NameWithOwner: "some-very-long-organization-name/" + long, Merged: 999_999 - i})
 	}
@@ -588,7 +592,7 @@ func TestTopCommitReposHidesPrivateNames(t *testing.T) {
 	if strings.Contains(out, "secret-work") {
 		t.Error("private repo name leaked")
 	}
-	for _, want := range []string{"Private repo", "golang/go", ">ghglance<"} {
+	for _, want := range []string{"(private repo)", "golang/go", ">ghglance<"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q", want)
 		}
@@ -601,24 +605,24 @@ func TestTopCommitReposHidesPrivateNames(t *testing.T) {
 func TestOutsidePRsLayout(t *testing.T) {
 	th, _ := theme.Lookup("dracula")
 	p := &github.Profile{Outside: &github.OutsidePRs{
-		Opened: 67, Merged: 26, Closed: 8, Open: 33, MergedRepoCount: 11,
-		TopRepos: []github.OutsideRepo{{NameWithOwner: "golang/go", Merged: 5}},
+		Merged: 26, Closed: 8, Open: 33, MergedRepoCount: 11,
+		TopRepos: []github.OutsideRepo{{NameWithOwner: "golang/go", Merged: 5}, {NameWithOwner: "datafaker-net/datafaker", Merged: 3}},
 	}}
 	data, err := outsidePRsCard{}.SVG(p, th)
 	if err != nil {
 		t.Fatal(err)
 	}
 	out := string(data)
-	for _, want := range []string{">Merged<", ">Merge rate<", "67 opened · 8 closed · 33 open · merged in 11 repos", ">golang/go<"} {
+	for _, want := range []string{">Merged<", ">Merge rate<", "8 closed unmerged · 33 open · merged in 11 repos", ">golang/go<", ">datafaker-net/datafaker<"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q", want)
 		}
 	}
-	if strings.Contains(out, "Open now") || strings.Contains(out, "<circle") {
+	if strings.Contains(out, "opened") || strings.Contains(out, "Open now") || strings.Contains(out, "<circle") {
 		t.Errorf("open count must leave the headline and the list must have no dots; got:\n%s", out)
 	}
 
-	huge := &github.OutsidePRs{Opened: 999_999_999, Closed: 999_999_999, Open: 999_999_999, MergedRepoCount: 999_999}
+	huge := &github.OutsidePRs{Closed: 999_999_999, Open: 999_999_999, MergedRepoCount: 999_999}
 	if got := outsideCountsLine(huge); strings.Contains(got, "merged in") {
 		t.Errorf("counts too wide for the frame should use the short wording; got %q", got)
 	}
@@ -642,7 +646,7 @@ func TestStatsLabels(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := string(data)
-	for _, want := range []string{">Stars<", ">Commits (all time)<", ">PRs<", ">40<"} {
+	for _, want := range []string{">Stars<", ">Commits (all time)<", ">PRs<", ">40<", ">PR reviews (last year)<"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q", want)
 		}
@@ -674,6 +678,145 @@ func TestPctLabel(t *testing.T) {
 	for in, want := range cases {
 		if got := pctLabel(in); got != want {
 			t.Errorf("pctLabel(%v) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// TestHeatmapZeroDaysAreNotHoles guards the empty-day shade: a cell drawn in
+// the card background reads as a hole in the calendar, so bucket 0 must
+// differ from the background on every theme and no rendered cell may use it.
+func TestHeatmapZeroDaysAreNotHoles(t *testing.T) {
+	days := series(time.Date(2025, 12, 1, 0, 0, 0, 0, time.UTC), make([]int, 365)...)
+	days[10].Count = 4
+	for _, id := range theme.IDs() {
+		th, _ := theme.Lookup(id)
+		if ramp := heatmapRamp(th); strings.EqualFold(ramp[0], th.Background) {
+			t.Errorf("%s: empty-day shade equals the background %s", id, th.Background)
+		}
+		svg := string(renderHeatmap("t", days, time.Sunday, th))
+		if strings.Contains(svg, `rx="1.5" fill="`+th.Background+`"`) {
+			t.Errorf("%s: a heatmap cell is drawn in the background colour", id)
+		}
+	}
+}
+
+// TestHeatmapLayout pins the month labels clear of the title (baseline 30,
+// so a 10 px label needs its baseline at 44 or lower to keep 4 px) and the
+// last-year total in the right gutter.
+func TestHeatmapLayout(t *testing.T) {
+	th, _ := theme.Lookup("dracula")
+	days := series(time.Date(2025, 12, 1, 0, 0, 0, 0, time.UTC), make([]int, 365)...)
+	days[3].Count, days[200].Count = 1_200, 34
+	svg := string(renderHeatmap("t", days, time.Sunday, th))
+	labels := regexp.MustCompile(`<text x="\d+" y="(\d+)" font-size="10" fill="[^"]+">[A-Z][a-z]{2}</text>`).FindAllStringSubmatch(svg, -1)
+	if len(labels) < 10 {
+		t.Fatalf("found %d month labels, want a year's worth", len(labels))
+	}
+	for _, m := range labels {
+		if y, _ := strconv.Atoi(m[1]); y < 30+4+fontAxis {
+			t.Errorf("month label baseline y=%d sits within 4 px of the title", y)
+		}
+	}
+	for _, want := range []string{`text-anchor="end">1.2k</text>`, `text-anchor="end">total</text>`} {
+		if !strings.Contains(svg, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+}
+
+func TestOutsidePRsEmptyState(t *testing.T) {
+	th, _ := theme.Lookup("dracula")
+	data, err := outsidePRsCard{}.SVG(&github.Profile{Outside: &github.OutsidePRs{}}, th)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(data)
+	if !strings.Contains(out, "No outside PRs in the last year.") || strings.Contains(out, "Merge rate") {
+		t.Errorf("zero outside PRs should render the empty state; got:\n%s", out)
+	}
+}
+
+// TestPunchCardPeakCaption pins the busiest-slot caption and its tie-break:
+// the first slot in display order, which follows the configured week start.
+func TestPunchCardPeakCaption(t *testing.T) {
+	th, _ := theme.Lookup("dracula")
+	p := &github.Profile{}
+	p.PunchCard[time.Sunday][9] = 151
+	p.PunchCard[time.Monday][16] = 151
+	p.PunchCard[time.Tuesday][3] = 2
+	p.WeekStart = time.Monday
+	mon, _ := punchCard{}.SVG(p, th)
+	if !strings.Contains(string(mon), ">Busiest: Mon 16:00 · 151 commits<") {
+		t.Errorf("Monday start should pick Mon 16:00; got:\n%s", mon)
+	}
+	p.WeekStart = time.Sunday
+	sun, _ := punchCard{}.SVG(p, th)
+	if !strings.Contains(string(sun), ">Busiest: Sun 09:00 · 151 commits<") {
+		t.Errorf("Sunday start should pick Sun 09:00; got:\n%s", sun)
+	}
+	var one github.Profile
+	one.PunchCard[time.Friday][23] = 1
+	if got := punchPeakCaption(&one, 1); got != "Busiest: Fri 23:00 · 1 commit" {
+		t.Errorf("caption = %q", got)
+	}
+}
+
+// TestByYearMinimumBar keeps a small year visible beside a huge peak.
+func TestByYearMinimumBar(t *testing.T) {
+	th, _ := theme.Lookup("dracula")
+	days := []github.DailyContribution{
+		{Date: time.Date(2019, 3, 1, 0, 0, 0, 0, time.UTC), Count: 5},
+		{Date: time.Date(2020, 3, 1, 0, 0, 0, 0, time.UTC), Count: 0},
+		{Date: time.Date(2021, 3, 1, 0, 0, 0, 0, time.UTC), Count: 100_000},
+	}
+	data, _ := contributionsByYearCard{}.SVG(&github.Profile{DailyContributionsAllTime: days}, th)
+	out := string(data)
+	if !regexp.MustCompile(`height="2\.00" rx="2" fill="[^"]+"><title>2019 — 5 `).MatchString(out) {
+		t.Errorf("2019 should get the 2 px minimum bar; got:\n%s", out)
+	}
+	if !regexp.MustCompile(`height="0\.00" rx="2" fill="[^"]+"><title>2020 — 0 `).MatchString(out) {
+		t.Errorf("an empty year should stay at 0 px; got:\n%s", out)
+	}
+}
+
+// TestDonutOtherUsesMuted keeps the folded "Other" slice off the accent,
+// which can match a real language's colour, while a language with no colour
+// still falls back to the accent.
+func TestDonutOtherUsesMuted(t *testing.T) {
+	th, _ := theme.Lookup("github")
+	var stats []github.LangStat
+	for i, n := range []string{"Go", "Shell", "Python", "Rust", "HTML", "CSS", "Java", "Lua"} {
+		stats = append(stats, github.LangStat{Name: n, Value: int64(100 - i)})
+	}
+	in := append([]github.LangStat(nil), stats...)
+	svg := string(renderDonutCard("t", stats, th))
+	if !strings.Contains(svg, `fill="`+th.Muted+`" stroke="`+th.Background+`" stroke-width="1"/>
+  <text x="36" y="175" font-size="11" fill="`+th.Text+`">Other `) {
+		t.Errorf("Other swatch should use Muted %s; got:\n%s", th.Muted, svg)
+	}
+	if !strings.Contains(svg, `fill="`+th.Accent+`" stroke="`+th.Background+`" stroke-width="1"/>
+  <text x="36" y="55" font-size="11" fill="`+th.Text+`">Go `) {
+		t.Errorf("a colourless language should keep the accent; got:\n%s", svg)
+	}
+	for i := range in {
+		if stats[i] != in[i] {
+			t.Fatalf("renderDonutCard modified its input at %d", i)
+		}
+	}
+}
+
+// TestEmptyStatesShareWriteEmpty keeps every card's no-data message on the
+// one placeholder position and style.
+func TestEmptyStatesShareWriteEmpty(t *testing.T) {
+	th, _ := theme.Lookup("dracula")
+	p := &github.Profile{}
+	for _, c := range []Card{contributionsHeatmapCard{}, contributionsByYearCard{}, languagesBySizeCard{}, mostCommitLanguageCard{}} {
+		data, err := c.SVG(p, th)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(data), `<text x="25" y="100" font-size="13" fill="`+th.Muted+`">No `) {
+			t.Errorf("%s: empty state does not use writeEmpty; got:\n%s", c.Filename(), data)
 		}
 	}
 }

@@ -47,7 +47,7 @@ func (topCommitReposCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) 
 // surface whatever the user works on most, often private work, and the cards
 // usually land on a public profile, so the name stays hidden; the count still
 // shows.
-const privateRepoLabel = "Private repo"
+const privateRepoLabel = "(private repo)"
 
 // repoDisplayName is the bare name for the user's own repos, owner/name for
 // everyone else's, and privateRepoLabel for any private repo.

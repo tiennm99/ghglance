@@ -45,7 +45,7 @@ func collectFake(t *testing.T, aprilNoUser bool, historyStatus int) func(fakeCal
 			}
 			return contributionWindowReply(t, 0, nil, nil)
 		case outsidePRsQuery:
-			return outsideReply(t, 3, 2, 1, 0, nil, false, "")
+			return outsideReply(t, 2, 1, 0, nil, false, "")
 		case topCommitReposQuery:
 			return dataReply(t, map[string]any{"user": map[string]any{"contributionsCollection": map[string]any{
 				"commitContributionsByRepository": []any{

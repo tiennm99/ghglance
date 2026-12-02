@@ -71,7 +71,26 @@ func (punchCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
   <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="middle">%d</text>`,
 			leftPad+h*pitchX, topPad+7*pitchY+2, fontAxis, t.Muted, h)
 	}
+	fmt.Fprintf(&b, `
+  <text x="170" y="190" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
+		fontAxis, t.Text, escapeXML(punchPeakCaption(p, maxCount)))
 
 	b.WriteString(footer)
 	return []byte(b.String()), nil
+}
+
+// punchPeakCaption names the busiest slot, which also gives the dots the
+// scale they otherwise lack. Ties go to the first slot in display order:
+// rows from the configured week start, then hours.
+func punchPeakCaption(p *github.Profile, maxCount int) string {
+	for i := 0; i < 7; i++ {
+		day := (int(p.WeekStart) + i) % 7
+		for h := 0; h < 24; h++ {
+			if p.PunchCard[day][h] == maxCount {
+				return fmt.Sprintf("Busiest: %s %02d:00 · %s %s",
+					weekdayShort[day], h, formatInt(maxCount), plural(maxCount, "commit"))
+			}
+		}
+	}
+	return ""
 }

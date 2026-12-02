@@ -24,7 +24,7 @@ func (statsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 		width    = 340
 		height   = 200
 		rowX     = 20
-		rowY0    = 55
+		rowY0    = 60 // matches profile-details, its row-1 neighbour
 		rowDY    = 20
 		iconSize = 12
 		valueX   = 320 // right-aligned x anchor
@@ -36,7 +36,7 @@ func (statsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 		{iconCommit, "Commits (last year)", formatInt(p.TotalCommits)},
 		{iconPR, "PRs", formatInt(p.TotalPRs)},
 		{iconIssue, "Issues", formatInt(p.TotalIssues)},
-		{iconReview, "PR Reviews (last year)", formatInt(p.TotalReviews)},
+		{iconReview, "PR reviews (last year)", formatInt(p.TotalReviews)},
 	}
 
 	var b strings.Builder

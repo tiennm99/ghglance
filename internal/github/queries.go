@@ -165,13 +165,12 @@ query($login: String!) {
 }`
 
 // outsidePRsQuery counts the user's PRs to repos outside their own owners in
-// four searches, and pages the merged ones for the per-repo list; $counts is
+// three searches, and pages the merged ones for the per-repo list; $counts is
 // true only on the first page, so later pages run just the merged search. The search
 // strings come from outsideSearchQueries. issueCount is the true total, not
 // capped at the 1,000 nodes search will return.
 const outsidePRsQuery = `
-query($opened: String!, $merged: String!, $closed: String!, $open: String!, $after: String, $counts: Boolean!) {
-  opened: search(type: ISSUE, first: 1, query: $opened) @include(if: $counts) { issueCount }
+query($merged: String!, $closed: String!, $open: String!, $after: String, $counts: Boolean!) {
   closed: search(type: ISSUE, first: 1, query: $closed) @include(if: $counts) { issueCount }
   open: search(type: ISSUE, first: 1, query: $open) @include(if: $counts) { issueCount }
   merged: search(type: ISSUE, first: 100, after: $after, query: $merged) {

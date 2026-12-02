@@ -94,7 +94,7 @@ func header(width, height int, bg, stroke string, strokeOpacity float64, titleCo
 //	"Stats" (5)                                        → 15 px (14 %)
 //	"Top Starred Repos" (17)                           → 15 px (48 %)
 //	"Punch Card (last year, UTC+12:45)" (33)           → 15 px (94 %)
-//	"Top Languages by Commits (last year)" (36)        → 14 px (96 %)
+//	"Languages by Commits (last year)" (32)            → 15 px (91 %)
 func fitTitleFontSize(title string, width int) int {
 	chars := utf8.RuneCountInString(title)
 	if chars == 0 {

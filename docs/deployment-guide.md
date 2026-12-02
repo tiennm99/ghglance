@@ -55,16 +55,16 @@ Create one at <https://github.com/settings/tokens> → "Generate new token (clas
 ```md
 ![profile-details](./output/dracula/profile-details.svg)
 ![stats](./output/dracula/stats.svg)
-![outside-prs](./output/dracula/outside-prs.svg)
-![top-commit-repos](./output/dracula/top-commit-repos.svg)
 ![languages-by-size](./output/dracula/languages-by-size.svg)
 ![most-commit-language](./output/dracula/most-commit-language.svg)
 ![contributions-heatmap](./output/dracula/contributions-heatmap.svg)
 ![contributions-by-year](./output/dracula/contributions-by-year.svg)
+![top-commit-repos](./output/dracula/top-commit-repos.svg)
+![top-starred-repos](./output/dracula/top-starred-repos.svg)
+![outside-prs](./output/dracula/outside-prs.svg)
+![streak](./output/dracula/streak.svg)
 ![punch-card](./output/dracula/punch-card.svg)
 ![records](./output/dracula/records.svg)
-![streak](./output/dracula/streak.svg)
-![top-starred-repos](./output/dracula/top-starred-repos.svg)
 ```
 
 These are all 12 cards; the README card table describes each one.

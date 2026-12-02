@@ -17,18 +17,18 @@ Cards rendered:
 
 | # | Card | What it shows |
 | --- | --- | --- |
-| 0 | Profile details | Login (Name) title + Octicon-labelled rows for company, location, link, join date (with age), followers, repo count |
-| 1 | Stats | Stars, commits (lifetime and last year), PRs, issues, PR reviews (last year) |
-| 2 | Outside PRs (last year) | Your PRs to public repos you don't own: merged and merge rate, then opened, closed and still-open counts and how many repos merged them, and the repos that merged the most. See [`own_owners`](#outside-prs) |
-| 3 | Top repos by commits (last year) | The 7 repos you committed to most, with counts; other people's repos show their owner, and private repos show as "Private repo" |
-| 4 | Languages by code size | Donut + legend: linguist bytes per language across your own non-fork repos |
-| 5 | Top languages by commits (last year) | Donut + legend: last-year commits byte-weighted across each repo's language breakdown |
-| 6 | Contributions heatmap | The last year's calendar as two stacked half-years of 7-row weeks; shades split at the quartiles of your active days, as GitHub's calendar does |
-| 7 | Contributions by year | One bar per active year with its total printed above it, peak year highlighted |
-| 8 | Punch card (last year) | Weekday × hour grid of commits, dot area proportional to count |
-| 9 | Records (all time) | Personal bests: best day, best week and best month |
-| 10 | Streak | Current streak, longest streak, active days / total days with date ranges |
-| 11 | Top starred repos | Top 7 owned non-fork repos by ⭐, language dot + proportional bar; lists private repo names when `include_private` is on and the token can read them |
+| 1 | Profile details | Login (Name) title + Octicon-labelled rows for company, location, link, join date (with age), followers, repo count |
+| 2 | Stats | Stars, commits (lifetime and last year), PRs, issues, PR reviews (last year) |
+| 3 | Languages by code size | Donut + legend: linguist bytes per language across your own non-fork repos |
+| 4 | Languages by commits (last year) | Donut + legend: last-year commits byte-weighted across each repo's language breakdown |
+| 5 | Contributions heatmap | The last year's calendar as two stacked half-years of 7-row weeks, with the calendar's total beside it; shades split at the quartiles of your active days, as GitHub's calendar does |
+| 6 | Contributions by year | One bar per active year with its total printed above it, peak year highlighted |
+| 7 | Top repos by commits (last year) | The 7 repos you committed to most, with counts; other people's repos show their owner, and private repos show as "(private repo)" |
+| 8 | Top starred repos | Top 7 owned non-fork repos by ⭐, language dot + proportional bar; lists private repo names when `include_private` is on and the token can read them |
+| 9 | Outside PRs (last year) | Your PRs to public repos you don't own: merged and merge rate, then the closed-unmerged and still-open counts and how many repos merged them, and the repos that merged the most. See [`own_owners`](#outside-prs) |
+| 10 | Streak | Current streak, longest streak, and active days out of the days since your first contribution, with date ranges |
+| 11 | Punch card (last year) | Weekday × hour grid of commits, dot area proportional to count, with the busiest slot named under it |
+| 12 | Contribution records | Personal bests: best day, best week and best month |
 
 Upgrading from v1? See [Upgrading from v1](#upgrading-from-v1): v2 removed
 eight cards and a few rows.
@@ -41,11 +41,11 @@ Live render against the author's profile, committed by [`.github/workflows/demo.
 
 <table>
 <tr><td><img src="./demo/dracula/profile-details.svg" alt="profile-details" /></td><td><img src="./demo/dracula/stats.svg" alt="stats" /></td></tr>
-<tr><td><img src="./demo/dracula/outside-prs.svg" alt="outside-prs" /></td><td><img src="./demo/dracula/top-commit-repos.svg" alt="top-commit-repos" /></td></tr>
 <tr><td><img src="./demo/dracula/languages-by-size.svg" alt="languages-by-size" /></td><td><img src="./demo/dracula/most-commit-language.svg" alt="most-commit-language" /></td></tr>
 <tr><td><img src="./demo/dracula/contributions-heatmap.svg" alt="contributions-heatmap" /></td><td><img src="./demo/dracula/contributions-by-year.svg" alt="contributions-by-year" /></td></tr>
+<tr><td><img src="./demo/dracula/top-commit-repos.svg" alt="top-commit-repos" /></td><td><img src="./demo/dracula/top-starred-repos.svg" alt="top-starred-repos" /></td></tr>
+<tr><td><img src="./demo/dracula/outside-prs.svg" alt="outside-prs" /></td><td><img src="./demo/dracula/streak.svg" alt="streak" /></td></tr>
 <tr><td><img src="./demo/dracula/punch-card.svg" alt="punch-card" /></td><td><img src="./demo/dracula/records.svg" alt="records" /></td></tr>
-<tr><td><img src="./demo/dracula/streak.svg" alt="streak" /></td><td><img src="./demo/dracula/top-starred-repos.svg" alt="top-starred-repos" /></td></tr>
 </table>
 
 </div>
@@ -94,20 +94,31 @@ Then embed the cards in your `README.md`:
 ```md
 ![profile-details](./output/dracula/profile-details.svg)
 ![stats](./output/dracula/stats.svg)
-![outside-prs](./output/dracula/outside-prs.svg)
-![top-commit-repos](./output/dracula/top-commit-repos.svg)
 ![languages-by-size](./output/dracula/languages-by-size.svg)
 ![most-commit-language](./output/dracula/most-commit-language.svg)
 ![contributions-heatmap](./output/dracula/contributions-heatmap.svg)
 ![contributions-by-year](./output/dracula/contributions-by-year.svg)
+![top-commit-repos](./output/dracula/top-commit-repos.svg)
+![top-starred-repos](./output/dracula/top-starred-repos.svg)
+![outside-prs](./output/dracula/outside-prs.svg)
+![streak](./output/dracula/streak.svg)
 ![punch-card](./output/dracula/punch-card.svg)
 ![records](./output/dracula/records.svg)
-![streak](./output/dracula/streak.svg)
-![top-starred-repos](./output/dracula/top-starred-repos.svg)
 ```
 
 That is every card in the [table above](#ghglance); each run writes all of
 them.
+
+To match the viewer's GitHub light or dark mode, render one light and one dark
+theme (for example `themes: github,github_dark`) and embed each card with
+`<picture>`:
+
+```html
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./output/github_dark/stats.svg">
+  <img src="./output/github/stats.svg" alt="stats">
+</picture>
+```
 
 ### Action inputs
 
@@ -352,7 +363,7 @@ the Action still runs `entrypoint.sh`.
 
 **Which repos count where.** The commit-driven cards (most-commit-language, punch card, top repos by commits, and everything derived from the contribution calendar) cover repos in *any* namespace you committed to — your own, your orgs', and upstream repos you sent PRs to. The repo-driven cards (stars, repo count, languages by code size, top-starred) look only at repos you own. Set `include_org_repos` / `-include-org-repos` to also count org-owned repos where your permission is `ADMIN`; org repos you merely have read or write access to are never counted.
 
-<a id="outside-prs"></a>**Outside PRs** counts your PRs to public repos owned by neither you nor an owner in `own_owners` (default `@orgs`: every org you belong to). It runs four GitHub searches in one request (`type:pr is:public author:<you> -user:<owner>…`), so the totals are exact, while the per-repo list reads at most the first 1,000 merged PRs. Opened counts PRs by creation date, Merged by merge date, Closed (closed without merging, withdrawn ones included) by close date, and Open is every PR still open. The merge rate is merged ÷ (merged + closed). Only public repos are ever counted, whatever the token can read. `@orgs` sees every membership only with a PAT that has `read:org`; with the default `github.token` it sees public memberships only, so PRs to orgs where your membership is private count as outside. List such orgs in `own_owners`, keeping in mind that the workflow file is public.
+<a id="outside-prs"></a>**Outside PRs** counts your PRs to public repos owned by neither you nor an owner in `own_owners` (default `@orgs`: every org you belong to). It runs three GitHub searches in one request (`type:pr is:public author:<you> -user:<owner>…`), so the totals are exact, while the per-repo list reads at most the first 1,000 merged PRs. Merged counts PRs by merge date, closed unmerged (withdrawn ones included) by close date, and open is every PR still open, whatever its age. The merge rate is merged ÷ (merged + closed). Only public repos are ever counted, whatever the token can read. `@orgs` sees every membership only with a PAT that has `read:org`; with the default `github.token` it sees public memberships only, so PRs to orgs where your membership is private count as outside. List such orgs in `own_owners`, keeping in mind that the workflow file is public.
 
 **Commit-to-language** is byte-weighted: each commit credits every language in the repo, proportional to linguist's byte share. A commit to a 60% Go / 40% Python repo adds 0.6 to Go and 0.4 to Python, regardless of which file was touched. Caveats:
 
@@ -380,16 +391,16 @@ output/
   dracula/
     profile-details.svg
     stats.svg
-    outside-prs.svg
-    top-commit-repos.svg
     languages-by-size.svg
     most-commit-language.svg
     contributions-heatmap.svg
     contributions-by-year.svg
+    top-commit-repos.svg
+    top-starred-repos.svg
+    outside-prs.svg
+    streak.svg
     punch-card.svg
     records.svg
-    streak.svg
-    top-starred-repos.svg
 ```
 
 `output/` is entirely gitignored — it's regenerated on each run. For a

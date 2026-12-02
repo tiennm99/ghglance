@@ -2,6 +2,7 @@ package card
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 
@@ -30,8 +31,7 @@ func (contributionsByYearCard) SVG(p *github.Profile, t theme.Theme) ([]byte, er
 	b.WriteString(header(width, height, t.Background, t.Stroke, t.StrokeOpacity, t.Title, "Contributions by Year"))
 
 	if len(buckets) == 0 {
-		fmt.Fprintf(&b, `
-  <text x="25" y="100" font-size="13" fill="%s">No contribution data available.</text>`, t.Muted)
+		writeEmpty(&b, "No contribution data available.", t)
 		b.WriteString(footer)
 		return []byte(b.String()), nil
 	}
@@ -61,6 +61,11 @@ func (contributionsByYearCard) SVG(p *github.Profile, t theme.Theme) ([]byte, er
 	dim := mixHex(t.Background, t.Accent, 0.55)
 	for i, bk := range buckets {
 		barH := float64(chartH) * float64(bk.Count) / yMax
+		if bk.Count > 0 {
+			// A tiny year beside a huge peak would draw a sub-pixel bar that
+			// merges with the baseline.
+			barH = math.Max(barH, minYearBarH)
+		}
 		x := float64(leftPad) + (barW+float64(barGap))*float64(i)
 		y := float64(topPad+chartH) - barH
 		fill := dim
@@ -88,6 +93,9 @@ func (contributionsByYearCard) SVG(p *github.Profile, t theme.Theme) ([]byte, er
 	b.WriteString(footer)
 	return []byte(b.String()), nil
 }
+
+// minYearBarH is the shortest bar a year with any contribution gets.
+const minYearBarH = 2.0
 
 // yearBucket holds a calendar-year aggregate count.
 type yearBucket struct {

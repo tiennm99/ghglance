@@ -62,7 +62,6 @@ type orgsGQL struct {
 
 // outsidePRsGQL mirrors outsidePRsQuery.
 type outsidePRsGQL struct {
-	Opened struct{ IssueCount int } `json:"opened"`
 	Closed struct{ IssueCount int } `json:"closed"`
 	Open   struct{ IssueCount int } `json:"open"`
 	Merged struct {
@@ -114,7 +113,7 @@ func (c *Client) resolveOwnOwners(ctx context.Context, login string, own OwnOwne
 	return out
 }
 
-// outsideSearchQueries builds the four search strings for PRs the login
+// outsideSearchQueries builds the three search strings for PRs the login
 // authored on public repos owned by none of owners, since the given day.
 // is:public keeps private repo names off the card whatever the token reads.
 func outsideSearchQueries(login string, owners []string, since time.Time) map[string]any {
@@ -126,7 +125,6 @@ func outsideSearchQueries(login string, owners []string, since time.Time) map[st
 	base := b.String()
 	day := since.UTC().Format("2006-01-02")
 	return map[string]any{
-		"opened": base + " created:>=" + day,
 		"merged": base + " is:merged merged:>=" + day + " sort:created-desc",
 		"closed": base + " is:closed is:unmerged closed:>=" + day,
 		"open":   base + " is:open",
@@ -148,7 +146,6 @@ func (c *Client) FetchOutsidePRs(ctx context.Context, p *Profile, own OwnOwners,
 			return err
 		}
 		if page == 0 {
-			out.Opened = resp.Opened.IssueCount
 			out.Merged = resp.Merged.IssueCount
 			out.Closed = resp.Closed.IssueCount
 			out.Open = resp.Open.IssueCount

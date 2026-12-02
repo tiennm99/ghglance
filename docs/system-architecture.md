@@ -51,12 +51,12 @@ FetchTopCommitRepos(ctx, profile, opts)
 FetchOutsidePRs(ctx, profile, cfg.OwnOwners, now)
   │  orgsQuery × 1 when OwnOwners has @orgs (a failure warns and
   │    excludes only the login and the extras)
-  │  outsidePRsQuery: four aliased `search` calls, each
+  │  outsidePRsQuery: three aliased `search` calls, each
   │    "type:pr is:public author:L -user:<own>…" + its date filter;
   │    issueCount is exact (not capped at 1,000); merged nodes paged
-  │    100 at a time, ≤10 pages, for the per-repo list (the three
+  │    100 at a time, ≤10 pages, for the per-repo list (the two
   │    count searches run on the first page only)
-  │  yields: Outside.{Opened, Merged, Closed, Open, TopRepos}
+  │  yields: Outside.{Merged, Closed, Open, TopRepos}
   │
   ▼
 FetchContributionsAllTime(ctx, profile, opts)
@@ -102,7 +102,7 @@ All queries live in `internal/github/queries.go`.
 | `commitHistoryQuery` | Authored commits on default branch, read back to the last-year boundary | 1 call per 100 last-year commits per seed repo, plus one boundary page for a repo with older history; repos idle for a year are not seeds |
 | `topCommitReposQuery` | Last-year commits per repo for the top-commit-repos card | 1 call |
 | `orgsQuery` | Orgs the user belongs to, for the outside-PRs exclusions | 1 call when `own_owners` includes `@orgs` |
-| `outsidePRsQuery` | Four PR searches outside the user's own owners | 1 call per 100 merged outside PRs in the last year (usually 1); pages after the first run only the merged search |
+| `outsidePRsQuery` | Three PR searches outside the user's own owners | 1 call per 100 merged outside PRs in the last year (usually 1); pages after the first run only the merged search |
 
 Typical run (8 active years, 30 repos active in the last year, avg 50
 last-year commits each):
@@ -140,12 +140,12 @@ Each card produces a self-contained SVG with:
 
 Shared primitives:
 - `renderDonutCard(title, stats, theme)` — pie slices via polar arc math + legend with color swatches and whole percentages (top 7 entries, rest collapse into "Other"). Single-slice case (one language at 100%) renders as two concentric `<circle>` elements instead of an arc, since SVG's `A` command from point P back to P draws nothing.
-- `renderHeatmap(title, days, theme)` — 7×53 calendar grid with a 5-bucket intensity ramp synthesised from `theme.Background → theme.Accent`
+- `renderHeatmap(title, days, weekStart, theme)` — 53-week calendar as two stacked halves with a 5-bucket intensity ramp synthesised from `theme.Background → theme.Accent` (empty days get a faint tint, never the bare background) and the window's total in the right gutter
 - `writeBarRows(rows, y0, withDots, theme)` — ranked-list rows (name, proportional bar, value). Top-starred and top-commit-repos pass `withDots` for their language dots; outside-PRs does not, since its dots would all share the accent color
 - Contributions-by-year has no Y axis: each bar prints its own value, so bars scale against the tallest one across the full card width
 
 Chart-geometry invariants:
-- `header()` picks the largest title font in [11, 15] px at which the string fits in `width − 24` at a 0.6 char-width estimate, so long titles like `Top Languages by Commits (last year)` still fit the frame.
+- `header()` picks the largest title font in [11, 15] px at which the string fits in `width − 24` at a 0.6 char-width estimate, so long titles like `Punch Card (last year, UTC+12:45)` still fit the frame.
 
 ## Theme model
 

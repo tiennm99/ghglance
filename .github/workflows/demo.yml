@@ -91,11 +91,11 @@ jobs:
               printf 'match the author profile README table.\n\n'
               printf '<div align="center">\n\n<table>\n'
               row_pair profile-details       stats
-              row_pair outside-prs           top-commit-repos
               row_pair languages-by-size     most-commit-language
               row_pair contributions-heatmap contributions-by-year
+              row_pair top-commit-repos      top-starred-repos
+              row_pair outside-prs           streak
               row_pair punch-card            records
-              row_pair streak                top-starred-repos
               printf '</table>\n\n</div>\n'
             } > "$out"
           done

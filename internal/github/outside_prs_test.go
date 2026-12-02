@@ -7,16 +7,15 @@ import (
 	"time"
 )
 
-// outsideReply answers outsidePRsQuery with the four counts and one page of
+// outsideReply answers outsidePRsQuery with the three counts and one page of
 // merged PRs in the given repos.
-func outsideReply(t *testing.T, opened, merged, closed, open int, repos []string, next bool, cursor string) fakeReply {
+func outsideReply(t *testing.T, merged, closed, open int, repos []string, next bool, cursor string) fakeReply {
 	t.Helper()
 	nodes := make([]any, len(repos))
 	for i, r := range repos {
 		nodes[i] = map[string]any{"repository": map[string]any{"nameWithOwner": r}}
 	}
 	return dataReply(t, map[string]any{
-		"opened": map[string]any{"issueCount": opened},
 		"closed": map[string]any{"issueCount": closed},
 		"open":   map[string]any{"issueCount": open},
 		"merged": map[string]any{
@@ -57,7 +56,6 @@ func TestOutsideSearchQueries(t *testing.T) {
 	q := outsideSearchQueries("me", []string{"me", "my-org"}, since)
 	base := "type:pr is:public author:me -user:me -user:my-org"
 	want := map[string]string{
-		"opened": base + " created:>=2025-12-02",
 		"merged": base + " is:merged merged:>=2025-12-02 sort:created-desc",
 		"closed": base + " is:closed is:unmerged closed:>=2025-12-02",
 		"open":   base + " is:open",
@@ -66,6 +64,11 @@ func TestOutsideSearchQueries(t *testing.T) {
 		if q[k] != v {
 			t.Errorf("%s = %q, want %q", k, q[k], v)
 		}
+	}
+	// GraphQL rejects a variable the query does not declare, so the map must
+	// hold exactly the searches outsidePRsQuery runs.
+	if len(q) != len(want) {
+		t.Errorf("got %d search strings, want %d: %v", len(q), len(want), q)
 	}
 }
 
@@ -81,9 +84,9 @@ func TestFetchOutsidePRsExcludesOrgsAndPagesMerged(t *testing.T) {
 			}})
 		case outsidePRsQuery:
 			if call.str("after") == "" {
-				return outsideReply(t, 10, 3, 1, 4, []string{"a/x", "b/y"}, true, "c1")
+				return outsideReply(t, 3, 1, 4, []string{"a/x", "b/y"}, true, "c1")
 			}
-			return outsideReply(t, 10, 3, 1, 4, []string{"a/x"}, false, "")
+			return outsideReply(t, 3, 1, 4, []string{"a/x"}, false, "")
 		}
 		t.Errorf("unexpected query %.40q", call.Query)
 		return fakeReply{Status: 500}
@@ -103,8 +106,8 @@ func TestFetchOutsidePRsExcludesOrgsAndPagesMerged(t *testing.T) {
 		t.Errorf("merged query = %q, want login, org and extra excluded once each", q)
 	}
 	o := p.Outside
-	if o == nil || o.Opened != 10 || o.Merged != 3 || o.Closed != 1 || o.Open != 4 {
-		t.Fatalf("outside = %+v, want 10/3/1/4", o)
+	if o == nil || o.Merged != 3 || o.Closed != 1 || o.Open != 4 {
+		t.Fatalf("outside = %+v, want 3/1/4", o)
 	}
 	if o.MergedRepoCount != 2 || o.TopRepos[0].NameWithOwner != "a/x" || o.TopRepos[0].Merged != 2 {
 		t.Errorf("top repos = %+v, want a/x with 2 first", o.TopRepos)
@@ -118,7 +121,7 @@ func TestFetchOutsidePRsFallsBackWhenOrgLookupFails(t *testing.T) {
 		case orgsQuery:
 			return fakeReply{Body: `{"errors":[{"message":"insufficient scopes"}]}`}
 		case outsidePRsQuery:
-			return outsideReply(t, 1, 1, 0, 0, []string{"a/x"}, false, "")
+			return outsideReply(t, 1, 0, 0, []string{"a/x"}, false, "")
 		}
 		return fakeReply{Status: 500}
 	})

@@ -17,16 +17,19 @@ type barRow struct {
 }
 
 // Ranked-list geometry shared by the top-starred, top-commit and outside-PR
-// cards. The name gets about 160 px (22 characters at the body font) and the
-// bar ends at x=262, leaving 72 px for a value of up to 10 characters.
+// cards. A dotted name starts at x=34 and gets 22 characters at the body font
+// (158 px); a dotless one starts 14 px further left at x=20 and gets 24
+// (173 px), both ending before the bar at x=196. The bar ends at x=262,
+// leaving 72 px for a value of up to 10 characters.
 const (
-	barRowX       = 20
-	barRowDY      = 20
-	barRowBarX    = 196
-	barRowBarW    = 66
-	barRowBarH    = 10
-	barRowValueX  = 334
-	barRowNameMax = 22
+	barRowX             = 20
+	barRowDY            = 20
+	barRowBarX          = 196
+	barRowBarW          = 66
+	barRowBarH          = 10
+	barRowValueX        = 334
+	barRowNameMax       = 22
+	barRowNameMaxNoDots = 24
 )
 
 // writeBarRows draws rows starting at baseline y0, one every barRowDY px.
@@ -39,16 +42,16 @@ func writeBarRows(b *strings.Builder, rows []barRow, y0 int, withDots bool, t th
 	}
 	for i, r := range rows {
 		y := y0 + i*barRowDY
-		nameX := barRowX
+		nameX, nameMax := barRowX, barRowNameMaxNoDots
 		if withDots {
 			fmt.Fprintf(b, `
   <circle cx="%d" cy="%d" r="4" fill="%s"/>`,
 				barRowX+4, y-4, colorOrAccent(r.color, t.Accent))
-			nameX = barRowX + 14
+			nameX, nameMax = barRowX+14, barRowNameMax
 		}
 		fmt.Fprintf(b, `
   <text x="%d" y="%d" font-size="%d" fill="%s">%s</text>`,
-			nameX, y, fontBody, t.Text, escapeXML(truncate(r.name, barRowNameMax)))
+			nameX, y, fontBody, t.Text, escapeXML(truncate(r.name, nameMax)))
 
 		bw := float64(barRowBarW) * float64(r.value) / float64(maxVal)
 		fmt.Fprintf(b, `

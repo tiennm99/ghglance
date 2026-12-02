@@ -17,9 +17,10 @@ func (outsidePRsCard) Filename() string { return "outside-prs.svg" }
 const maxOutsideRepoRows = 4
 
 // SVG renders the user's PRs to public repos they don't own: merged count
-// and merge rate as headline numbers, a muted line with the other counts,
-// then the repos that merged the most of them. The open count sits in the
-// muted line because it covers open PRs of any age, not just last year's.
+// and merge rate as headline numbers, a small line with the closed-unmerged
+// and open counts, then the repos that merged the most of them. Merged and
+// closed unmerged are the two counts the merge rate divides, so they sit
+// together; the open count covers open PRs of any age, not just last year's.
 func (outsidePRsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	var b strings.Builder
 	b.WriteString(header(340, 200, t.Background, t.Stroke, t.StrokeOpacity, t.Title, "Outside PRs (last year)"))
@@ -27,6 +28,11 @@ func (outsidePRsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	o := p.Outside
 	if o == nil {
 		writeEmpty(&b, "No data available.", t)
+		b.WriteString(footer)
+		return []byte(b.String()), nil
+	}
+	if o.Merged == 0 && o.Closed == 0 && o.Open == 0 {
+		writeEmpty(&b, "No outside PRs in the last year.", t)
 		b.WriteString(footer)
 		return []byte(b.String()), nil
 	}
@@ -41,11 +47,11 @@ func (outsidePRsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
   <text x="%d" y="64" font-size="24" font-weight="700" fill="%s" text-anchor="middle">%s</text>
   <text x="%d" y="80" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
 			cx, t.Accent, escapeXML(c.value),
-			cx, fontAxis, t.Muted, c.caption)
+			cx, fontAxis, t.Text, c.caption)
 	}
 	fmt.Fprintf(&b, `
   <text x="170" y="100" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
-		fontAxis, t.Muted, escapeXML(outsideCountsLine(o)))
+		fontAxis, t.Text, escapeXML(outsideCountsLine(o)))
 
 	repos := o.TopRepos
 	if len(repos) > maxOutsideRepoRows {
@@ -70,13 +76,13 @@ func mergeRate(merged, closed int) string {
 	return fmt.Sprintf("%d%%", (100*merged+(merged+closed)/2)/(merged+closed))
 }
 
-// outsideCountsLine is the muted line under the headline numbers. Four counts
-// share one centered line at the axis font; when the full wording would run
-// past the frame at the 0.6 em character estimate (only for counts far
-// beyond real accounts), the repo count drops its "merged in" prefix.
+// outsideCountsLine is the small line under the headline numbers. Three
+// counts share one centered line at the axis font; when the full wording
+// would run past the frame at the 0.6 em character estimate (only for counts
+// far beyond real accounts), the repo count drops its "merged in" prefix.
 func outsideCountsLine(o *github.OutsidePRs) string {
-	counts := fmt.Sprintf("%s opened · %s closed · %s open",
-		compactInt(o.Opened), compactInt(o.Closed), compactInt(o.Open))
+	counts := fmt.Sprintf("%s closed unmerged · %s open",
+		compactInt(o.Closed), compactInt(o.Open))
 	full := fmt.Sprintf("%s · merged in %s repos", counts, compactInt(o.MergedRepoCount))
 	const maxWidth = 340 - 2*10 // frame width less a 10 px margin each side
 	if float64(utf8.RuneCountInString(full))*fontAxis*0.6 <= maxWidth {

@@ -27,14 +27,13 @@ func renderDonutCard(title string, stats []github.LangStat, t theme.Theme) []byt
 		swatchSz = 10
 	)
 
-	stats = collapseOther(stats, topN)
+	stats = collapseOther(stats, topN, t.Muted)
 
 	var b strings.Builder
 	b.WriteString(header(width, height, t.Background, t.Stroke, t.StrokeOpacity, t.Title, title))
 
 	if len(stats) == 0 {
-		fmt.Fprintf(&b, `
-  <text x="25" y="90" font-size="13" fill="%s">No data available.</text>`, t.Muted)
+		writeEmpty(&b, "No data available.", t)
 		b.WriteString(footer)
 		return []byte(b.String())
 	}
@@ -102,8 +101,11 @@ func polar(cx, cy float64, r, angle float64) (float64, float64) {
 // collapseOther caps the legend at n rows. If there are more than n inputs
 // it keeps the top (n-1) named slices and folds everything past that into a
 // single "Other" row — so n counts TOTAL rows (Other inclusive), matching
-// what readers count when they glance at the legend.
-func collapseOther(in []github.LangStat, n int) []github.LangStat {
+// what readers count when they glance at the legend. "Other" takes
+// otherColor (the theme's Muted) rather than the accent fallback, which can
+// match a real language's colour. The result is a new slice; in is never
+// modified.
+func collapseOther(in []github.LangStat, n int, otherColor string) []github.LangStat {
 	if len(in) <= n {
 		return in
 	}
@@ -113,7 +115,7 @@ func collapseOther(in []github.LangStat, n int) []github.LangStat {
 	for _, s := range in[n-1:] {
 		rest += s.Value
 	}
-	out = append(out, github.LangStat{Name: "Other", Value: rest})
+	out = append(out, github.LangStat{Name: "Other", Color: otherColor, Value: rest})
 	return out
 }
 

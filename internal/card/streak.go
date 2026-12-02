@@ -20,6 +20,12 @@ func (streakCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	)
 
 	stats := computeStreak(p.DailyContributionsAllTime)
+	// Ranges carry a year only when it differs from the series' last day, so
+	// the card reads the same whatever day the test or the render runs.
+	var refYear int
+	if n := len(p.DailyContributionsAllTime); n > 0 {
+		refYear = p.DailyContributionsAllTime[n-1].Date.Year()
+	}
 
 	var b strings.Builder
 	b.WriteString(header(width, height, t.Background, t.Stroke, t.StrokeOpacity, t.Title, "Streak"))
@@ -34,22 +40,25 @@ func (streakCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 		label  string
 		detail string
 	}{
-		{formatInt(stats.Current), "Current streak", streakRange(stats.CurrentStart, stats.CurrentEnd)},
-		{formatInt(stats.Longest), "Longest streak", streakRange(stats.LongestStart, stats.LongestEnd)},
+		{formatInt(stats.Current), "Current streak", streakRange(stats.CurrentStart, stats.CurrentEnd, refYear)},
+		{formatInt(stats.Longest), "Longest streak", streakRange(stats.LongestStart, stats.LongestEnd, refYear)},
 		{formatInt(stats.Active), "Active days", activeDaysDetail(stats.Active, stats.Total)},
 	}
+	// Baselines sit 10 px below the obvious 85/110/130 so the block is
+	// centred in the body under the title. The detail line is data, so it
+	// uses Text: Muted is too faint at 10 px on several light themes.
 	colW := width / len(cols)
 	for i, c := range cols {
 		cx := colW*i + colW/2
 		fmt.Fprintf(&b, `
   <text x="%d" y="%d" font-size="%d" font-weight="700" fill="%s" text-anchor="middle">%s</text>
   <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
-			cx, 95, fontBigNum, t.Accent, escapeXML(c.value),
-			cx, 120, fontBody, t.Text, escapeXML(c.label))
+			cx, 105, fontBigNum, t.Accent, escapeXML(c.value),
+			cx, 130, fontBody, t.Text, escapeXML(c.label))
 		if c.detail != "" {
 			fmt.Fprintf(&b, `
   <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
-				cx, 140, fontAxis, t.Muted, escapeXML(c.detail))
+				cx, 150, fontAxis, t.Text, escapeXML(c.detail))
 		}
 	}
 
@@ -64,10 +73,14 @@ type streakStats struct {
 	Longest                  int
 	LongestStart, LongestEnd time.Time
 	Active                   int // days with ≥1 contribution
-	Total                    int // total days observed
+	Total                    int // days from the first active day to the end
 }
 
-// computeStreak walks the daily series once. The "current streak" runs
+// computeStreak walks the daily series once. Total counts from the first
+// active day, not the start of the series: the all-time series opens on
+// 1 January of the first contribution year, so days before the first
+// contribution (often before the account existed) would pad the denominator.
+// The "current streak" runs
 // backwards from the most recent day; if today has 0 contributions we still
 // count yesterday as current (a single-day grace) so the card doesn't reset
 // the moment a user hasn't pushed yet today.
@@ -76,13 +89,14 @@ func computeStreak(days []github.DailyContribution) streakStats {
 	if len(days) == 0 {
 		return s
 	}
-	s.Total = len(days)
-
 	// Longest streak + active day count: single forward pass.
 	var run int
 	var runStart time.Time
-	for _, d := range days {
+	for i, d := range days {
 		if d.Count > 0 {
+			if s.Active == 0 {
+				s.Total = len(days) - i
+			}
 			s.Active++
 			if run == 0 {
 				runStart = d.Date
@@ -122,18 +136,20 @@ func activeDaysDetail(active, total int) string {
 	if total <= 0 {
 		return ""
 	}
-	pct := 100 * active / total
-	return fmt.Sprintf("of %s total (%d%%)", formatInt(total), pct)
+	pct := (100*active + total/2) / total
+	return fmt.Sprintf("of %s (%d%%)", formatInt(total), pct)
 }
 
 // streakRange formats the open/close dates of a streak for the small detail
-// line. Each column is ~113 px wide at font-size 10 (≤ ~18 chars), so we
-// aggressively drop year and redundant parts when they'd blow the budget.
+// line. Each column is ~113 px wide at font-size 10 (≤ 18 chars), so the
+// en dash takes no spaces and the year appears only once, and only when the
+// streak sits in a year other than refYear (the series' last year).
 //
-//	same day     -> "Jan 2 2025"
-//	same year    -> "Jan 2 — Dec 31"
-//	different    -> "2024 — 2026"
-func streakRange(start, end time.Time) string {
+//	same day          -> "Jan 2 2025"
+//	refYear           -> "Jan 2–Dec 31"
+//	other single year -> "Mar 30–Sep 21 2025"
+//	across years      -> "2024–2026"
+func streakRange(start, end time.Time, refYear int) string {
 	if start.IsZero() || end.IsZero() {
 		return ""
 	}
@@ -141,7 +157,11 @@ func streakRange(start, end time.Time) string {
 		return start.Format("Jan 2 2006")
 	}
 	if start.Year() != end.Year() {
-		return fmt.Sprintf("%d — %d", start.Year(), end.Year())
+		return fmt.Sprintf("%d–%d", start.Year(), end.Year())
 	}
-	return start.Format("Jan 2") + " — " + end.Format("Jan 2")
+	r := start.Format("Jan 2") + "–" + end.Format("Jan 2")
+	if end.Year() != refYear {
+		r += end.Format(" 2006")
+	}
+	return r
 }

@@ -27,15 +27,15 @@ ghglance/
 │   │   ├── svg.go                       # escapeXML, formatInt, truncate, header (auto-fit title), footer
 │   │   ├── icons.go                     # Octicon path strings
 │   │   ├── profile.go                   # profile-details
-│   │   ├── most_commit_language.go      # most-commit-language (top languages by commits)
+│   │   ├── most_commit_language.go      # most-commit-language (languages by commits)
 │   │   ├── stats.go                     # stats
-│   │   ├── contributions_heatmap.go     # contributions-heatmap (two half-year grids, quartile shades; row 0 = Profile.WeekStart)
+│   │   ├── contributions_heatmap.go     # contributions-heatmap (two half-year grids, quartile shades, year total; row 0 = Profile.WeekStart)
 │   │   ├── contributions_by_year.go     # contributions-by-year bar chart
-│   │   ├── streak.go                    # streak (current/longest/active days)
+│   │   ├── streak.go                    # streak (current/longest/active days since the first contribution)
 │   │   ├── top_starred_repos.go         # top-starred-repos bar list
-│   │   ├── records.go                   # records (best day, week and month)
+│   │   ├── records.go                   # records: contribution records (best day, week and month)
 │   │   ├── outside_prs.go               # outside-prs
-│   │   ├── punch_card.go                # punch-card (weekday × hour)
+│   │   ├── punch_card.go                # punch-card (weekday × hour, busiest-slot caption)
 │   │   ├── top_commit_repos.go          # top-commit-repos bar list
 │   │   ├── languages_by_size.go         # languages-by-size
 │   │   ├── bar_rows.go                  # writeBarRows — ranked-list rows shared by the bar-list cards; language dots optional
@@ -125,10 +125,11 @@ commitHistoryQuery (paged to the year boundary) ──► PunchCard + CommitsByL
 
 ## Test coverage
 
-- `internal/card/card_test.go` — `TestRenderAll` checks that every card filename it lists renders as a valid SVG; XML escape through real render pipeline; `formatInt` cases; `TestDonutSingleSlice` / `TestDonutEmpty` (donut edge cases); `TestCardsFitFrame` (renders every card against an adversarial profile and asserts text + coordinates stay in the 340×200 frame); `TestFitTitleFontSize` (pins the auto-shrink table for the longest real titles); `TestYearLabelsDoNotOverlap` (by-year axis labels). `TestStatsLabels` and `TestOutsidePRsLayout` pin the stats row labels and the outside-PRs headline, muted line and dotless repo list.
+- `internal/card/card_test.go` — `TestRenderAll` checks that every card filename it lists renders as a valid SVG; XML escape through real render pipeline; `formatInt` cases; `TestDonutSingleSlice` / `TestDonutEmpty` (donut edge cases); `TestCardsFitFrame` (renders every card against an adversarial profile and asserts text + coordinates stay in the 340×200 frame); `TestFitTitleFontSize` (pins the auto-shrink table for the longest real titles); `TestYearLabelsDoNotOverlap` (by-year axis labels). `TestStatsLabels` and `TestOutsidePRsLayout` pin the stats row labels and the outside-PRs headline, counts line and dotless repo list; `TestOutsidePRsEmptyState` the zero-PR placeholder. `TestHeatmapZeroDaysAreNotHoles` and `TestHeatmapLayout` keep empty days off the background colour, month labels clear of the title and the year total in the gutter; `TestPunchCardPeakCaption`, `TestByYearMinimumBar`, `TestDonutOtherUsesMuted` and `TestEmptyStatesShareWriteEmpty` cover the busiest-slot caption, the minimum bar height, the "Other" slice colour and the shared empty state.
 - `main_test.go` — `TestEmbedsTZData` guards the blank `time/tzdata` import that lets `-tz` resolve names the host zoneinfo lacks.
 - `internal/card/weekday_start_test.go` — `TestPadToWeekGridRotatesByWeekStart` (leading pad matches configured start day), `TestPunchCardRowsRespectWeekStart` (punch-card row order rotates with `WeekStart`), `TestRenderHeatmapLabelsRespectWeekStart` (heatmap row labels rotate accordingly), `TestRenderHeatmapMonthLabelsSkipPaddedCells`.
-- `internal/card/records_test.go` — each records helper (peak day, week and month) and the records card on a full and an empty profile, including that the removed rows stay off.
+- `internal/card/records_test.go` — each records helper (peak day, week and month) and the records card on a full and an empty profile, including that the removed rows stay off; `TestRecordsRowsFitBesideLabels` keeps the date note and count clear of the labels.
+- `internal/card/streak_test.go` — the active-days denominator counted from the first contribution, the rounded percentage, `streakRange` forms within the column budget, and the detail line's `Text` colour.
 - `internal/github/profile_test.go` — `sortLangStats` ordering and tiebreak.
 - `internal/github/collect_test.go` — `TestUTCOffsetLabel` covers UTC, Asia/Saigon, half-hour (Kolkata), quarter-hour (Kathmandu) zones. `TestParseWeekday` covers the `-start-of-week` input parsing. `TestScopesIncludeRepo` covers reading a classic token's `X-OAuth-Scopes` as private-capable.
 - `internal/github/commit_cap_test.go` — `reachedCommitCap`, the per-repo commit sampling limit.
