@@ -4,29 +4,27 @@
   <line x1="35" y1="45" x2="35" y2="155" stroke="#250e62"/>
   <line x1="31" y1="155" x2="35" y2="155" stroke="#250e62"/>
   <text x="29" y="158" font-size="10" fill="#250e62" text-anchor="end">0</text>
-  <line x1="31" y1="133" x2="35" y2="133" stroke="#250e62"/>
-  <text x="29" y="136" font-size="10" fill="#250e62" text-anchor="end">200</text>
-  <line x1="31" y1="111" x2="35" y2="111" stroke="#250e62"/>
-  <text x="29" y="114" font-size="10" fill="#250e62" text-anchor="end">400</text>
-  <line x1="31" y1="89" x2="35" y2="89" stroke="#250e62"/>
-  <text x="29" y="92" font-size="10" fill="#250e62" text-anchor="end">600</text>
-  <line x1="31" y1="67" x2="35" y2="67" stroke="#250e62"/>
-  <text x="29" y="70" font-size="10" fill="#250e62" text-anchor="end">800</text>
+  <line x1="31" y1="128" x2="35" y2="128" stroke="#250e62"/>
+  <text x="29" y="131" font-size="10" fill="#250e62" text-anchor="end">500</text>
+  <line x1="31" y1="100" x2="35" y2="100" stroke="#250e62"/>
+  <text x="29" y="103" font-size="10" fill="#250e62" text-anchor="end">1k</text>
+  <line x1="31" y1="73" x2="35" y2="73" stroke="#250e62"/>
+  <text x="29" y="76" font-size="10" fill="#250e62" text-anchor="end">1.5k</text>
   <line x1="31" y1="45" x2="35" y2="45" stroke="#250e62"/>
-  <text x="29" y="48" font-size="10" fill="#250e62" text-anchor="end">1k</text>
+  <text x="29" y="48" font-size="10" fill="#250e62" text-anchor="end">2k</text>
   <line x1="35" y1="155" x2="325" y2="155" stroke="#250e62"/>
-  <rect x="35.00" y="64.36" width="36.29" height="90.64" rx="2" fill="#ffc182"><title>Mon — 824 commits</title></rect>
+  <rect x="35.00" y="68.16" width="36.29" height="86.84" rx="2" fill="#ff8f1c"><title>Mon — 1579 commits</title></rect>
   <text x="53.14" y="169" font-size="10" fill="#250e62" text-anchor="middle">Mon</text>
-  <rect x="77.29" y="81.74" width="36.29" height="73.26" rx="2" fill="#ffc182"><title>Tue — 666 commits</title></rect>
+  <rect x="77.29" y="83.83" width="36.29" height="71.17" rx="2" fill="#ffc182"><title>Tue — 1294 commits</title></rect>
   <text x="95.43" y="169" font-size="10" fill="#250e62" text-anchor="middle">Tue</text>
-  <rect x="119.57" y="64.25" width="36.29" height="90.75" rx="2" fill="#ffc182"><title>Wed — 825 commits</title></rect>
+  <rect x="119.57" y="92.19" width="36.29" height="62.81" rx="2" fill="#ffc182"><title>Wed — 1142 commits</title></rect>
   <text x="137.71" y="169" font-size="10" fill="#250e62" text-anchor="middle">Wed</text>
-  <rect x="161.86" y="80.64" width="36.29" height="74.36" rx="2" fill="#ffc182"><title>Thu — 676 commits</title></rect>
+  <rect x="161.86" y="110.01" width="36.29" height="44.99" rx="2" fill="#ffc182"><title>Thu — 818 commits</title></rect>
   <text x="180.00" y="169" font-size="10" fill="#250e62" text-anchor="middle">Thu</text>
-  <rect x="204.14" y="81.41" width="36.29" height="73.59" rx="2" fill="#ffc182"><title>Fri — 669 commits</title></rect>
+  <rect x="204.14" y="96.42" width="36.29" height="58.58" rx="2" fill="#ffc182"><title>Fri — 1065 commits</title></rect>
   <text x="222.29" y="169" font-size="10" fill="#250e62" text-anchor="middle">Fri</text>
-  <rect x="246.43" y="49.40" width="36.29" height="105.60" rx="2" fill="#ff8f1c"><title>Sat — 960 commits</title></rect>
+  <rect x="246.43" y="81.41" width="36.29" height="73.59" rx="2" fill="#ffc182"><title>Sat — 1338 commits</title></rect>
   <text x="264.57" y="169" font-size="10" fill="#250e62" text-anchor="middle">Sat</text>
-  <rect x="288.71" y="78.99" width="36.29" height="76.01" rx="2" fill="#ffc182"><title>Sun — 691 commits</title></rect>
+  <rect x="288.71" y="101.54" width="36.29" height="53.46" rx="2" fill="#ffc182"><title>Sun — 972 commits</title></rect>
   <text x="306.86" y="169" font-size="10" fill="#250e62" text-anchor="middle">Sun</text>
 </svg>

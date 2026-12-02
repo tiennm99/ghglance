@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="200" viewBox="0 0 340 200" font-family="'Segoe UI', Ubuntu, Sans-Serif">
+  <rect x="0.5" y="0.5" width="339" height="199" rx="6" fill="#282a36" stroke="#282a36" stroke-opacity="1.00"/>
+  <text x="20" y="30" font-size="15" font-weight="600" fill="#ff79c6">Top Repos by Commits (last year)</text>
+  <circle cx="24" cy="51" r="4" fill="#00ADD8"/>
+  <text x="34" y="55" font-size="12" fill="#ffb86c">tiennm99bot</text>
+  <rect x="196" y="47" width="66" height="10" rx="3" fill="#bd93f9" fill-opacity="0.15"/>
+  <rect x="196" y="47" width="66.00" height="10" rx="3" fill="#bd93f9"/>
+  <text x="334" y="55" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">1,685</text>
+  <circle cx="24" cy="71" r="4" fill="#f1e05a"/>
+  <text x="34" y="75" font-size="12" fill="#ffb86c">Private repo</text>
+  <rect x="196" y="67" width="66" height="10" rx="3" fill="#bd93f9" fill-opacity="0.15"/>
+  <rect x="196" y="67" width="37.99" height="10" rx="3" fill="#bd93f9"/>
+  <text x="334" y="75" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">970</text>
+  <circle cx="24" cy="91" r="4" fill="#f1e05a"/>
+  <text x="34" y="95" font-size="12" fill="#ffb86c">blog</text>
+  <rect x="196" y="87" width="66" height="10" rx="3" fill="#bd93f9" fill-opacity="0.15"/>
+  <rect x="196" y="87" width="25.73" height="10" rx="3" fill="#bd93f9"/>
+  <text x="334" y="95" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">657</text>
+  <circle cx="24" cy="111" r="4" fill="#f1e05a"/>
+  <text x="34" y="115" font-size="12" fill="#ffb86c">tiennm99dev/toantot</text>
+  <rect x="196" y="107" width="66" height="10" rx="3" fill="#bd93f9" fill-opacity="0.15"/>
+  <rect x="196" y="107" width="23.66" height="10" rx="3" fill="#bd93f9"/>
+  <text x="334" y="115" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">604</text>
+  <circle cx="24" cy="131" r="4" fill="#f1e05a"/>
+  <text x="34" y="135" font-size="12" fill="#ffb86c">ai-labs</text>
+  <rect x="196" y="127" width="66" height="10" rx="3" fill="#bd93f9" fill-opacity="0.15"/>
+  <rect x="196" y="127" width="21.90" height="10" rx="3" fill="#bd93f9"/>
+  <text x="334" y="135" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">559</text>
+  <circle cx="24" cy="151" r="4" fill="#f1e05a"/>
+  <text x="34" y="155" font-size="12" fill="#ffb86c">tiennm99dev/tintuong</text>
+  <rect x="196" y="147" width="66" height="10" rx="3" fill="#bd93f9" fill-opacity="0.15"/>
+  <rect x="196" y="147" width="14.77" height="10" rx="3" fill="#bd93f9"/>
+  <text x="334" y="155" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">377</text>
+  <circle cx="24" cy="171" r="4" fill="#f1e05a"/>
+  <text x="34" y="175" font-size="12" fill="#ffb86c">composes</text>
+  <rect x="196" y="167" width="66" height="10" rx="3" fill="#bd93f9" fill-opacity="0.15"/>
+  <rect x="196" y="167" width="11.01" height="10" rx="3" fill="#bd93f9"/>
+  <text x="334" y="175" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">281</text>
+</svg>

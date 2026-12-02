@@ -4,33 +4,27 @@
   <line x1="35" y1="45" x2="35" y2="155" stroke="#edae49"/>
   <line x1="31" y1="155" x2="35" y2="155" stroke="#edae49"/>
   <text x="29" y="158" font-size="10" fill="#edae49" text-anchor="end">0</text>
-  <line x1="31" y1="140" x2="35" y2="140" stroke="#edae49"/>
-  <text x="29" y="143" font-size="10" fill="#edae49" text-anchor="end">200</text>
-  <line x1="31" y1="124" x2="35" y2="124" stroke="#edae49"/>
-  <text x="29" y="127" font-size="10" fill="#edae49" text-anchor="end">400</text>
-  <line x1="31" y1="108" x2="35" y2="108" stroke="#edae49"/>
-  <text x="29" y="111" font-size="10" fill="#edae49" text-anchor="end">600</text>
-  <line x1="31" y1="93" x2="35" y2="93" stroke="#edae49"/>
-  <text x="29" y="96" font-size="10" fill="#edae49" text-anchor="end">800</text>
-  <line x1="31" y1="77" x2="35" y2="77" stroke="#edae49"/>
-  <text x="29" y="80" font-size="10" fill="#edae49" text-anchor="end">1k</text>
-  <line x1="31" y1="61" x2="35" y2="61" stroke="#edae49"/>
-  <text x="29" y="64" font-size="10" fill="#edae49" text-anchor="end">1.2k</text>
+  <line x1="31" y1="128" x2="35" y2="128" stroke="#edae49"/>
+  <text x="29" y="131" font-size="10" fill="#edae49" text-anchor="end">500</text>
+  <line x1="31" y1="100" x2="35" y2="100" stroke="#edae49"/>
+  <text x="29" y="103" font-size="10" fill="#edae49" text-anchor="end">1k</text>
+  <line x1="31" y1="73" x2="35" y2="73" stroke="#edae49"/>
+  <text x="29" y="76" font-size="10" fill="#edae49" text-anchor="end">1.5k</text>
   <line x1="31" y1="45" x2="35" y2="45" stroke="#edae49"/>
-  <text x="29" y="48" font-size="10" fill="#edae49" text-anchor="end">1.4k</text>
+  <text x="29" y="48" font-size="10" fill="#edae49" text-anchor="end">2k</text>
   <line x1="35" y1="155" x2="325" y2="155" stroke="#edae49"/>
-  <rect x="35.00" y="72.58" width="36.29" height="82.42" rx="2" fill="#935f58"><title>Mon — 1049 commits</title></rect>
+  <rect x="35.00" y="54.57" width="36.29" height="100.43" rx="2" fill="#e07a5f"><title>Mon — 1826 commits</title></rect>
   <text x="53.14" y="169" font-size="10" fill="#edae49" text-anchor="middle">Mon</text>
-  <rect x="77.29" y="83.58" width="36.29" height="71.42" rx="2" fill="#935f58"><title>Tue — 909 commits</title></rect>
+  <rect x="77.29" y="69.31" width="36.29" height="85.69" rx="2" fill="#935f58"><title>Tue — 1558 commits</title></rect>
   <text x="95.43" y="169" font-size="10" fill="#edae49" text-anchor="middle">Tue</text>
-  <rect x="119.57" y="75.56" width="36.29" height="79.44" rx="2" fill="#935f58"><title>Wed — 1011 commits</title></rect>
+  <rect x="119.57" y="79.54" width="36.29" height="75.46" rx="2" fill="#935f58"><title>Wed — 1372 commits</title></rect>
   <text x="137.71" y="169" font-size="10" fill="#edae49" text-anchor="middle">Wed</text>
-  <rect x="161.86" y="85.94" width="36.29" height="69.06" rx="2" fill="#935f58"><title>Thu — 879 commits</title></rect>
+  <rect x="161.86" y="94.28" width="36.29" height="60.72" rx="2" fill="#935f58"><title>Thu — 1104 commits</title></rect>
   <text x="180.00" y="169" font-size="10" fill="#edae49" text-anchor="middle">Thu</text>
-  <rect x="204.14" y="89.86" width="36.29" height="65.14" rx="2" fill="#935f58"><title>Fri — 829 commits</title></rect>
+  <rect x="204.14" y="86.64" width="36.29" height="68.36" rx="2" fill="#935f58"><title>Fri — 1243 commits</title></rect>
   <text x="222.29" y="169" font-size="10" fill="#edae49" text-anchor="middle">Fri</text>
-  <rect x="246.43" y="51.76" width="36.29" height="103.24" rx="2" fill="#e07a5f"><title>Sat — 1314 commits</title></rect>
+  <rect x="246.43" y="59.19" width="36.29" height="95.81" rx="2" fill="#935f58"><title>Sat — 1742 commits</title></rect>
   <text x="264.57" y="169" font-size="10" fill="#edae49" text-anchor="middle">Sat</text>
-  <rect x="288.71" y="69.83" width="36.29" height="85.17" rx="2" fill="#935f58"><title>Sun — 1084 commits</title></rect>
+  <rect x="288.71" y="81.52" width="36.29" height="73.48" rx="2" fill="#935f58"><title>Sun — 1336 commits</title></rect>
   <text x="306.86" y="169" font-size="10" fill="#edae49" text-anchor="middle">Sun</text>
 </svg>
