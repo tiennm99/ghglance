@@ -24,19 +24,19 @@ func (statsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 		width    = 340
 		height   = 200
 		rowX     = 20
-		rowY0    = 60 // matches profile-details, its row-1 neighbour
+		rowY0    = 68 // centres six rows under the title; matches profile-details, its row-1 neighbour
 		rowDY    = 20
 		iconSize = 12
 		valueX   = 320 // right-aligned x anchor
 	)
 
 	rows := []statRow{
-		{iconStar, "Stars", formatInt(p.TotalStars)},
 		{iconCommit, "Commits (all time)", formatInt(p.TotalCommitsAllTime)},
 		{iconCommit, "Commits (last year)", formatInt(p.TotalCommits)},
 		{iconPR, "PRs", formatInt(p.TotalPRs)},
-		{iconIssue, "Issues", formatInt(p.TotalIssues)},
 		{iconReview, "PR reviews (last year)", formatInt(p.TotalReviews)},
+		{iconIssue, "Issues", formatInt(p.TotalIssues)},
+		{iconStar, "Stars", formatInt(p.TotalStars)},
 	}
 
 	var b strings.Builder

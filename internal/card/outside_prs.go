@@ -59,7 +59,7 @@ func (outsidePRsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	}
 	rows := make([]barRow, len(repos))
 	for i, r := range repos {
-		rows[i] = barRow{name: r.NameWithOwner, value: r.Merged, label: compactInt(r.Merged)}
+		rows[i] = barRow{name: outsideRepoName(r.NameWithOwner, p), value: r.Merged, label: compactInt(r.Merged)}
 	}
 	writeBarRows(&b, rows, 122, false, t)
 

@@ -599,6 +599,55 @@ func TestTopCommitReposHidesPrivateNames(t *testing.T) {
 	}
 }
 
+// TestListCardsMaskHiddenOrgRepos checks that every card naming repos prints
+// "(hidden repo)" for an org the user belongs to without showing it, keeps
+// public orgs and upstream owners, and still gives the counts.
+func TestListCardsMaskHiddenOrgRepos(t *testing.T) {
+	th, _ := theme.Lookup("dracula")
+	p := &github.Profile{
+		Login:        "me",
+		HiddenOwners: map[string]bool{"hidden-org": true},
+		TopCommitRepos: []github.RepoCommits{
+			{Repo: github.RepoInfo{Owner: "Hidden-Org", Name: "novel"}, Commits: 40},
+			{Repo: github.RepoInfo{Owner: "hidden-org", Name: "secret", IsPrivate: true}, Commits: 30},
+			{Repo: github.RepoInfo{Owner: "public-org", Name: "site"}, Commits: 20},
+			{Repo: github.RepoInfo{Owner: "me", Name: "ghglance"}, Commits: 10},
+		},
+		TopRepos: []github.RepoInfo{
+			{Owner: "hidden-org", Name: "novel", Stars: 9},
+			{Owner: "public-org", Name: "site", Stars: 5},
+			{Owner: "me", Name: "ghglance", Stars: 3},
+		},
+		Outside: &github.OutsidePRs{Merged: 3, MergedRepoCount: 2, TopRepos: []github.OutsideRepo{
+			{NameWithOwner: "hidden-org/novel", Merged: 2},
+			{NameWithOwner: "golang/go", Merged: 1},
+		}},
+	}
+	cases := []struct {
+		card Card
+		want []string
+	}{
+		{topCommitReposCard{}, []string{">(hidden repo)<", ">(private repo)<", ">public-org/site<", ">ghglance<", ">40<"}},
+		{topStarredReposCard{}, []string{">(hidden repo)<", ">site<", ">ghglance<", ">9 ★<"}},
+		{outsidePRsCard{}, []string{">(hidden repo)<", ">golang/go<"}},
+	}
+	for _, tc := range cases {
+		data, err := tc.card.SVG(p, th)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := string(data)
+		if strings.Contains(strings.ToLower(out), "hidden-org") || strings.Contains(out, "novel") {
+			t.Errorf("%s leaked a hidden org repo:\n%s", tc.card.Filename(), out)
+		}
+		for _, w := range tc.want {
+			if !strings.Contains(out, w) {
+				t.Errorf("%s missing %q", tc.card.Filename(), w)
+			}
+		}
+	}
+}
+
 // TestOutsidePRsLayout pins the two headline numbers, the open count in the
 // muted line and the dotless repo list: every dot there would share one
 // color, so the list draws none while the language-colored lists keep theirs.
@@ -817,6 +866,72 @@ func TestEmptyStatesShareWriteEmpty(t *testing.T) {
 		}
 		if !strings.Contains(string(data), `<text x="25" y="100" font-size="13" fill="`+th.Muted+`">No `) {
 			t.Errorf("%s: empty state does not use writeEmpty; got:\n%s", c.Filename(), data)
+		}
+	}
+}
+
+// TestStatsRowOrder pins the row order: commit counts lead, stars close.
+func TestStatsRowOrder(t *testing.T) {
+	th, _ := theme.Lookup("dracula")
+	data, err := statsCard{}.SVG(&github.Profile{}, th)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(data)
+	order := []string{">Commits (all time)<", ">Commits (last year)<", ">PRs<", ">PR reviews (last year)<", ">Issues<", ">Stars<"}
+	last := -1
+	for _, label := range order {
+		i := strings.Index(out, label)
+		if i < 0 {
+			t.Fatalf("missing %q", label)
+		}
+		if i < last {
+			t.Errorf("%q is out of order", label)
+		}
+		last = i
+	}
+	if !strings.Contains(out, `y="68"`) || !strings.Contains(out, `y="168"`) {
+		t.Errorf("six stats rows should run from y=68 to y=168; got:\n%s", out)
+	}
+}
+
+// TestProfileJoinDate pins the join row's wording and date style, which
+// matches the Records and Streak cards.
+func TestProfileJoinDate(t *testing.T) {
+	p := &github.Profile{CreatedAt: time.Date(2018, 5, 7, 0, 0, 0, 0, time.UTC)}
+	var got string
+	for _, r := range buildProfileRows(p) {
+		if r.icon == iconClock {
+			got = r.value
+		}
+	}
+	want := "Joined May 7, 2018 (" + ageAgo(p.CreatedAt) + ")"
+	if got != want {
+		t.Errorf("join row = %q, want %q", got, want)
+	}
+}
+
+// TestBarRowGeometry checks the list-card columns stay apart at the 7.2 px
+// body-font estimate: the longest names end before the bar, and the widest
+// value the column is sized for starts after it.
+func TestBarRowGeometry(t *testing.T) {
+	const charW = fontBody * 0.6
+	if end := float64(barRowX+14) + barRowNameMax*charW; end > barRowBarX {
+		t.Errorf("dotted name ends at %.1f, past the bar at %d", end, barRowBarX)
+	}
+	if end := float64(barRowX) + barRowNameMaxNoDots*charW; end > barRowBarX {
+		t.Errorf("dotless name ends at %.1f, past the bar at %d", end, barRowBarX)
+	}
+	if start := float64(barRowValueX) - float64(runeLen("12,345 ★"))*charW; start < barRowBarX+barRowBarW {
+		t.Errorf("an 8-character value starts at %.1f, inside the bar ending at %d", start, barRowBarX+barRowBarW)
+	}
+	if barRowValueX != 320 {
+		t.Errorf("value anchor = %d, want the 20 px right margin at 320", barRowValueX)
+	}
+	cases := map[int]string{5: "5 ★", 999: "999 ★", 1_000: "1k ★", 1_234: "1.2k ★", 12_345: "12k ★", 99_999: "100k ★", 123_456: "123k ★", 1_500_000: "1.5M ★"}
+	for n, want := range cases {
+		if got := starLabel(n); got != want {
+			t.Errorf("starLabel(%d) = %q, want %q", n, got, want)
 		}
 	}
 }

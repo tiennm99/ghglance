@@ -2,7 +2,7 @@
 
 ## One-liner
 
-Single-binary Go CLI + GitHub Action that renders 16 themed SVG cards summarising a GitHub user's public (and optionally private) profile, for embedding in a profile README.
+Single-binary Go CLI + GitHub Action that renders 12 themed SVG cards summarising a GitHub user's public (and optionally private) profile, for embedding in a profile README.
 
 ## Users
 

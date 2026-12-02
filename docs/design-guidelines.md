@@ -21,7 +21,7 @@ Titles name the unit counted and end in `(last year)` when the card covers the l
 
 ## Card order
 
-One order serves `allCards` in `internal/card/card.go`, the README tables and snippets, the demo gallery (`row_pair` in `.github/workflows/demo.yml`) and the author's profile README. Two per row:
+One order serves `allCards` in `internal/card/card.go`, the README tables and snippets, the demo gallery (`row_pair` in `.github/workflows/demo.yml`) and the author's profile README. Two per row, each row a centred `<p align="center">` line rather than a bordered table:
 
 | Row | Left | Right |
 | --- | --- | --- |
@@ -53,14 +53,14 @@ Single-column rows of `icon + label` or `icon + label + value`.
 
 | Metric | Profile | Stats |
 | --- | --- | --- |
-| First row baseline (y) | 60 | 60 |
+| First row baseline (y) | 68, so six rows sit centred under the title; fewer rows stay top-aligned | 68 |
 | Row spacing | 20 px | 20 px |
 | Row x padding | 20 | 20 |
 | Icon scale | `12/16 = 0.75` from 16×16 Octicon viewBox | same |
 | Icon color | `theme.Muted` | same |
 | Value font | 12 px, `theme.Text` | 12 px, weight 600, `theme.Accent`, right-anchored at `x = 320` |
 
-Cap rows at what fits: up to 7 rows per card. Stats splits commits into lifetime + last-year rows.
+Cap rows at what fits: up to 7 rows per card. Stats splits commits into lifetime + last-year rows and orders its rows commits (all time), commits (last year), PRs, PR reviews (last year), issues, stars. The profile's join row reads `Joined May 7, 2018 (8 years ago)`, the date style of Records.
 
 ## Donut cards (language breakdowns)
 
@@ -137,9 +137,9 @@ Rows from `writeBarRows` in `bar_rows.go`: optional language dot, name, proporti
 | --- | --- |
 | Row spacing | 20 px; first baseline y=55 (y=122 on outside-prs, under its headline) |
 | Dot | r=4 at x=24, language colour; outside-prs draws none, since its dots would all share the accent |
-| Name | 12 px, `theme.Text`, from x=34 truncated at 22 runes with a dot, from x=20 at 24 runes without, so it ends before the bar either way |
-| Bar | `x ∈ [196, 262]` (66 px wide), 10 px tall, `theme.Accent` foreground over a 15 % ghost track |
-| Value | 12 px weight 600, `theme.Accent`, right-anchored at x=334 (top-starred suffixes `★`) |
+| Name | 12 px, `theme.Text`, from x=34 truncated at 24 runes with a dot, from x=20 at 26 runes without, so it ends before the bar either way |
+| Bar | `x ∈ [210, 262]` (52 px wide), 10 px tall, `theme.Accent` foreground over a 15 % ghost track |
+| Value | 12 px weight 600, `theme.Accent`, right-anchored at x=320, the 20 px right margin of the other cards; 58 px after the bar hold 8 characters; top-starred prints counts below 1,000 as is (`950 ★`) and compacts from 1,000 (`1.2k ★`, `12k ★`, `123k ★`) |
 
 ## Icons
 

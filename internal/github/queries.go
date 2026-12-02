@@ -156,7 +156,7 @@ query($login: String!) {
 // orgsQuery lists the orgs the user belongs to, as far as the token can see:
 // every membership with read:org on the user's own token, public ones
 // otherwise. Kept out of profileQuery so a token that cannot read orgs costs
-// one card, not the whole run.
+// a warning, not the whole run.
 const orgsQuery = `
 query($login: String!) {
   user(login: $login) {

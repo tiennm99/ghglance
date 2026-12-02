@@ -34,7 +34,7 @@ type CollectConfig struct {
 }
 
 // Collect runs the full fetch sequence every card needs: FetchProfile, then
-// FetchTopCommitRepos and FetchOutsidePRs, then FetchContributionsAllTime
+// FetchOrgVisibility, FetchTopCommitRepos and FetchOutsidePRs, then FetchContributionsAllTime
 // (which yields the seed repos active in the last year), then
 // FetchProductive over those seeds. Only the profile fetch is fatal unless
 // cfg.Strict is set; otherwise the later stages warn and leave their
@@ -60,6 +60,11 @@ func Collect(ctx context.Context, c *Client, login string, cfg CollectConfig) (*
 	}
 	profile.UTCOffsetLabel = UTCOffsetLabel(loc)
 	profile.WeekStart = cfg.WeekStart
+
+	// Org visibility decides which repo names the list cards may print, and
+	// its membership list feeds the outside-PRs exclusions. It never fails:
+	// a lookup failure warns and masks more, not less.
+	c.FetchOrgVisibility(ctx, profile)
 
 	// The two cheap card-only stages run before the long commit probing, so a
 	// run that hits the deadline there still has them. They warn even under

@@ -11,7 +11,8 @@ import (
 	"time"
 )
 
-// fakeCall is one GraphQL request the fake received.
+// fakeCall is one request the fake received. A REST GET carries no query
+// document, so Query holds "GET " and the path with its query string.
 type fakeCall struct {
 	Query string
 	Vars  map[string]any
@@ -40,7 +41,7 @@ func dataReply(t *testing.T, data any) fakeReply {
 	return fakeReply{Body: string(b)}
 }
 
-// fakeGitHub stands in for the GraphQL endpoint: it decodes each request,
+// fakeGitHub stands in for the API: it decodes each request,
 // asks handle for the reply, and records the calls and rate-limit sleeps.
 type fakeGitHub struct {
 	t      *testing.T
@@ -69,15 +70,20 @@ func newFakeClient(t *testing.T, handle func(fakeCall) fakeReply) (*Client, *fak
 
 // RoundTrip implements http.RoundTripper.
 func (f *fakeGitHub) RoundTrip(req *http.Request) (*http.Response, error) {
-	raw, err := io.ReadAll(req.Body)
-	if err != nil {
-		return nil, err
+	var call fakeCall
+	if req.Method == http.MethodGet {
+		call.Query = "GET " + req.URL.RequestURI()
+	} else {
+		raw, err := io.ReadAll(req.Body)
+		if err != nil {
+			return nil, err
+		}
+		var gr gqlRequest
+		if err := json.Unmarshal(raw, &gr); err != nil {
+			f.t.Errorf("fake GitHub: undecodable request body %q: %v", raw, err)
+		}
+		call = fakeCall{Query: gr.Query, Vars: gr.Variables}
 	}
-	var gr gqlRequest
-	if err := json.Unmarshal(raw, &gr); err != nil {
-		f.t.Errorf("fake GitHub: undecodable request body %q: %v", raw, err)
-	}
-	call := fakeCall{Query: gr.Query, Vars: gr.Variables}
 	f.mu.Lock()
 	f.calls = append(f.calls, call)
 	f.mu.Unlock()
@@ -128,4 +134,30 @@ func repoJSON(owner, name, lang string, bytes int64) map[string]any {
 		}}
 	}
 	return r
+}
+
+// orgsReply answers orgsQuery with the given member orgs.
+func orgsReply(t *testing.T, logins ...string) fakeReply {
+	t.Helper()
+	nodes := make([]any, len(logins))
+	for i, l := range logins {
+		nodes[i] = map[string]any{"login": l}
+	}
+	return dataReply(t, map[string]any{"user": map[string]any{
+		"organizations": map[string]any{"nodes": nodes},
+	}})
+}
+
+// publicOrgsReply answers the REST list of a user's public orgs.
+func publicOrgsReply(t *testing.T, logins ...string) fakeReply {
+	t.Helper()
+	orgs := make([]map[string]any, len(logins))
+	for i, l := range logins {
+		orgs[i] = map[string]any{"login": l}
+	}
+	b, err := json.Marshal(orgs)
+	if err != nil {
+		t.Fatalf("marshal fake reply: %v", err)
+	}
+	return fakeReply{Body: string(b)}
 }

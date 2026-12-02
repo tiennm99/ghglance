@@ -17,19 +17,22 @@ type barRow struct {
 }
 
 // Ranked-list geometry shared by the top-starred, top-commit and outside-PR
-// cards. A dotted name starts at x=34 and gets 22 characters at the body font
-// (158 px); a dotless one starts 14 px further left at x=20 and gets 24
-// (173 px), both ending before the bar at x=196. The bar ends at x=262,
-// leaving 72 px for a value of up to 10 characters.
+// cards, at 7.2 px per character of the body font. A dotted name starts at
+// x=34 and gets 24 characters (173 px); a dotless one starts 14 px further
+// left at x=20 and gets 26 (187 px), both ending before the bar at x=210.
+// The bar ends at x=262 and the value is right-anchored at x=320, the 20 px
+// right margin every other card keeps, leaving 58 px for a value of up to
+// 8 characters ("12,345 ★"); starLabel compacts from 1,000, so a star label
+// takes at most 6 ("123k ★").
 const (
 	barRowX             = 20
 	barRowDY            = 20
-	barRowBarX          = 196
-	barRowBarW          = 66
+	barRowBarX          = 210
+	barRowBarW          = 52
 	barRowBarH          = 10
-	barRowValueX        = 334
-	barRowNameMax       = 22
-	barRowNameMaxNoDots = 24
+	barRowValueX        = 320
+	barRowNameMax       = 24
+	barRowNameMaxNoDots = 26
 )
 
 // writeBarRows draws rows starting at baseline y0, one every barRowDY px.

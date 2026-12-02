@@ -7,7 +7,7 @@ One process, three phases: **flag parsing → data fetch → SVG render**.
 ```
 ┌───────────┐   ┌──────────────────┐   ┌─────────────────┐   ┌──────────────┐
 │ flag / env│──►│  internal/github │──►│  internal/card  │──►│  output/*.svg│
-│  parsing  │   │  (GraphQL only)  │   │  (pure render)  │   │   per theme  │
+│  parsing  │   │(GraphQL + 1 REST)│   │  (pure render)  │   │   per theme  │
 └───────────┘   └──────────────────┘   └─────────────────┘   └──────────────┘
                          ▲                       ▲
                          │                       │
@@ -23,8 +23,8 @@ A root `context.Context` is built in `main.go` with an overall deadline (`-timeo
 `github.Collect` owns this sequence; the CLI and every web UI job call it, so
 the two paths cannot drift. Only the profile fetch is fatal; later stages
 report through `CollectConfig.Warnf` and leave partial data. `Strict` makes
-the all-time and commit-history stages fatal too, but not the two one-card
-stages (top commit repos, outside PRs), which run first so a run that hits the
+the all-time and commit-history stages fatal too, but not the org lookup or
+the two one-card stages (top commit repos, outside PRs), which run first so a run that hits the
 deadline during commit probing still has them.
 
 ```
@@ -42,6 +42,18 @@ FetchProfile(ctx, login, opts)
   │                   TotalCommits (last year)}
   │
   ▼
+FetchOrgVisibility(ctx, profile)
+  │  orgsQuery × 1 (member orgs the token can see) + REST
+  │    GET /users/{login}/orgs?per_page=100 × 1 (public memberships
+  │    only, whatever the token)
+  │  hidden = member − public; the list cards print "(hidden repo)"
+  │    for their repos. Never fatal: if the public list fails every
+  │    member org is hidden; if the member list fails every owner but
+  │    the login and the public orgs is hidden
+  │  yields: HiddenOwners / ShownOwners, plus the member list reused
+  │    by FetchOutsidePRs
+  │
+  ▼
 FetchTopCommitRepos(ctx, profile, opts)
   │  topCommitReposQuery × 1 (last-year commitContributionsByRepository,
   │    100 repos, filtered like the seed list)
@@ -49,8 +61,9 @@ FetchTopCommitRepos(ctx, profile, opts)
   │
   ▼
 FetchOutsidePRs(ctx, profile, cfg.OwnOwners, now)
-  │  orgsQuery × 1 when OwnOwners has @orgs (a failure warns and
-  │    excludes only the login and the extras)
+  │  @orgs reuses FetchOrgVisibility's member list (no extra call;
+  │    if that lookup failed, orgsQuery × 1 again, and a failure there
+  │    warns and excludes only the login and the extras)
   │  outsidePRsQuery: three aliased `search` calls, each
   │    "type:pr is:public author:L -user:<own>…" + its date filter;
   │    issueCount is exact (not capped at 1,000); merged nodes paged
@@ -101,7 +114,8 @@ All queries live in `internal/github/queries.go`.
 | `contributionYearQuery` | Per-quarter calendar + seed list | 4 calls per active year, +3 per saturated quarter |
 | `commitHistoryQuery` | Authored commits on default branch, read back to the last-year boundary | 1 call per 100 last-year commits per seed repo, plus one boundary page for a repo with older history; repos idle for a year are not seeds |
 | `topCommitReposQuery` | Last-year commits per repo for the top-commit-repos card | 1 call |
-| `orgsQuery` | Orgs the user belongs to, for the outside-PRs exclusions | 1 call when `own_owners` includes `@orgs` |
+| `orgsQuery` | Orgs the user belongs to, for the hidden-membership mask and the outside-PRs exclusions | 1 call (a 2nd only if the first failed and `own_owners` includes `@orgs`) |
+| REST `GET /users/{login}/orgs` | The user's public org memberships, for the hidden-membership mask | 1 REST call (core rate limit, not GraphQL points) |
 | `outsidePRsQuery` | Three PR searches outside the user's own owners | 1 call per 100 merged outside PRs in the last year (usually 1); pages after the first run only the merged search |
 
 Typical run (8 active years, 30 repos active in the last year, avg 50
@@ -109,8 +123,8 @@ last-year commits each):
 - profile: 1 call
 - quarter loop: 8 × 4 = 32 calls
 - commit history: 30 × 1 = 30 calls
-- top commit repos and outside PRs: 2-3 calls
-- **≈ 66 GraphQL calls, 0 REST calls**
+- org lookup, top commit repos and outside PRs: 3-4 calls
+- **≈ 67 GraphQL calls, 1 REST call**
 
 `commits_per_repo` caps last-year commits only; at `0`, a repo's cost still
 ends one page past the year boundary rather than at its first commit.
@@ -163,7 +177,8 @@ Light themes (`default`, `github`, `nord_bright`, etc.) use `StrokeOpacity: 1` w
 | Rate limit (429, primary or secondary 403, GraphQL `RATE_LIMITED`) | Wait once for `Retry-After`, else `X-RateLimit-Reset` when remaining=0, else 60 s, then retry; a wait over 5 min fails at once |
 | Contribution window (quarter or month) returns nil user | Skipped; other windows still contribute, and after the loop an "all-time totals are partial" error names the missing windows: a warning in the CLI and Action, fatal for web jobs (`Strict`) |
 | `FetchProductive` network error | Warn to stderr; partial data rendered |
-| Org lookup for outside PRs fails | Warn; only the login and explicit `own_owners` are excluded, so the card may overcount |
+| Org membership lookup fails | Warn, even under `Strict`; the list cards name only repos of the login and its public orgs (others print "(hidden repo)"), and the outside-PRs exclusions retry the lookup once, then fall back to the login and explicit `own_owners`, so that card may overcount |
+| Public org lookup (REST) fails | Warn, even under `Strict`; repos of every org the user belongs to print "(hidden repo)" |
 | Outside-PR search or top-commit-repos fetch fails | Warn, even under `Strict`; that card renders its empty state |
 | Unknown timezone | Warn to stderr; fall back to UTC. The binary embeds Go's IANA database (`time/tzdata`), so names the host lacks, such as the legacy `Asia/Saigon` on GitHub runners, still resolve |
 | Overall timeout (`-timeout`) or Ctrl-C | `ctx` cancels in-flight requests; partial data may render |

@@ -18,14 +18,14 @@ Cards rendered:
 | # | Card | What it shows |
 | --- | --- | --- |
 | 1 | Profile details | Login (Name) title + Octicon-labelled rows for company, location, link, join date (with age), followers, repo count |
-| 2 | Stats | Stars, commits (lifetime and last year), PRs, issues, PR reviews (last year) |
+| 2 | Stats | Commits (lifetime and last year), PRs, PR reviews (last year), issues, stars |
 | 3 | Languages by code size | Donut + legend: linguist bytes per language across your own non-fork repos |
 | 4 | Languages by commits (last year) | Donut + legend: last-year commits byte-weighted across each repo's language breakdown |
 | 5 | Contributions heatmap | The last year's calendar as two stacked half-years of 7-row weeks, with the calendar's total beside it; shades split at the quartiles of your active days, as GitHub's calendar does |
 | 6 | Contributions by year | One bar per active year with its total printed above it, peak year highlighted |
-| 7 | Top repos by commits (last year) | The 7 repos you committed to most, with counts; other people's repos show their owner, and private repos show as "(private repo)" |
-| 8 | Top starred repos | Top 7 owned non-fork repos by ⭐, language dot + proportional bar; lists private repo names when `include_private` is on and the token can read them |
-| 9 | Outside PRs (last year) | Your PRs to public repos you don't own: merged and merge rate, then the closed-unmerged and still-open counts and how many repos merged them, and the repos that merged the most. See [`own_owners`](#outside-prs) |
+| 7 | Top repos by commits (last year) | The 7 repos you committed to most, with counts; other people's repos show their owner, private repos show as "(private repo)", and repos of orgs whose membership you keep private show as "(hidden repo)" |
+| 8 | Top starred repos | Top 7 owned non-fork repos by ⭐, language dot + proportional bar; lists private repo names when `include_private` is on and the token can read them; with `include_org_repos`, repos of orgs whose membership you keep private show as "(hidden repo)" |
+| 9 | Outside PRs (last year) | Your PRs to public repos you don't own: merged and merge rate, then the closed-unmerged and still-open counts and how many repos merged them, and the repos that merged the most (an org whose membership you keep private shows as "(hidden repo)"). See [`own_owners`](#outside-prs) |
 | 10 | Streak | Current streak, longest streak, and active days out of the days since your first contribution, with date ranges |
 | 11 | Punch card (last year) | Weekday × hour grid of commits, dot area proportional to count, with the busiest slot named under it |
 | 12 | Contribution records | Personal bests: best day, best week and best month |
@@ -37,22 +37,39 @@ eight cards and a few rows.
 
 Live render against the author's profile, committed by [`.github/workflows/demo.yml`](./.github/workflows/demo.yml) on every push to `main`. Rendered with `start_of_week: monday` so the heatmap and punch-card rows start on Mon, and `include_org_repos` on so repos under the author's orgs count toward the repo and language totals. The other 64 themes are in the [**demo gallery**](./demo).
 
-<div align="center">
+<p align="center">
+<img src="./demo/dracula/profile-details.svg" alt="profile-details" />
+<img src="./demo/dracula/stats.svg" alt="stats" />
+</p>
 
-<table>
-<tr><td><img src="./demo/dracula/profile-details.svg" alt="profile-details" /></td><td><img src="./demo/dracula/stats.svg" alt="stats" /></td></tr>
-<tr><td><img src="./demo/dracula/languages-by-size.svg" alt="languages-by-size" /></td><td><img src="./demo/dracula/most-commit-language.svg" alt="most-commit-language" /></td></tr>
-<tr><td><img src="./demo/dracula/contributions-heatmap.svg" alt="contributions-heatmap" /></td><td><img src="./demo/dracula/contributions-by-year.svg" alt="contributions-by-year" /></td></tr>
-<tr><td><img src="./demo/dracula/top-commit-repos.svg" alt="top-commit-repos" /></td><td><img src="./demo/dracula/top-starred-repos.svg" alt="top-starred-repos" /></td></tr>
-<tr><td><img src="./demo/dracula/outside-prs.svg" alt="outside-prs" /></td><td><img src="./demo/dracula/streak.svg" alt="streak" /></td></tr>
-<tr><td><img src="./demo/dracula/punch-card.svg" alt="punch-card" /></td><td><img src="./demo/dracula/records.svg" alt="records" /></td></tr>
-</table>
+<p align="center">
+<img src="./demo/dracula/languages-by-size.svg" alt="languages-by-size" />
+<img src="./demo/dracula/most-commit-language.svg" alt="most-commit-language" />
+</p>
 
-</div>
+<p align="center">
+<img src="./demo/dracula/contributions-heatmap.svg" alt="contributions-heatmap" />
+<img src="./demo/dracula/contributions-by-year.svg" alt="contributions-by-year" />
+</p>
+
+<p align="center">
+<img src="./demo/dracula/top-commit-repos.svg" alt="top-commit-repos" />
+<img src="./demo/dracula/top-starred-repos.svg" alt="top-starred-repos" />
+</p>
+
+<p align="center">
+<img src="./demo/dracula/outside-prs.svg" alt="outside-prs" />
+<img src="./demo/dracula/streak.svg" alt="streak" />
+</p>
+
+<p align="center">
+<img src="./demo/dracula/punch-card.svg" alt="punch-card" />
+<img src="./demo/dracula/records.svg" alt="records" />
+</p>
 
 ## In the wild
 
-- [**tiennm99/tiennm99**](https://github.com/tiennm99/tiennm99) — author's profile README, refreshed daily via `tiennm99/ghglance`. Two-per-row layout, dracula theme.
+- [**tiennm99/tiennm99**](https://github.com/tiennm99/tiennm99) — author's profile README, refreshed daily via `tiennm99/ghglance`. Two cards per line, light and dark themes.
 
 ## Use as a GitHub Action (recommended)
 
@@ -118,6 +135,34 @@ theme (for example `themes: github,github_dark`) and embed each card with
   <source media="(prefers-color-scheme: dark)" srcset="./output/github_dark/stats.svg">
   <img src="./output/github/stats.svg" alt="stats">
 </picture>
+```
+
+For a borderless page, put two cards per centred line instead of in a
+markdown table, which GitHub draws with cell borders. Wrapping a card in a link
+makes it clickable; replace `<login>` with your username:
+
+```html
+<p align="center">
+<a href="https://github.com/<login>?tab=repositories"><img src="./output/dracula/top-commit-repos.svg" alt="top-commit-repos"></a>
+<a href="https://github.com/<login>?tab=repositories&amp;sort=stargazers"><img src="./output/dracula/top-starred-repos.svg" alt="top-starred-repos"></a>
+</p>
+```
+
+For outside PRs, link a search for your merged PRs that leaves out your own
+repos and orgs (`-user:<org>` once per org):
+`https://github.com/search?q=is%3Apr+is%3Amerged+author%3A<login>+-user%3A<login>&type=pullrequests`.
+The `<a>` can wrap a `<picture>` the same way.
+
+To keep a long page short, fold the later lines under `<details>`:
+
+```html
+<details>
+<summary>More stats</summary>
+<p align="center">
+<img src="./output/dracula/punch-card.svg" alt="punch-card">
+<img src="./output/dracula/records.svg" alt="records">
+</p>
+</details>
 ```
 
 ### Action inputs
@@ -365,15 +410,17 @@ the Action still runs `entrypoint.sh`.
 
 <a id="outside-prs"></a>**Outside PRs** counts your PRs to public repos owned by neither you nor an owner in `own_owners` (default `@orgs`: every org you belong to). It runs three GitHub searches in one request (`type:pr is:public author:<you> -user:<owner>…`), so the totals are exact, while the per-repo list reads at most the first 1,000 merged PRs. Merged counts PRs by merge date, closed unmerged (withdrawn ones included) by close date, and open is every PR still open, whatever its age. The merge rate is merged ÷ (merged + closed). Only public repos are ever counted, whatever the token can read. `@orgs` sees every membership only with a PAT that has `read:org`; with the default `github.token` it sees public memberships only, so PRs to orgs where your membership is private count as outside. List such orgs in `own_owners`, keeping in mind that the workflow file is public.
 
+<a id="hidden-orgs"></a>**Hidden org memberships.** A repo owned by an org you belong to without showing it on your profile prints as "(hidden repo)" on the top-commit, top-starred and outside-PRs lists, so the cards never reveal a membership GitHub keeps private; the counts still show. ghglance compares the orgs the token can see with your public memberships (one extra REST call). That needs a PAT with `read:org`: with the default `github.token` only public memberships are visible, so nothing can be told apart and such repos print by name. If either lookup fails, the run warns and masks more, not less, until the next run.
+
 **Commit-to-language** is byte-weighted: each commit credits every language in the repo, proportional to linguist's byte share. A commit to a 60% Go / 40% Python repo adds 0.6 to Go and 0.4 to Python, regardless of which file was touched. Caveats:
 
 - Linguist excludes prose (Markdown, AsciiDoc, reST) from byte counts, so heavily-Markdown repos skew toward whatever small code fraction linguist did detect.
 - For per-file accuracy, a future `-accurate-languages` mode is planned (per-commit REST + go-enry).
 
 **Cost per run** (current defaults, typical user):
-- ~1 profile query + ~4 queries per active year (+3 for any quarter that saturates) + one commit-history page per 100 last-year commits in each recently active repo, plus one boundary page for a repo with older history, + 3 for top commit repos and outside PRs. A few years of history and a few dozen active repos come to **about 50-80 GraphQL calls**.
+- ~1 profile query + ~4 queries per active year (+3 for any quarter that saturates) + one commit-history page per 100 last-year commits in each recently active repo, plus one boundary page for a repo with older history, + 4 for the org lookup, top commit repos and outside PRs. A few years of history and a few dozen active repos come to **about 50-80 GraphQL calls**.
 - Repos with no commits in the last year cost no commit-history call, and paging stops at the first page with no last-year commit, so `commits_per_repo: "0"` no longer walks a repo's whole history.
-- Zero REST calls. Well under the 5000 points/hr budget.
+- One REST call (your public org list). Well under the 5000 points/hr budget.
 
 ## Themes
 

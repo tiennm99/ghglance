@@ -38,7 +38,7 @@ Adding a card means updating `internal/card/card.go`, the card table in
 `README.md`, and the layout in `.github/workflows/demo.yml` — the demo
 generator embeds a hardcoded list of SVGs, so a new card renders into every
 theme directory but stays invisible in the gallery until it is added there.
-Per-theme pages mirror the table layout in the author's profile README at
+Per-theme pages mirror the borderless two-per-line layout in the author's profile README at
 `tiennm99/tiennm99`.
 
 ## GitHub API constraints worth remembering

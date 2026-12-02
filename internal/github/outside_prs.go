@@ -49,17 +49,6 @@ func ParseOwnOwners(s string) (OwnOwners, error) {
 	return o, nil
 }
 
-// orgsGQL mirrors orgsQuery.
-type orgsGQL struct {
-	User *struct {
-		Organizations struct {
-			Nodes []struct {
-				Login string `json:"login"`
-			} `json:"nodes"`
-		} `json:"organizations"`
-	} `json:"user"`
-}
-
 // outsidePRsGQL mirrors outsidePRsQuery.
 type outsidePRsGQL struct {
 	Closed struct{ IssueCount int } `json:"closed"`
@@ -83,21 +72,21 @@ type outsidePRsGQL struct {
 const maxOutsidePages = 10
 
 // resolveOwnOwners returns the owner logins to exclude: the login, any extras
-// and, when asked, the user's orgs. An org lookup failure is reported and the
-// rest still applies, so the card overcounts rather than disappears.
-func (c *Client) resolveOwnOwners(ctx context.Context, login string, own OwnOwners) []string {
+// and, when asked, the user's orgs. The orgs come from FetchOrgVisibility when
+// it ran, else from a lookup of their own. An org lookup failure is reported
+// and the rest still applies, so the card overcounts rather than disappears.
+func (c *Client) resolveOwnOwners(ctx context.Context, p *Profile, own OwnOwners) []string {
+	login := p.Login
 	owners := []string{login}
 	if own.Orgs {
-		var resp orgsGQL
-		err := c.query(ctx, orgsQuery, map[string]any{"login": login}, &resp)
-		switch {
-		case err != nil:
-			c.warn("org lookup for the outside-PRs card: %v; counting only %s as own", err, login)
-		case resp.User != nil:
-			for _, n := range resp.User.Organizations.Nodes {
-				owners = append(owners, n.Login)
+		orgs := p.memberOrgs
+		if !p.orgsRead {
+			var err error
+			if orgs, err = c.fetchMemberOrgs(ctx, login); err != nil {
+				c.warn("org lookup for the outside-PRs card: %v; counting only %s as own", err, login)
 			}
 		}
+		owners = append(owners, orgs...)
 	}
 	owners = append(owners, own.Extra...)
 	seen := map[string]bool{}
@@ -134,7 +123,7 @@ func outsideSearchQueries(login string, owners []string, since time.Time) map[st
 // FetchOutsidePRs fills p.Outside with the last year of the user's PRs to
 // public repos outside their own owners.
 func (c *Client) FetchOutsidePRs(ctx context.Context, p *Profile, own OwnOwners, now time.Time) error {
-	owners := c.resolveOwnOwners(ctx, p.Login, own)
+	owners := c.resolveOwnOwners(ctx, p, own)
 	vars := outsideSearchQueries(p.Login, owners, now.AddDate(-1, 0, 0))
 	vars["counts"] = true
 

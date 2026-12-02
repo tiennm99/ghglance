@@ -68,35 +68,34 @@ jobs:
             done
           } > demo/README.md
 
-          # Per-theme page mirrors the author profile README table layout at
-          # tiennm99/tiennm99: every card, two per row.
+          # Per-theme page mirrors the author profile README layout at
+          # tiennm99/tiennm99: every card, two per centred line, no table
+          # borders.
           for theme in $themes; do
             dir="demo/$theme"
             [ -d "$dir" ] || continue
             out="$dir/README.md"
-            cell() {
-              local name="$1"
-              printf '<td><img src="./%s.svg" alt="%s" /></td>' "$name" "$name"
+            img() {
+              printf '<img src="./%s.svg" alt="%s" />' "$1" "$1"
             }
             row_pair() {
-              printf '<tr>'
-              cell "$1"
-              cell "$2"
-              printf '</tr>\n'
+              printf '<p align="center">\n'
+              img "$1"
+              printf '\n'
+              img "$2"
+              printf '\n</p>\n\n'
             }
             {
               printf '# ghglance — %s\n\n' "$theme"
               printf '[← back to index](../README.md)\n\n'
               printf 'Rendered for [`%s`](https://github.com/%s). Every card, laid out to ' "$OWNER" "$OWNER"
-              printf 'match the author profile README table.\n\n'
-              printf '<div align="center">\n\n<table>\n'
+              printf 'match the author profile README.\n\n'
               row_pair profile-details       stats
               row_pair languages-by-size     most-commit-language
               row_pair contributions-heatmap contributions-by-year
               row_pair top-commit-repos      top-starred-repos
               row_pair outside-prs           streak
               row_pair punch-card            records
-              printf '</table>\n\n</div>\n'
             } > "$out"
           done
 

@@ -14,9 +14,13 @@ import (
 	"unicode/utf8"
 )
 
-const endpoint = "https://api.github.com/graphql"
+const (
+	apiBase  = "https://api.github.com"
+	endpoint = apiBase + "/graphql"
+)
 
-// Client issues authenticated GraphQL requests.
+// Client issues authenticated GraphQL requests, plus the odd REST call for
+// data GraphQL does not expose.
 type Client struct {
 	token string
 	http  *http.Client
@@ -94,15 +98,11 @@ func (c *Client) queryHeader(ctx context.Context, q string, vars map[string]any,
 	}
 
 	for attempt := 0; attempt < 2; attempt++ {
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+		req, err := c.newRequest(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 		if err != nil {
-			return nil, fmt.Errorf("new request: %w", err)
+			return nil, err
 		}
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("User-Agent", "ghglance")
-		if c.token != "" {
-			req.Header.Set("Authorization", "bearer "+c.token)
-		}
 
 		resp, err := c.http.Do(req)
 		if err != nil {
@@ -150,6 +150,57 @@ func (c *Client) queryHeader(ctx context.Context, q string, vars map[string]any,
 		return resp.Header, nil
 	}
 	return nil, fmt.Errorf("http: exceeded retry attempts")
+}
+
+// newRequest builds an API request carrying the client's User-Agent and token.
+func (c *Client) newRequest(ctx context.Context, method, url string, body io.Reader) (*http.Request, error) {
+	req, err := http.NewRequestWithContext(ctx, method, url, body)
+	if err != nil {
+		return nil, fmt.Errorf("new request: %w", err)
+	}
+	req.Header.Set("User-Agent", "ghglance")
+	if c.token != "" {
+		req.Header.Set("Authorization", "bearer "+c.token)
+	}
+	return req, nil
+}
+
+// restGet runs a REST GET on path (relative to the API root, query string
+// included) and unmarshals the JSON body into out. A rate limit is handled as
+// in query: one wait within maxRateLimitSleep, then one retry.
+func (c *Client) restGet(ctx context.Context, path string, out any) error {
+	for attempt := 0; attempt < 2; attempt++ {
+		req, err := c.newRequest(ctx, http.MethodGet, apiBase+path, nil)
+		if err != nil {
+			return err
+		}
+		req.Header.Set("Accept", "application/vnd.github+json")
+
+		resp, err := c.http.Do(req)
+		if err != nil {
+			return fmt.Errorf("http: %w", err)
+		}
+		raw, err := io.ReadAll(resp.Body)
+		_ = resp.Body.Close() // fully read already; a close error loses nothing
+		if err != nil {
+			return fmt.Errorf("read body: %w", err)
+		}
+
+		if rateLimited(resp, raw) && attempt == 0 {
+			if err := c.waitRateLimit(ctx, resp, fmt.Sprintf("http %d", resp.StatusCode)); err != nil {
+				return err
+			}
+			continue
+		}
+		if resp.StatusCode >= 400 {
+			return fmt.Errorf("http %d: %s", resp.StatusCode, truncate(raw, 500))
+		}
+		if err := json.Unmarshal(raw, out); err != nil {
+			return fmt.Errorf("decode body: %w", err)
+		}
+		return nil
+	}
+	return fmt.Errorf("http: exceeded retry attempts")
 }
 
 // waitRateLimit sleeps until the rate limit signalled by resp should have

@@ -44,6 +44,10 @@ func collectFake(t *testing.T, aprilNoUser bool, historyStatus int) func(fakeCal
 				return contributionWindowReply(t, 1, nil, []any{repoJSON("tiennm99", "new", "Go", 10)})
 			}
 			return contributionWindowReply(t, 0, nil, nil)
+		case orgsQuery:
+			return orgsReply(t)
+		case "GET /users/tiennm99/orgs?per_page=100":
+			return publicOrgsReply(t)
 		case outsidePRsQuery:
 			return outsideReply(t, 2, 1, 0, nil, false, "")
 		case topCommitReposQuery:
@@ -144,5 +148,97 @@ func TestCollectKeepsOutsidePRFailureNonFatalUnderStrict(t *testing.T) {
 	}
 	if len(p.TopCommitRepos) != 1 || p.TopCommitRepos[0].Commits != 4 {
 		t.Errorf("top commit repos = %+v", p.TopCommitRepos)
+	}
+}
+
+// orgVisibilityFake is collectFake with the two org lookups replaced: nil
+// member or public lists answer with a failure.
+func orgVisibilityFake(t *testing.T, members, public []string) func(fakeCall) fakeReply {
+	base := collectFake(t, false, 0)
+	return func(call fakeCall) fakeReply {
+		switch call.Query {
+		case orgsQuery:
+			if members == nil {
+				return fakeReply{Body: `{"errors":[{"message":"insufficient scopes"}]}`}
+			}
+			return orgsReply(t, members...)
+		case "GET /users/tiennm99/orgs?per_page=100":
+			if public == nil {
+				return fakeReply{Status: 502, Body: "bad gateway"}
+			}
+			return publicOrgsReply(t, public...)
+		}
+		return base(call)
+	}
+}
+
+func TestCollectHidesOrgsWithPrivateMembership(t *testing.T) {
+	c, f := newFixtureClient(t, orgVisibilityFake(t, []string{"Hidden-Org", "public-org"}, []string{"Public-Org"}))
+	p, err := Collect(context.Background(), c, "tiennm99", CollectConfig{OwnOwners: OwnOwners{Orgs: true}, Strict: true})
+	if err != nil {
+		t.Fatalf("Collect: %v", err)
+	}
+	for owner, want := range map[string]bool{"hidden-org": true, "HIDDEN-ORG": true, "public-org": false, "golang": false, "TienNM99": false, "": false} {
+		if got := p.HidesOwner(owner); got != want {
+			t.Errorf("HidesOwner(%q) = %v, want %v", owner, got, want)
+		}
+	}
+	if n := len(f.callsFor(orgsQuery)); n != 1 {
+		t.Errorf("org lookups = %d, want 1 shared by the mask and the outside-PRs exclusions", n)
+	}
+	if q := f.callsFor(outsidePRsQuery)[0].str("open"); !strings.Contains(q, "-user:Hidden-Org -user:public-org") {
+		t.Errorf("open query = %q, want every member org excluded", q)
+	}
+}
+
+func TestCollectOrgLookupFailuresMaskMoreAndStayNonFatal(t *testing.T) {
+	cases := map[string]struct {
+		members, public []string
+		hidden, shown   []string
+		warn            string
+	}{
+		"public list fails": {
+			members: []string{"hidden-org", "public-org"},
+			hidden:  []string{"hidden-org", "public-org"},
+			shown:   []string{"golang"},
+			warn:    "public org lookup",
+		},
+		"membership list fails": {
+			public: []string{"public-org"},
+			hidden: []string{"hidden-org", "golang"},
+			shown:  []string{"public-org", "tiennm99"},
+			warn:   "org membership lookup",
+		},
+		"both fail": {
+			hidden: []string{"public-org", "golang"},
+			shown:  []string{"tiennm99"},
+			warn:   "org membership lookup",
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			c, _ := newFixtureClient(t, orgVisibilityFake(t, tc.members, tc.public))
+			var warned []string
+			p, err := Collect(context.Background(), c, "tiennm99", CollectConfig{
+				Strict: true,
+				Warnf:  func(f string, a ...any) { warned = append(warned, fmt.Sprintf(f, a...)) },
+			})
+			if err != nil {
+				t.Fatalf("Collect: %v, want org lookup failures to stay warnings", err)
+			}
+			if !strings.Contains(strings.Join(warned, "\n"), tc.warn) {
+				t.Errorf("warnings = %q, want one mentioning %q", warned, tc.warn)
+			}
+			for _, o := range tc.hidden {
+				if !p.HidesOwner(o) {
+					t.Errorf("HidesOwner(%q) = false, want masked", o)
+				}
+			}
+			for _, o := range tc.shown {
+				if p.HidesOwner(o) {
+					t.Errorf("HidesOwner(%q) = true, want named", o)
+				}
+			}
+		})
 	}
 }

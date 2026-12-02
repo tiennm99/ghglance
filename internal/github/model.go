@@ -86,6 +86,22 @@ type Profile struct {
 	// Outside summarizes the user's PRs to repos they don't own. Nil means
 	// the fetch did not run or failed.
 	Outside *OutsidePRs
+
+	// HiddenOwners holds, lowercased, the orgs the user belongs to without
+	// showing it publicly. Cards print their repos as "(hidden repo)", so a
+	// membership GitHub keeps private stays private on the cards. Filled by
+	// FetchOrgVisibility; read it through HidesOwner.
+	HiddenOwners map[string]bool
+	// ShownOwners, when non-nil, turns the mask into an allowlist: every
+	// owner but the login and these lowercased logins is hidden.
+	// FetchOrgVisibility sets it when the user's memberships cannot be read,
+	// since any unknown owner might then be a hidden org.
+	ShownOwners map[string]bool
+
+	// memberOrgs is the token-visible org list FetchOrgVisibility read, kept
+	// so the outside-PRs exclusions reuse it; orgsRead says it is set.
+	memberOrgs []string
+	orgsRead   bool
 }
 
 // RepoCommits pairs a repo with a commit count.

@@ -33,11 +33,18 @@ func (topStarredReposCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error)
 	// icon would just be noise; the value carries a small ★ instead.
 	rows := make([]barRow, len(repos))
 	for i, r := range repos {
-		rows[i] = barRow{color: r.PrimaryColor, name: r.Name, value: r.Stars, label: formatInt(r.Stars) + " ★"}
+		rows[i] = barRow{color: r.PrimaryColor, name: ownedRepoName(r, p), value: r.Stars, label: starLabel(r.Stars)}
 	}
 	writeBarRows(&b, rows, 55, true, t)
 	b.WriteString(footer)
 	return []byte(b.String()), nil
+}
+
+// starLabel prints a star count for the value column: as is below 1,000
+// ("950 ★"), compact from there ("1.2k ★", "12k ★", "1.2M ★"), so the
+// column never holds more than 6 characters.
+func starLabel(n int) string {
+	return compactInt(n) + " ★"
 }
 
 // ownedNonForkRepos filters out forks so the card highlights the user's own
