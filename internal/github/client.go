@@ -25,6 +25,17 @@ type Client struct {
 	warnf func(format string, args ...any)
 	// sleep waits out a rate limit; nil means a real, ctx-aware wait.
 	sleep func(ctx context.Context, d time.Duration) error
+	// now reads the clock that bounds the last-year window; nil means
+	// time.Now. Tests pin it so fixed fixture years stay inside the window.
+	now func() time.Time
+}
+
+// clock returns the client's current time.
+func (c *Client) clock() time.Time {
+	if c.now != nil {
+		return c.now()
+	}
+	return time.Now()
 }
 
 // NewClient returns a client authenticated with the given PAT. An empty token

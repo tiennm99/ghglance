@@ -23,8 +23,6 @@ type profileGQL struct {
 		PullRequests struct{ TotalCount int } `json:"pullRequests"`
 		Issues       struct{ TotalCount int } `json:"issues"`
 
-		RepositoriesContributedTo struct{ TotalCount int } `json:"repositoriesContributedTo"`
-
 		ContributionsCollection struct {
 			ContributionYears                   []int `json:"contributionYears"`
 			TotalCommitContributions            int   `json:"totalCommitContributions"`
@@ -59,7 +57,7 @@ type FetchOptions struct {
 	IncludeForks   bool
 	IncludePrivate bool
 	// IncludeOrgRepos widens the repo-owned aggregates (stars, repo
-	// count, repos-per-language, top-starred) beyond the user's own namespace
+	// count, languages-by-size, top-starred) beyond the user's own namespace
 	// to org-owned repos they administer. Off by default: turning it on
 	// changes every one of those numbers, so it stays an explicit opt-in.
 	IncludeOrgRepos bool
@@ -90,7 +88,7 @@ func ownedByUser(r repoNode, login string, opts FetchOptions) bool {
 	return opts.IncludeOrgRepos && r.ViewerPermission == adminPermission
 }
 
-// FetchProfile collects profile, stats and repos-per-language data for the
+// FetchProfile collects profile, stats and language-size data for the
 // given user. Owned repos are paginated up to 10 pages (1000 repos) as a
 // safety cap. Forks and private repos are filtered client-side per opts.
 func (c *Client) FetchProfile(ctx context.Context, login string, opts FetchOptions) (*Profile, error) {
@@ -99,7 +97,6 @@ func (c *Client) FetchProfile(ctx context.Context, login string, opts FetchOptio
 	}
 
 	p := &Profile{Login: login}
-	reposPerLang := map[string]int64{}
 	bytesPerLang := map[string]int64{}
 	langColor := map[string]string{}
 	repoCount := 0
@@ -142,7 +139,6 @@ func (c *Client) FetchProfile(ctx context.Context, login string, opts FetchOptio
 			p.Followers = u.Followers.TotalCount
 			p.TotalPRs = u.PullRequests.TotalCount
 			p.TotalIssues = u.Issues.TotalCount
-			p.TotalContributedTo = u.RepositoriesContributedTo.TotalCount
 
 			cc := u.ContributionsCollection
 			p.TotalCommits = cc.TotalCommitContributions
@@ -178,17 +174,11 @@ func (c *Client) FetchProfile(ctx context.Context, login string, opts FetchOptio
 			p.TotalStars += r.StargazerCount
 
 			info := r.toRepoInfo(p.Login)
-			if r.PrimaryLanguage != nil {
-				reposPerLang[r.PrimaryLanguage.Name]++
-				if _, ok := langColor[r.PrimaryLanguage.Name]; !ok {
-					langColor[r.PrimaryLanguage.Name] = r.PrimaryLanguage.Color
-				}
-			}
-			for _, e := range r.Languages.Edges {
-				if _, ok := langColor[e.Node.Name]; !ok {
-					langColor[e.Node.Name] = e.Node.Color
-				}
-				if !r.IsFork {
+			if !r.IsFork {
+				for _, e := range r.Languages.Edges {
+					if _, ok := langColor[e.Node.Name]; !ok {
+						langColor[e.Node.Name] = e.Node.Color
+					}
 					bytesPerLang[e.Node.Name] += e.Size
 				}
 			}
@@ -202,7 +192,6 @@ func (c *Client) FetchProfile(ctx context.Context, login string, opts FetchOptio
 		cursor = &end
 	}
 
-	p.ReposByLanguage = sortLangStats(reposPerLang, langColor)
 	p.LanguagesBySize = sortLangStats(bytesPerLang, langColor)
 	p.RepoCount = repoCount
 	return p, nil

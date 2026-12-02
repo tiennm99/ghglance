@@ -8,6 +8,18 @@ import (
 	"time"
 )
 
+// fixtureNow is the clock the fixed-year fixtures run at: late 2024, so
+// every 2024 window ends inside the last-year window.
+var fixtureNow = time.Date(2024, 12, 20, 0, 0, 0, 0, time.UTC)
+
+// newFixtureClient is newFakeClient with the clock pinned to fixtureNow.
+func newFixtureClient(t *testing.T, handle func(fakeCall) fakeReply) (*Client, *fakeGitHub) {
+	t.Helper()
+	c, f := newFakeClient(t, handle)
+	c.now = func() time.Time { return fixtureNow }
+	return c, f
+}
+
 // collectFake answers the queries Collect runs: a profile active in
 // 2024, an "old" repo committed to in Q1 and a "new" one in Q4. aprilNoUser
 // makes the Q2 window come back without a user; historyStatus, when non-zero,
@@ -44,7 +56,7 @@ func collectFake(t *testing.T, aprilNoUser bool, historyStatus int) func(fakeCal
 			if historyStatus != 0 {
 				return fakeReply{Status: historyStatus, Body: "upstream failure"}
 			}
-			return historyReply(t, []time.Time{time.Now().AddDate(0, 0, -1)}, false, "")
+			return historyReply(t, []time.Time{fixtureNow.AddDate(0, 0, -1)}, false, "")
 		}
 		t.Errorf("unexpected query %.40q", call.Query)
 		return fakeReply{Status: 500}
@@ -52,7 +64,7 @@ func collectFake(t *testing.T, aprilNoUser bool, historyStatus int) func(fakeCal
 }
 
 func TestCollectTopReposKeepsMostRecentlyActive(t *testing.T) {
-	c, f := newFakeClient(t, collectFake(t, false, 0))
+	c, f := newFixtureClient(t, collectFake(t, false, 0))
 	p, err := Collect(context.Background(), c, "tiennm99", CollectConfig{TopRepos: 1})
 	if err != nil {
 		t.Fatalf("Collect: %v", err)
@@ -77,7 +89,7 @@ func TestCollectStrictTurnsStageFailuresIntoErrors(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			c, _ := newFakeClient(t, collectFake(t, tc.aprilNoUser, tc.historyStatus))
+			c, _ := newFixtureClient(t, collectFake(t, tc.aprilNoUser, tc.historyStatus))
 			var warnings []string
 			_, err := Collect(context.Background(), c, "tiennm99", CollectConfig{
 				Strict: true,
@@ -94,7 +106,7 @@ func TestCollectStrictTurnsStageFailuresIntoErrors(t *testing.T) {
 }
 
 func TestCollectWarnsAndReturnsPartialProfileWhenNotStrict(t *testing.T) {
-	c, _ := newFakeClient(t, collectFake(t, true, 502))
+	c, _ := newFixtureClient(t, collectFake(t, true, 502))
 	var warnings []string
 	p, err := Collect(context.Background(), c, "tiennm99", CollectConfig{
 		Warnf: func(f string, a ...any) { warnings = append(warnings, fmt.Sprintf(f, a...)) },
@@ -103,7 +115,7 @@ func TestCollectWarnsAndReturnsPartialProfileWhenNotStrict(t *testing.T) {
 		t.Fatalf("Collect = %v, %v; want a partial profile and no error", p, err)
 	}
 	joined := strings.Join(warnings, "\n")
-	if !strings.Contains(joined, "no user data") || !strings.Contains(joined, "productive-time") {
+	if !strings.Contains(joined, "no user data") || !strings.Contains(joined, "commit history") {
 		t.Errorf("warnings = %q, want both stage failures reported", warnings)
 	}
 	if c.warnf != nil {
@@ -113,7 +125,7 @@ func TestCollectWarnsAndReturnsPartialProfileWhenNotStrict(t *testing.T) {
 
 func TestCollectKeepsOutsidePRFailureNonFatalUnderStrict(t *testing.T) {
 	base := collectFake(t, false, 0)
-	c, _ := newFakeClient(t, func(call fakeCall) fakeReply {
+	c, _ := newFixtureClient(t, func(call fakeCall) fakeReply {
 		if call.Query == outsidePRsQuery {
 			return fakeReply{Status: 502, Body: "search down"}
 		}

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tiennm99/ghglance/internal/card"
-	"github.com/tiennm99/ghglance/internal/github"
-	"github.com/tiennm99/ghglance/internal/theme"
+	"github.com/tiennm99/ghglance/v2/internal/card"
+	"github.com/tiennm99/ghglance/v2/internal/github"
+	"github.com/tiennm99/ghglance/v2/internal/theme"
 )
 
 // GitHub logins: alphanumerics separated by single hyphens, 1–39 chars, no

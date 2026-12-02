@@ -19,10 +19,6 @@ query($login: String!, $after: String, $affiliations: [RepositoryAffiliation]) {
     followers { totalCount }
     pullRequests { totalCount }
     issues { totalCount }
-    repositoriesContributedTo(
-      first: 1
-      contributionTypes: [COMMIT, PULL_REQUEST, ISSUE, PULL_REQUEST_REVIEW]
-    ) { totalCount }
     contributionsCollection {
       contributionYears
       totalCommitContributions
@@ -65,8 +61,13 @@ query($login: String!, $after: String, $affiliations: [RepositoryAffiliation]) {
 
 // commitHistoryQuery fetches commit timestamps in the default branch of one
 // repo, filtered to commits authored by the target user. Used to build the
-// productive-time heatmap. Owner is a variable because seed repos may belong
-// to other users (e.g. forks the user has contributed to).
+// punch card and commits-by-language. Owner is a variable because seed repos
+// may belong to other users (e.g. forks the user has contributed to).
+//
+// It deliberately passes no since: GitHub ends the walk at the first commit
+// older than since, like git log --since, so history with out-of-order
+// commit dates (merged or imported branches) loses newer commits behind an
+// old one. FetchProductive filters by date and stops paging itself.
 const commitHistoryQuery = `
 query($owner: String!, $repo: String!, $userId: ID!, $after: String) {
   repository(owner: $owner, name: $repo) {
@@ -83,10 +84,10 @@ query($owner: String!, $repo: String!, $userId: ID!, $after: String) {
   }
 }`
 
-// contributionYearQuery fetches one year's contribution calendar plus the
-// repos the user actually committed in that year. The calendar feeds the
-// all-time area chart; commitContributionsByRepository feeds the seed list
-// that drives commit-history probing.
+// contributionYearQuery fetches one window's contribution calendar plus the
+// repos the user actually committed in it. The calendar feeds the all-time
+// cards; commitContributionsByRepository feeds the seed list that drives
+// commit-history probing.
 const contributionYearQuery = `
 query($login: String!, $from: DateTime!, $to: DateTime!) {
   user(login: $login) {
@@ -101,7 +102,6 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
         }
       }
       commitContributionsByRepository(maxRepositories: 100) {
-        contributions { totalCount }
         repository {
           name
           owner { login }

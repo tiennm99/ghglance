@@ -43,31 +43,27 @@ func reachedCommitCap(seen, maxPerRepo int) bool {
 }
 
 // FetchProductive paginates the default-branch commit history (authored by
-// the target user) for each repo up to maxPerRepo commits (0 = all), and
-// fills two parallel sets of aggregates on the Profile:
+// the target user) for each repo, counting commits from the last year up to
+// maxPerRepo of them (0 = all), and fills the last-year commit aggregates on
+// the Profile: p.PunchCard and p.CommitsByLanguage.
 //
-//   - Last-year: p.Productive (24h histogram), p.PunchCard and
-//     p.CommitsByLanguage
-//   - All-time:  p.ProductiveAllTime and p.CommitsByLanguageAllTime
-//
-// One pagination pass populates both, so the all-time cards come at no extra
-// API cost beyond the pages already required for the last-year bucket.
-// loc is applied to CommittedDate so the heatmap reflects the user's tz.
+// Paging a repo stops at the first page that holds no last-year commit, so
+// a long history costs one page past the year boundary instead of a walk to
+// its first commit; out-of-order dates within a page still count. loc is
+// applied to CommittedDate so the punch card reflects the user's timezone.
 func (c *Client) FetchProductive(ctx context.Context, p *Profile, repos []RepoInfo, loc *time.Location, maxPerRepo int) error {
 	if loc == nil {
 		loc = time.UTC
 	}
-	yearAgo := time.Now().AddDate(-1, 0, 0)
+	yearAgo := c.clock().AddDate(-1, 0, 0)
 
-	lastYearLang := map[string]int64{}
-	allTimeLang := map[string]int64{}
+	langTotals := map[string]int64{}
 	langColor := map[string]string{}
 
-	// Build the language aggregates on every exit path, so an error part-way
-	// through leaves them as partially filled as the hour and weekday ones.
+	// Build the language aggregate on every exit path, so an error part-way
+	// through leaves it as partially filled as the punch card.
 	defer func() {
-		p.CommitsByLanguage = sortLangStats(lastYearLang, langColor)
-		p.CommitsByLanguageAllTime = sortLangStats(allTimeLang, langColor)
+		p.CommitsByLanguage = sortLangStats(langTotals, langColor)
 	}()
 
 	for _, repo := range repos {
@@ -104,24 +100,22 @@ func (c *Client) FetchProductive(ctx context.Context, p *Profile, repos []RepoIn
 				break
 			}
 			h := resp.Repository.DefaultBranchRef.Target.History
+			inWindow := false
 			for _, n := range h.Nodes {
 				t, err := time.Parse(time.RFC3339, n.CommittedDate)
 				if err != nil {
 					continue
 				}
-				tl := t.In(loc)
-				p.ProductiveAllTime[tl.Hour()]++
-				p.WeekdayAllTime[tl.Weekday()]++
-				attributeCommit(repo, repoTotal, allTimeLang, langColor)
-				if tl.After(yearAgo) {
-					p.Productive[tl.Hour()]++
-					p.Weekday[tl.Weekday()]++
-					p.PunchCard[tl.Weekday()][tl.Hour()]++
-					attributeCommit(repo, repoTotal, lastYearLang, langColor)
+				if t.Before(yearAgo) {
+					continue
 				}
+				inWindow = true
+				tl := t.In(loc)
+				p.PunchCard[tl.Weekday()][tl.Hour()]++
+				attributeCommit(repo, repoTotal, langTotals, langColor)
 				seen++
 			}
-			if !h.PageInfo.HasNextPage {
+			if !h.PageInfo.HasNextPage || !inWindow {
 				break
 			}
 			end := h.PageInfo.EndCursor

@@ -3,16 +3,16 @@ package card
 import (
 	"strings"
 
-	"github.com/tiennm99/ghglance/internal/github"
-	"github.com/tiennm99/ghglance/internal/theme"
+	"github.com/tiennm99/ghglance/v2/internal/github"
+	"github.com/tiennm99/ghglance/v2/internal/theme"
 )
 
 type topStarredReposCard struct{}
 
 func (topStarredReposCard) Filename() string { return "top-starred-repos.svg" }
 
-// maxTopRepoRows is how many repos we show. Matches the row count the stats
-// and records cards fit in the shared 340x200 frame.
+// maxTopRepoRows is how many repos we show: as many rows as fit the shared
+// 340x200 frame at the stats card's 20 px pitch.
 const maxTopRepoRows = 7
 
 func (topStarredReposCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {

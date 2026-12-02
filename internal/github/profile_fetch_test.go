@@ -9,14 +9,13 @@ import (
 // profileUser builds the user object of a profileQuery response.
 func profileUser(login, name string, followers int, repos []any, hasNext bool, cursor string) map[string]any {
 	return map[string]any{
-		"id":                        "U_1",
-		"login":                     login,
-		"name":                      name,
-		"createdAt":                 "2015-06-01T00:00:00Z",
-		"followers":                 map[string]any{"totalCount": followers},
-		"pullRequests":              map[string]any{"totalCount": 7},
-		"issues":                    map[string]any{"totalCount": 3},
-		"repositoriesContributedTo": map[string]any{"totalCount": 4},
+		"id":           "U_1",
+		"login":        login,
+		"name":         name,
+		"createdAt":    "2015-06-01T00:00:00Z",
+		"followers":    map[string]any{"totalCount": followers},
+		"pullRequests": map[string]any{"totalCount": 7},
+		"issues":       map[string]any{"totalCount": 3},
 		"contributionsCollection": map[string]any{
 			"contributionYears":                   []int{2026, 2025},
 			"totalCommitContributions":            30,
@@ -80,8 +79,9 @@ func TestFetchProfileAggregatesFilteredReposAcrossPages(t *testing.T) {
 	if p.RepoCount != 3 || p.TotalStars != 10 {
 		t.Errorf("repos/stars = %d/%d, want 3/10", p.RepoCount, p.TotalStars)
 	}
-	if len(p.ReposByLanguage) != 2 || p.ReposByLanguage[0].Name != "Go" || p.ReposByLanguage[0].Value != 2 {
-		t.Errorf("ReposByLanguage = %+v, want Go 2 then Python 1", p.ReposByLanguage)
+	// Bytes from the kept repos: own and org-admin Go, second Python.
+	if len(p.LanguagesBySize) != 2 || p.LanguagesBySize[0].Name != "Go" || p.LanguagesBySize[0].Value != 200 {
+		t.Errorf("LanguagesBySize = %+v, want Go 200 then Python 100", p.LanguagesBySize)
 	}
 
 	calls := f.callsFor(profileQuery)

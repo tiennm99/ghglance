@@ -5,25 +5,26 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tiennm99/ghglance/internal/github"
-	"github.com/tiennm99/ghglance/internal/theme"
+	"github.com/tiennm99/ghglance/v2/internal/github"
+	"github.com/tiennm99/ghglance/v2/internal/theme"
 )
 
 type recordsCard struct{}
 
 func (recordsCard) Filename() string { return "records.svg" }
 
-// SVG renders six lifetime "personal-best" records mirroring the stats card's
-// row layout. Records focus on extremes (peaks, firsts, lifetime totals)
-// rather than the cumulative aggregates already shown by stats.svg, so the
-// two cards complement instead of duplicating each other.
+// SVG renders three lifetime "personal-best" records (best day, week and
+// month) in the stats card's row style. Peaks that other cards already show
+// (the busiest year on by-year, the join date on profile-details) stay off.
+// With only three rows, they are spread evenly over the body instead of
+// packed under the title.
 func (recordsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	const (
 		width    = 340
 		height   = 200
 		rowX     = 20
-		rowY0    = 55
-		rowDY    = 20
+		rowY0    = 78
+		rowDY    = 40
 		iconSize = 12
 		valueX   = 320
 	)
@@ -56,9 +57,8 @@ type recordRow struct {
 	value string
 }
 
-// buildRecordRows derives the six record values from the Profile. Empty data
-// yields an em-dash placeholder so the card always renders six rows. Rows
-// that other cards already show (active days, account age) stay off.
+// buildRecordRows derives the three record values from the Profile. Empty
+// data yields an em-dash placeholder so the card always renders three rows.
 func buildRecordRows(p *github.Profile) []recordRow {
 	const dash = "—"
 	days := p.DailyContributionsAllTime
@@ -78,29 +78,10 @@ func buildRecordRows(p *github.Profile) []recordRow {
 		bestMonthValue = fmt.Sprintf("%s in %s", formatInt(n), d.Format("Jan 2006"))
 	}
 
-	bestYearValue := dash
-	if n, y := peakYear(days); n > 0 {
-		bestYearValue = fmt.Sprintf("%s in %d", formatInt(n), y)
-	}
-
-	firstValue := dash
-	if d := firstActiveDay(days); !d.IsZero() {
-		firstValue = d.Format("2006-01-02")
-	}
-
-	repoValue := dash
-	if len(p.CommitReposAllTime) > 0 && p.CommitReposAllTime[0].Commits > 0 {
-		top := p.CommitReposAllTime[0]
-		repoValue = fmt.Sprintf("%s (%s)", truncate(repoDisplayName(top.Repo, p.Login), 12), compactInt(top.Commits))
-	}
-
 	return []recordRow{
 		{iconCommit, "Best day", bestDayValue},
 		{iconHistory, "Best week", bestWeekValue},
-		{iconStar, "Best month", bestMonthValue},
-		{iconClock, "Busiest year", bestYearValue},
-		{iconCalendar, "First contribution", firstValue},
-		{iconRepos, "Most-committed repo", repoValue},
+		{iconCalendar, "Best month", bestMonthValue},
 	}
 }
 
@@ -162,16 +143,6 @@ func peakMonth(days []github.DailyContribution) (int, time.Time) {
 	return bestCount, time.Date(bestKey.year, bestKey.month, 1, 0, 0, 0, 0, time.UTC)
 }
 
-// firstActiveDay returns the first day with Count > 0. Zero time when none.
-func firstActiveDay(days []github.DailyContribution) time.Time {
-	for _, d := range days {
-		if d.Count > 0 {
-			return d.Date
-		}
-	}
-	return time.Time{}
-}
-
 // peakWeek sums contributions per calendar week starting on weekStart and
 // returns the busiest week's total and first day. Ties resolve to the
 // earliest week.
@@ -195,15 +166,4 @@ func peakWeek(days []github.DailyContribution, weekStart time.Weekday) (int, tim
 		}
 	}
 	return best, bestStart
-}
-
-// peakYear returns the busiest calendar year's total and the year.
-func peakYear(days []github.DailyContribution) (int, int) {
-	best, year := 0, 0
-	for _, y := range aggregateByYear(days) {
-		if y.Count > best {
-			best, year = y.Count, y.Year
-		}
-	}
-	return best, year
 }

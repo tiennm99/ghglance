@@ -12,7 +12,7 @@ Applied in order: **YAGNI → KISS → DRY**.
 
 ### File naming
 
-- Multi-word files use `snake_case` (Go ecosystem standard): `repos_per_language.go`, `contributions_all_time.go`.
+- Multi-word files use `snake_case` (Go ecosystem standard): `contributions_all_time.go`, `top_commit_repos.go`.
 - Single-word files stay single-word: `client.go`, `model.go`, `profile.go`.
 - Test files adjacent to the unit under test with `_test.go` suffix.
 
@@ -58,7 +58,7 @@ Never write comments that describe what well-named code does (`// increment coun
 
 - Always XML-escape user-controlled strings through `escapeXML` (`&`, `<`, `>`, `"`, `'`).
 - Long user-controlled strings (names, company, repo slugs) go through `truncate` in `svg.go` before rendering — never print raw multi-line input that could push a later element off-screen.
-- Body numbers formatted via `formatInt` (thousands separators). Y-axis tick numbers go through `formatTick`, which abbreviates ≥ 1000 to `k` / `M` / `B` so no label exceeds 4 chars.
+- Body numbers formatted via `formatInt` (thousands separators). Space-tight numbers (by-year bar values, outside-PRs counts) go through `compactInt`, which abbreviates ≥ 1000 to `k` / `M`.
 - Stable viewbox per card (`340×200`) matching github-profile-summary-cards.
 - Titles render through `header()` which auto-shrinks font-size (15 → 11 px) when the string wouldn't fit in `width − 20 − 4`.
 - No `<script>` tags, no event handlers. Cards are pure markup.

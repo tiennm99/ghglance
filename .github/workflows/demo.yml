@@ -51,7 +51,7 @@ jobs:
         run: |
           themes=$(./ghglance -list-themes)
 
-          # Lightweight index so readers don't have to load ~975 images at once.
+          # Lightweight index so readers don't have to load ~780 images at once.
           {
             echo "# ghglance demo gallery"
             echo
@@ -69,8 +69,7 @@ jobs:
           } > demo/README.md
 
           # Per-theme page mirrors the author profile README table layout at
-          # tiennm99/tiennm99 — the current cards two-per-row, then the older
-          # cards (kept so existing embeds keep working) under their own header.
+          # tiennm99/tiennm99: every card, two per row.
           for theme in $themes; do
             dir="demo/$theme"
             [ -d "$dir" ] || continue
@@ -97,11 +96,6 @@ jobs:
               row_pair contributions-heatmap contributions-by-year
               row_pair punch-card            records
               row_pair streak                top-starred-repos
-              printf '<tr><th colspan="2">Older cards, removed in the next major version</th></tr>\n'
-              row_pair repos-per-language            most-commit-language-all-time
-              row_pair contributions                 contributions-all-time
-              row_pair productive-weekday            productive-weekday-all-time
-              row_pair productive-time               productive-time-all-time
               printf '</table>\n\n</div>\n'
             } > "$out"
           done

@@ -1,5 +1,5 @@
 name: ghglance
-description: Generate GitHub profile summary SVG cards (profile, languages, stats, productive time, contributions, outside PRs)
+description: Generate GitHub profile summary SVG cards (profile, languages, stats, punch card, contributions, outside PRs)
 author: tiennm99
 branding:
   icon: bar-chart-2
@@ -24,19 +24,19 @@ inputs:
     required: false
     default: dracula
   tz:
-    description: IANA timezone for commit-hour cards (punch card, productive-time), e.g. Asia/Ho_Chi_Minh
+    description: IANA timezone for the punch card's commit hours, e.g. Asia/Ho_Chi_Minh
     required: false
     default: UTC
   start_of_week:
-    description: First day of week for heatmap rows and weekday bars (sunday|monday|tuesday|…)
+    description: First day of week for heatmap and punch-card rows and the best-week record (sunday|monday|tuesday|…)
     required: false
     default: sunday
   top_repos:
-    description: Optional cap on seed repos probed for commit history, keeping the most recently active ones (0 = unlimited)
+    description: Optional cap on seed repos probed for last-year commit history, keeping the most recently active ones (0 = unlimited)
     required: false
     default: "0"
   commits_per_repo:
-    description: Max commits sampled per repo, `0` for every commit (covers last-year and all-time aggregates)
+    description: Max last-year commits sampled per repo, `0` for every commit from the last year
     required: false
     default: "500"
   timeout:
@@ -58,7 +58,7 @@ inputs:
     default: "true"
   include_org_repos:
     description: |
-      Count org-owned repos you administer toward stars, repo count, repos-per-language
+      Count org-owned repos you administer toward stars, repo count, languages-by-size
       and top-starred. Off by default because it changes those totals; commit-based cards
       already include org repos either way. Needs a PAT with `read:org`.
     required: false

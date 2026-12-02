@@ -25,52 +25,31 @@ type Profile struct {
 	TotalPRs            int
 	TotalIssues         int
 	TotalReviews        int
-	TotalContributedTo  int
-
-	// Count of owned repos grouped by primary language, sorted desc by Value.
-	ReposByLanguage []LangStat
 
 	// Count of commits (last year, by this user) attributed to each repo's
-	// primary language, sorted desc. Populated by FetchProductive.
+	// languages by byte share, sorted desc. Populated by FetchProductive.
 	CommitsByLanguage []LangStat
 
-	// Commit counts grouped by hour-of-day (0-23) in the configured timezone.
-	// Productive is the last-year slice; ProductiveAllTime is the lifetime
-	// slice derived from the same paginated commit history so we pay for
-	// pagination once.
-	Productive        [24]int
-	ProductiveAllTime [24]int
-
-	// Same pagination also feeds day-of-week histograms (index 0 = Sunday
-	// to match time.Weekday). Last-year and all-time kept separately so the
-	// weekday cards mirror the hour-of-day pair.
-	Weekday        [7]int
-	WeekdayAllTime [7]int
-
-	// CommitsByLanguageAllTime is the lifetime counterpart of
-	// CommitsByLanguage, computed from the same commit stream.
-	CommitsByLanguageAllTime []LangStat
-
 	// DailyContributions is the raw per-day contribution calendar covering
-	// the most recent year. The area chart aggregates it into monthly
-	// buckets; kept granular here so any downstream card can re-bin freely.
+	// the most recent year, for the heatmap and the streak card.
 	DailyContributions []DailyContribution
 
 	// DailyContributionsAllTime concatenates contribution calendars across
-	// every year the user has been active (user.contributionYears), so the
-	// all-time area chart can show history beyond the default 1-year window.
+	// every year the user has been active (user.contributionYears), for the
+	// by-year and records cards.
 	DailyContributionsAllTime []DailyContribution
 
-	// TopRepos are owned non-fork repos sorted by stargazer count desc,
-	// populated by FetchProfile. Used for the profile's stars total
-	// and the repos-per-language card.
+	// TopRepos are the owned repos that survived the fetch filters, sorted
+	// by stargazer count desc, populated by FetchProfile. Used by the
+	// top-starred card.
 	TopRepos []RepoInfo
 
-	// SeedRepos are the repos where the user actually committed, unioned
-	// across every contribution year via commitContributionsByRepository.
-	// Used by FetchProductive so commit-history probes land where there is
-	// signal instead of across the long tail of empty owned repos. Ordered
-	// most recently active first, so a -top-repos cap keeps current work.
+	// SeedRepos are the repos where the user committed within the last
+	// year, from commitContributionsByRepository over every contribution
+	// window that ends inside that year. Used by FetchProductive so
+	// commit-history probes land where there is signal instead of across the
+	// long tail of empty owned repos. Ordered most recently active first, so
+	// a -top-repos cap keeps current work.
 	SeedRepos []RepoInfo
 
 	// ContributionYears lists every calendar year the user has been active
@@ -83,11 +62,11 @@ type Profile struct {
 	// by the CLI after loading -tz.
 	UTCOffsetLabel string
 
-	// WeekStart is the weekday used as row 0 on the heatmap and the first
-	// bar on the productive-weekday chart. Defaults to time.Sunday to match
-	// GitHub's own contribution calendar; -start-of-week on the CLI can flip
-	// it to time.Monday (or any other weekday) without touching the data —
-	// only the presentation order changes.
+	// WeekStart is the weekday used as row 0 on the heatmap and the punch
+	// card, and the first day of a week for the best-week record. Defaults
+	// to time.Sunday to match GitHub's own contribution calendar;
+	// -start-of-week on the CLI can flip it to any other weekday without
+	// touching the fetched data.
 	WeekStart time.Weekday
 
 	// LanguagesBySize sums linguist bytes per language across owned non-fork
@@ -103,10 +82,6 @@ type Profile struct {
 	// year, sorted desc by commits, from the profile query's own
 	// contributionsCollection window.
 	TopCommitRepos []RepoCommits
-
-	// CommitReposAllTime sums commits per repo across every contribution
-	// window, sorted desc. Filled by FetchContributionsAllTime.
-	CommitReposAllTime []RepoCommits
 
 	// Outside summarizes the user's PRs to repos they don't own. Nil means
 	// the fetch did not run or failed.
@@ -178,7 +153,7 @@ type LangEdge struct {
 }
 
 // repoNode is the GraphQL shape of one repository node; kept here because
-// it's shared by the profile fetcher and the productive-time fetcher.
+// it's shared by the profile fetcher and the contribution-window fetcher.
 type repoNode struct {
 	Name           string `json:"name"`
 	IsPrivate      bool   `json:"isPrivate"`

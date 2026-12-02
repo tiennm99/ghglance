@@ -23,9 +23,6 @@ type contributionYearGQL struct {
 				} `json:"weeks"`
 			} `json:"contributionCalendar"`
 			CommitContributionsByRepository []struct {
-				Contributions struct {
-					TotalCount int `json:"totalCount"`
-				} `json:"contributions"`
 				Repository repoNode `json:"repository"`
 			} `json:"commitContributionsByRepository"`
 		} `json:"contributionsCollection"`
@@ -69,7 +66,10 @@ func contributionWindows(year int, now time.Time) [][2]time.Time {
 //   - Days → p.DailyContributionsAllTime
 //   - Commit count → p.TotalCommitsAllTime
 //   - Repos the user committed in → p.SeedRepos (deduplicated by owner/name,
-//     most recently active first)
+//     most recently active first, and, once every window has come back, only
+//     those whose latest window ends within the last year: commit probing
+//     covers only that year, so older repos cannot add a commit and would
+//     cost a request each)
 //
 // Fork and private repos are filtered client-side per opts so the caller can
 // run the same pipeline with different visibility policies. A window that
@@ -80,24 +80,24 @@ func (c *Client) FetchContributionsAllTime(ctx context.Context, p *Profile, opts
 	sort.Ints(years) // ascending so the concatenated series is oldest→newest
 
 	lastActive := map[string]time.Time{} // "owner/name" → end of latest window it appeared in
-	now := time.Now().UTC()
+	now := c.clock().UTC()
 	var missing []string
-
-	commits := map[string]*RepoCommits{} // "owner/name" → commits across folded windows
+	complete := false
 
 	// Rank on every exit path, so a cap applied to a partial list still
-	// keeps the most recently active repos.
+	// keeps the most recently active repos. Trim only when every window
+	// came back: after an error or a skipped window, a repo's latest
+	// activity may sit in a window never read, and dropping it would hide
+	// its last-year commits from the commit probe.
 	defer func() {
 		rankByRecentActivity(p.SeedRepos, lastActive)
-		p.CommitReposAllTime = p.CommitReposAllTime[:0]
-		for _, rc := range commits {
-			p.CommitReposAllTime = append(p.CommitReposAllTime, *rc)
+		if complete {
+			p.SeedRepos = dropInactiveSince(p.SeedRepos, lastActive, now.AddDate(-1, 0, 0))
 		}
-		sortRepoCommits(p.CommitReposAllTime)
 	}()
 
 	fetch := func(from, to time.Time, foldCalendar bool) (bool, error) {
-		saturated, err := c.fetchContributionWindow(ctx, p, opts, from, to, lastActive, commits, foldCalendar)
+		saturated, err := c.fetchContributionWindow(ctx, p, opts, from, to, lastActive, foldCalendar)
 		if errors.Is(err, errNoUserData) {
 			missing = append(missing, from.Format("2006-01-02")+".."+to.Format("2006-01-02"))
 			return false, nil
@@ -126,7 +126,8 @@ func (c *Client) FetchContributionsAllTime(ctx context.Context, p *Profile, opts
 			}
 		}
 	}
-	if len(missing) > 0 {
+	complete = len(missing) == 0
+	if !complete {
 		return fmt.Errorf("%w for %s; all-time totals are partial", errNoUserData, strings.Join(missing, ", "))
 	}
 	return nil
@@ -141,6 +142,18 @@ func rankByRecentActivity(repos []RepoInfo, lastActive map[string]time.Time) {
 	sort.SliceStable(repos, func(i, j int) bool {
 		return lastActive[repos[i].Owner+"/"+repos[i].Name].After(lastActive[repos[j].Owner+"/"+repos[j].Name])
 	})
+}
+
+// dropInactiveSince keeps the repos whose latest window ends at or after
+// cutoff. repos must already be ranked by rankByRecentActivity, so the kept
+// ones are a prefix.
+func dropInactiveSince(repos []RepoInfo, lastActive map[string]time.Time, cutoff time.Time) []RepoInfo {
+	for i, r := range repos {
+		if lastActive[r.Owner+"/"+r.Name].Before(cutoff) {
+			return repos[:i]
+		}
+	}
+	return repos
 }
 
 // monthWindows splits an arbitrary window into calendar months, clamped to the
@@ -165,16 +178,13 @@ func monthWindows(from, to time.Time) [][2]time.Time {
 // so is truncated). foldCalendar is false for the month re-queries that follow
 // a saturated quarter: those exist only to recover repos, and re-folding their
 // days would count the same contributions twice. lastActive records, per
-// "owner/name", the end of the latest window the repo appeared in; commits
-// sums each repo's commits over the folded windows only, for the same reason.
-// A quarter at the 100-repo ceiling leaves its tail repos uncounted.
+// "owner/name", the end of the latest window the repo appeared in.
 func (c *Client) fetchContributionWindow(
 	ctx context.Context,
 	p *Profile,
 	opts FetchOptions,
 	from, to time.Time,
 	lastActive map[string]time.Time,
-	commits map[string]*RepoCommits,
 	foldCalendar bool,
 ) (bool, error) {
 	vars := map[string]any{
@@ -227,14 +237,6 @@ func (c *Client) fetchContributionWindow(
 		}
 		info := r.toRepoInfo(p.Login)
 		key := info.Owner + "/" + info.Name
-		if foldCalendar {
-			rc := commits[key]
-			if rc == nil {
-				rc = &RepoCommits{Repo: info}
-				commits[key] = rc
-			}
-			rc.Commits += cr.Contributions.TotalCount
-		}
 		last, ok := lastActive[key]
 		if to.After(last) {
 			lastActive[key] = to

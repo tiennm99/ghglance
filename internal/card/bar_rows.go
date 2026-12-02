@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/tiennm99/ghglance/internal/theme"
+	"github.com/tiennm99/ghglance/v2/internal/theme"
 )
 
 // barRow is one line of a ranked list: an optional colored dot, a name, a bar

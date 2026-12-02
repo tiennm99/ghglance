@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/tiennm99/ghglance/internal/github"
-	"github.com/tiennm99/ghglance/internal/theme"
+	"github.com/tiennm99/ghglance/v2/internal/github"
+	"github.com/tiennm99/ghglance/v2/internal/theme"
 )
 
 type statsCard struct{}
@@ -37,10 +37,6 @@ func (statsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 		{iconPR, "PRs", formatInt(p.TotalPRs)},
 		{iconIssue, "Issues", formatInt(p.TotalIssues)},
 		{iconReview, "PR Reviews (last year)", formatInt(p.TotalReviews)},
-		// GitHub's repositoriesContributedTo leaves out only repos the user
-		// account owns; repos of the user's orgs still count, so the label
-		// must not claim "others' repos".
-		{iconRepos, "Repos contributed to", formatInt(p.TotalContributedTo)},
 	}
 
 	var b strings.Builder

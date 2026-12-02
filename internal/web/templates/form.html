@@ -15,7 +15,7 @@
         <label for="tz">Timezone</label>
         <input id="tz" name="tz" type="text" maxlength="64" value="{{.Form.TZ}}"
           {{if and (not .Meta) (not .Form.Submitted)}}data-autotz{{end}} aria-describedby="tz-hint" spellcheck="false">
-        <p class="hint" id="tz-hint">IANA name such as Asia/Ho_Chi_Minh. Buckets commit hours on the commit-hour cards (punch card, productive-time).</p>
+        <p class="hint" id="tz-hint">IANA name such as Asia/Ho_Chi_Minh. Buckets commit hours on the punch card.</p>
       </div>
 
       <div class="field">
@@ -35,7 +35,7 @@
         <label for="commits_per_repo">Commits sampled per repo</label>
         <input id="commits_per_repo" name="commits_per_repo" type="number" min="0" max="5000" step="1"
           value="{{.Form.CommitsPerRepo}}" aria-describedby="cpr-hint">
-        <p class="hint" id="cpr-hint">0 samples every commit.</p>
+        <p class="hint" id="cpr-hint">Last-year commits per repo; 0 samples every one.</p>
       </div>
 
       <fieldset class="checks">

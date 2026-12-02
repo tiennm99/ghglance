@@ -26,10 +26,11 @@ hit that is a reference table or example should mention it.
 ## Behavior changes are user-visible
 
 The Action is published to the Marketplace, so existing callers get whatever
-`@v1` points at. Default-off for anything that moves numbers on already-
-rendered cards, and say so in the input description. Releases are tag-driven:
+their floating major tag (`@v1`, `@v2`) points at. Default-off for anything
+that moves numbers on already-rendered cards, and say so in the input
+description. Releases are tag-driven:
 push `vX.Y.Z`, and `release.yml` tests, builds, and force-moves the floating
-`v1` tag.
+major tag named after `X`. A breaking change waits for the next major.
 
 ## Cards and the demo gallery
 

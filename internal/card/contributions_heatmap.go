@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tiennm99/ghglance/internal/github"
-	"github.com/tiennm99/ghglance/internal/theme"
+	"github.com/tiennm99/ghglance/v2/internal/github"
+	"github.com/tiennm99/ghglance/v2/internal/theme"
 )
 
 type contributionsHeatmapCard struct{}
@@ -151,8 +151,8 @@ func padToWeekGrid(days []github.DailyContribution, weekStart time.Weekday) []gi
 }
 
 // weekdayShort is the 3-letter weekday name at index = int(time.Weekday).
-// Shared by the heatmap row labels and the productive-weekday bars so the
-// two cards agree on spelling.
+// Shared by the heatmap and punch-card row labels so the two cards agree on
+// spelling.
 var weekdayShort = [7]string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"}
 
 // heatmapRamp returns the five cell colors, from an empty day (bucket 0, the

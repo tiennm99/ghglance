@@ -1,7 +1,6 @@
 package card
 
 import (
-	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -10,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tiennm99/ghglance/internal/github"
-	"github.com/tiennm99/ghglance/internal/theme"
+	"github.com/tiennm99/ghglance/v2/internal/github"
+	"github.com/tiennm99/ghglance/v2/internal/theme"
 )
 
 func TestRenderAll(t *testing.T) {
@@ -25,7 +24,7 @@ func TestRenderAll(t *testing.T) {
 		Followers:  12,
 		RepoCount:  42,
 		TotalStars: 1234,
-		ReposByLanguage: []github.LangStat{
+		LanguagesBySize: []github.LangStat{
 			{Name: "Go", Color: "#00ADD8", Value: 5},
 			{Name: "TypeScript", Color: "#3178c6", Value: 3},
 			{Name: "Python", Color: "", Value: 2},
@@ -40,12 +39,8 @@ func TestRenderAll(t *testing.T) {
 			{Owner: "tiennm99", Name: "fork-only", Stars: 99, IsFork: true},
 		},
 	}
-	p.Productive[9] = 3
-	p.Productive[14] = 7
-	p.Weekday[time.Tuesday] = 12
-	p.Weekday[time.Thursday] = 5
-	p.WeekdayAllTime[time.Monday] = 30
-	p.WeekdayAllTime[time.Friday] = 42
+	p.PunchCard[time.Tuesday][9] = 3
+	p.PunchCard[time.Thursday][14] = 7
 
 	// Last-year daily series — one contribution every Monday, plus a burst
 	// covering a three-day streak so computeStreak has something to find.
@@ -81,25 +76,24 @@ func TestRenderAll(t *testing.T) {
 
 	want := []string{
 		"profile-details.svg",
-		"repos-per-language.svg",
-		"most-commit-language.svg",
 		"stats.svg",
-		"productive-time.svg",
-		"productive-weekday.svg",
-		"contributions.svg",
-		"contributions-heatmap.svg",
-		"top-starred-repos.svg",
-		"streak.svg",
-		"most-commit-language-all-time.svg",
-		"productive-time-all-time.svg",
-		"productive-weekday-all-time.svg",
-		"contributions-all-time.svg",
-		"contributions-by-year.svg",
-		"records.svg",
 		"outside-prs.svg",
-		"punch-card.svg",
 		"top-commit-repos.svg",
 		"languages-by-size.svg",
+		"most-commit-language.svg",
+		"contributions-heatmap.svg",
+		"contributions-by-year.svg",
+		"punch-card.svg",
+		"records.svg",
+		"streak.svg",
+		"top-starred-repos.svg",
+	}
+	entries, err := os.ReadDir(filepath.Join(dir, "dracula"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != len(want) {
+		t.Errorf("rendered %d files, want %d", len(entries), len(want))
 	}
 	for _, name := range want {
 		data, err := os.ReadFile(filepath.Join(dir, "dracula", name))
@@ -207,37 +201,16 @@ func TestFitTitleFontSize(t *testing.T) {
 		{"Stats", 15},
 		{"Streak", 15},
 		{"Top Starred Repos", 15},
-		{"Most Commit Language (all time)", 15}, // 31 chars
+		{"Top Languages by Commits (last year)", 14}, // 36 chars
 		{"Contributions by Year", 15},
-		{"Commits by Hour (last year, UTC+7)", 15},    // 34 chars, common integer-zone case
-		{"Commits by Hour (last year, UTC+5:45)", 14}, // 37 chars, quarter-hour zone (Kathmandu)
-		{"Commits by Weekday (last year)", 15},        // 30 chars — weekday titles never include UTC
-		{strings.Repeat("x", 200), 11},                // pathological
+		{"Punch Card (last year, UTC+7)", 15},     // 29 chars, common integer-zone case
+		{"Punch Card (last year, UTC+12:45)", 15}, // 33 chars, longest realistic zone
+		{strings.Repeat("x", 200), 11},            // pathological
 	}
 	for _, c := range cases {
 		got := fitTitleFontSize(c.title, width)
 		if got != c.want {
 			t.Errorf("fitTitleFontSize(%q)=%d want %d", c.title, got, c.want)
-		}
-	}
-}
-
-// TestNiceTicksCoversMax guards the key invariant: the last tick returned
-// must be ≥ the requested max, or bar-chart cards render bars taller than
-// the chart area and poke into the title. Regression case: max=625 step=100
-// previously gave ticks stopping at 600 and bars at 625/600 = 104 % of
-// chartH.
-func TestNiceTicksCoversMax(t *testing.T) {
-	cases := []float64{625, 99, 101, 1, 7, 49, 999, 1000, 1001}
-	for _, m := range cases {
-		ticks := niceTicks(m, 5)
-		if len(ticks) == 0 {
-			t.Errorf("niceTicks(%v): empty", m)
-			continue
-		}
-		last := ticks[len(ticks)-1]
-		if last < m {
-			t.Errorf("niceTicks(%v): last tick %v < max — bars will overflow", m, last)
 		}
 	}
 }
@@ -387,12 +360,11 @@ func adversarialProfile() *github.Profile {
 		TotalPRs:            12_345,
 		TotalIssues:         6_789,
 		TotalReviews:        54_321,
-		TotalContributedTo:  777,
 		CreatedAt:           time.Date(2008, 1, 1, 0, 0, 0, 0, time.UTC),
 		// Nine languages so the donut's "top 7 + Other" layout renders all
 		// eight legend rows — catches any regression that breaks the tall
 		// legend geometry at y≈195.
-		ReposByLanguage: []github.LangStat{
+		LanguagesBySize: []github.LangStat{
 			{Name: "JavaScript", Color: "#f1e05a", Value: 1234},
 			{Name: "TypeScript", Color: "#3178c6", Value: 999},
 			{Name: "Go", Color: "#00ADD8", Value: 500},
@@ -407,18 +379,6 @@ func adversarialProfile() *github.Profile {
 			{Name: "JavaScript", Color: "#f1e05a", Value: 1_000_000},
 			{Name: "Rust", Color: "#dea584", Value: 500_000},
 		},
-		CommitsByLanguageAllTime: []github.LangStat{
-			{Name: "JavaScript", Color: "#f1e05a", Value: 5_000_000},
-			{Name: "Java", Color: "#b07219", Value: 2_000_000},
-		},
-	}
-	for i := range p.Productive {
-		p.Productive[i] = 9999
-		p.ProductiveAllTime[i] = 999_999
-	}
-	for i := range p.Weekday {
-		p.Weekday[i] = 9999
-		p.WeekdayAllTime[i] = 999_999
 	}
 
 	// Top repos with very long names — truncateName must kick in.
@@ -452,59 +412,18 @@ func adversarialProfile() *github.Profile {
 			Commits: 9_999_999 - i,
 		}
 		p.TopCommitRepos = append(p.TopCommitRepos, rc)
-		p.CommitReposAllTime = append(p.CommitReposAllTime, rc)
 	}
 	for d := 0; d < 7; d++ {
 		for h := 0; h < 24; h++ {
 			p.PunchCard[d][h] = 999_999 - d*h
 		}
 	}
-	p.LanguagesBySize = p.ReposByLanguage
 	p.TotalPRs = 999_999_999
 	p.Outside = &github.OutsidePRs{Opened: 999_999_999, Merged: 999_999_999, Closed: 999_999_999, Open: 999_999_999, MergedRepoCount: 999_999}
 	for i := 0; i < 8; i++ {
 		p.Outside.TopRepos = append(p.Outside.TopRepos, github.OutsideRepo{NameWithOwner: "some-very-long-organization-name/" + long, Merged: 999_999 - i})
 	}
 	return p
-}
-
-// TestNiceTicksSmallMaxUsesWholeCounts covers the near-empty charts: every
-// card forces an all-zero series to max 1, and small counts must still get
-// whole-number labels that fit the 4-character axis gutter.
-func TestNiceTicksSmallMaxUsesWholeCounts(t *testing.T) {
-	cases := map[float64][]float64{
-		1: {0, 1},
-		2: {0, 1, 2},
-		3: {0, 1, 2, 3},
-	}
-	for m, want := range cases {
-		got := niceTicks(m, 5)
-		if len(got) != len(want) {
-			t.Errorf("niceTicks(%v)=%v want %v", m, got, want)
-			continue
-		}
-		for i, v := range got {
-			if v != want[i] || v != math.Trunc(v) {
-				t.Errorf("niceTicks(%v)=%v want %v", m, got, want)
-				break
-			}
-			if label := formatTick(v); len(label) > 4 {
-				t.Errorf("niceTicks(%v): label %q longer than 4 characters", m, label)
-			}
-		}
-	}
-}
-
-// TestNiceTicksHaveNoFloatDrift checks a spread of maxima for labels that
-// outgrow the axis gutter, such as "0.6000000000000001".
-func TestNiceTicksHaveNoFloatDrift(t *testing.T) {
-	for m := 1; m <= 5000; m += 7 {
-		for _, v := range niceTicks(float64(m), 5) {
-			if label := formatTick(v); len(label) > 4 {
-				t.Errorf("niceTicks(%d): label %q longer than 4 characters", m, label)
-			}
-		}
-	}
 }
 
 // TestHeatmapRampDistinctForEveryTheme guards the heatmap against palettes
@@ -593,37 +512,6 @@ func TestQuartileLimitsEmpty(t *testing.T) {
 	// or, defensively, to the top bucket.
 	if got := bucketFor(0, [3]int{}); got != 0 {
 		t.Errorf("bucketFor(0) = %d, want 0", got)
-	}
-}
-
-// TestMonthLabelsDoNotOverlap walks every month count the contributions
-// cards can plot and checks consecutive printed labels never overlap: each
-// "mm/yy" label is about 30 px wide, and the pinned last label keeps at
-// least minMonthLabelPitch from the one before it.
-func TestMonthLabelsDoNotOverlap(t *testing.T) {
-	const (
-		chartW     = 284 // contributions card: 340 − 28 − 28
-		labelWidth = 30
-	)
-	for n := xLabelTarget + 1; n <= 300; n++ {
-		prev := -1.0
-		for i := 0; i < n; i++ {
-			if !xAxisLabelVisible(i, n, chartW) {
-				continue
-			}
-			x := float64(chartW) * float64(i) / float64(n-1)
-			minGap := float64(labelWidth)
-			if i == n-1 {
-				minGap = minMonthLabelPitch
-			}
-			if prev >= 0 && x-prev < minGap {
-				t.Errorf("n=%d: label %d sits %.1f px from the previous one", n, i, x-prev)
-			}
-			prev = x
-		}
-		if !xAxisLabelVisible(0, n, chartW) || !xAxisLabelVisible(n-1, n, chartW) {
-			t.Errorf("n=%d: first and last month must always be labelled", n)
-		}
 	}
 }
 
@@ -745,8 +633,8 @@ func TestOutsidePRsLayout(t *testing.T) {
 }
 
 // TestStatsLabels pins the row labels: no "Total" prefix, no merge-rate
-// suffix on the PR count, and a contributed-to label that does not claim the
-// count leaves out the user's own orgs.
+// suffix on the PR count, and no repos-contributed-to row, whose count mixes
+// in the user's own orgs.
 func TestStatsLabels(t *testing.T) {
 	th, _ := theme.Lookup("dracula")
 	data, err := statsCard{}.SVG(&github.Profile{TotalPRs: 40}, th)
@@ -754,12 +642,12 @@ func TestStatsLabels(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := string(data)
-	for _, want := range []string{">Stars<", ">Commits (all time)<", ">PRs<", ">40<", ">Repos contributed to<"} {
+	for _, want := range []string{">Stars<", ">Commits (all time)<", ">PRs<", ">40<"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q", want)
 		}
 	}
-	for _, gone := range []string{"Total", "merged", "others"} {
+	for _, gone := range []string{"Total", "merged", "others", "contributed"} {
 		if strings.Contains(out, gone) {
 			t.Errorf("stats card still prints %q", gone)
 		}

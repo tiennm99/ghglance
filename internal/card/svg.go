@@ -69,9 +69,9 @@ func formatInt(n int) string {
 
 // header returns the opening <svg> tag + background rect + title text. The
 // title font-size is auto-shrunk if the string wouldn't fit on one line at
-// the default 15 px — productive-time and productive-weekday append the
-// timezone label ("UTC+7.00") which can push the title to ~40 chars, past
-// the 340 px frame at 15 px. Floor at 11 px so small zones stay readable.
+// the default 15 px — the punch card appends the timezone label
+// ("UTC+5:45") and long display names lengthen the profile title. Floor at
+// 11 px so long titles stay readable.
 func header(width, height int, bg, stroke string, strokeOpacity float64, titleColor, title string) string {
 	fontSize := fitTitleFontSize(title, width)
 	return fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" font-family="'Segoe UI', Ubuntu, Sans-Serif">
@@ -93,10 +93,8 @@ func header(width, height int, bg, stroke string, strokeOpacity float64, titleCo
 //
 //	"Stats" (5)                                        → 15 px (14 %)
 //	"Top Starred Repos" (17)                           → 15 px (48 %)
-//	"Most Commit Language (all time)" (32)             → 15 px (91 %)
-//	"Commits by Hour (last year, UTC+7.00)" (37)       → 14 px (98 %)
-//	"Commits by Weekday (last year, UTC+7.00)" (40)    → 13 px (99 %)
-//	"Commits by Weekday (last year, UTC+12.75)" (41)   → 12 px (93 %)
+//	"Punch Card (last year, UTC+12:45)" (33)           → 15 px (94 %)
+//	"Top Languages by Commits (last year)" (36)        → 14 px (96 %)
 func fitTitleFontSize(title string, width int) int {
 	chars := utf8.RuneCountInString(title)
 	if chars == 0 {

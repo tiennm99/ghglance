@@ -35,8 +35,8 @@ FetchProfile(ctx, login, opts)
   │  profileQuery × N pages (owned repos, STARGAZERS desc, 100/page)
   │  ownerAffiliations = [OWNER] (+ ORGANIZATION_MEMBER when
   │    opts.IncludeOrgRepos; non-ADMIN org repos dropped client-side)
-  │  yields: Profile.{identity, stars, PRs, issues, repos contributed to,
-  │                   TopRepos, ReposByLanguage, LanguagesBySize,
+  │  yields: Profile.{identity, stars, PRs, issues,
+  │                   TopRepos, LanguagesBySize,
   │                   ContributionYears,
   │                   DailyContributions (last year),
   │                   TotalCommits (last year)}
@@ -68,24 +68,24 @@ FetchContributionsAllTime(ctx, profile, opts)
   │    year-wide window silently truncates at; a quarter that still
   │    saturates is re-queried per month for repos only (its days and
   │    totals are already folded in)
-  │  yields: SeedRepos (deduped),
+  │  yields: SeedRepos (deduped, most recently active first, and only
+  │            repos whose latest window ends within the last year:
+  │            older ones cannot hold a last-year commit, so they are
+  │            not probed),
   │          DailyContributionsAllTime,
-  │          TotalCommitsAllTime,
-  │          CommitReposAllTime (commits per repo over quarter windows)
+  │          TotalCommitsAllTime
   │
   ▼
 FetchProductive(ctx, profile, seeds, loc, commitsPerRepo)  // commitsPerRepo 0 = no cap
   │  seeds = SeedRepos, or with -top-repos N (cfg.TopRepos; 0 = no cap)
   │    the N most recently active seed repos
-  │  commitHistoryQuery × (#seeds × pages)
-  │  per commit: t = committedDate in loc
-  │              ProductiveAllTime[t.Hour]++
-  │              WeekdayAllTime[t.Weekday]++  + language votes
-  │              if t.After(yearAgo): Productive[t.Hour]++
-  │                                   Weekday[t.Weekday]++ + language votes
-  │                                   PunchCard[t.Weekday][t.Hour]++
-  │  yields: Productive, Weekday, PunchCard, ProductiveAllTime, WeekdayAllTime,
-  │          CommitsByLanguage, CommitsByLanguageAllTime
+  │  commitHistoryQuery × (#seeds × pages); a repo stops paging at the
+  │    first page with no last-year commit. No since argument: GitHub
+  │    ends the walk at the first older commit, which loses newer
+  │    commits behind it in merged or imported history
+  │  per commit: t = committedDate in loc; skipped if before yearAgo
+  │              PunchCard[t.Weekday][t.Hour]++  + language votes
+  │  yields: PunchCard, CommitsByLanguage
   │
   ▼
 card.RenderAll(profile, theme, outDir)  ×  len(themes)   // caller's step
@@ -99,16 +99,21 @@ All queries live in `internal/github/queries.go`.
 | --- | --- | --- |
 | `profileQuery` | Profile identity + totals + owned repos + last-year calendar | 1–10 calls (100 repos/page × ≤10 pages safety cap) |
 | `contributionYearQuery` | Per-quarter calendar + seed list | 4 calls per active year, +3 per saturated quarter |
-| `commitHistoryQuery` | Authored commits on default branch | 1 call per 100 commits per seed repo |
+| `commitHistoryQuery` | Authored commits on default branch, read back to the last-year boundary | 1 call per 100 last-year commits per seed repo, plus one boundary page for a repo with older history; repos idle for a year are not seeds |
 | `topCommitReposQuery` | Last-year commits per repo for the top-commit-repos card | 1 call |
 | `orgsQuery` | Orgs the user belongs to, for the outside-PRs exclusions | 1 call when `own_owners` includes `@orgs` |
 | `outsidePRsQuery` | Four PR searches outside the user's own owners | 1 call per 100 merged outside PRs in the last year (usually 1); pages after the first run only the merged search |
 
-Typical run (8 active years, 30 seed repos, avg 50 commits each):
+Typical run (8 active years, 30 repos active in the last year, avg 50
+last-year commits each):
 - profile: 1 call
 - quarter loop: 8 × 4 = 32 calls
 - commit history: 30 × 1 = 30 calls
-- **≈ 63 GraphQL calls, 0 REST calls**
+- top commit repos and outside PRs: 2-3 calls
+- **≈ 66 GraphQL calls, 0 REST calls**
+
+`commits_per_repo` caps last-year commits only; at `0`, a repo's cost still
+ends one page past the year boundary rather than at its first commit.
 
 ## Attribution model
 
@@ -135,24 +140,12 @@ Each card produces a self-contained SVG with:
 
 Shared primitives:
 - `renderDonutCard(title, stats, theme)` — pie slices via polar arc math + legend with color swatches and whole percentages (top 7 entries, rest collapse into "Other"). Single-slice case (one language at 100%) renders as two concentric `<circle>` elements instead of an arc, since SVG's `A` command from point P back to P draws nothing.
-- `renderProductiveTime(title, hours, theme)` — 24 bars + both axes + tick math from `niceTicks`
-- `renderWeekday(title, data, theme)` — 7-bar day-of-week chart mirroring the productive-time layout; peak bar uses `theme.Accent`, others `mixHex(Background, Accent, 0.55)`
 - `renderHeatmap(title, days, theme)` — 7×53 calendar grid with a 5-bucket intensity ramp synthesised from `theme.Background → theme.Accent`
-- `renderContributions(title, days, theme)` — monthly aggregation, Catmull-Rom → cubic Bezier area path, two-sided Y axis
 - `writeBarRows(rows, y0, withDots, theme)` — ranked-list rows (name, proportional bar, value). Top-starred and top-commit-repos pass `withDots` for their language dots; outside-PRs does not, since its dots would all share the accent color
 - Contributions-by-year has no Y axis: each bar prints its own value, so bars scale against the tallest one across the full card width
 
 Chart-geometry invariants:
-- `niceTicks(max, 5)` rounds the top tick up to the next step (`last = ceil(max/step) × step`), guaranteeing `yMax ≥ dataMax` — bar heights can never exceed `chartH` and collide with the title row.
-- `formatTick` abbreviates ≥ 1000 to `k` / `M` / `B` so y-axis labels never exceed 4 characters (`10000 → "10k"`, `1234567 → "1.2M"`); keeps the left gutter ≤ 28 px for every profile.
-- `header()` picks the largest title font in [11, 15] px at which the string fits in `width − 24` at a 0.6 char-width estimate, so long titles like `Commits by Weekday (last year, UTC+7.00)` still fit the frame.
-
-Catmull-Rom control-point math: for each segment `P_i → P_{i+1}`,
-```
-C1 = P_i + (P_{i+1} - P_{i-1}) / 6
-C2 = P_{i+1} - (P_{i+2} - P_i) / 6
-```
-Tension = 0.5 (d3's default).
+- `header()` picks the largest title font in [11, 15] px at which the string fits in `width − 24` at a 0.6 char-width estimate, so long titles like `Top Languages by Commits (last year)` still fit the frame.
 
 ## Theme model
 

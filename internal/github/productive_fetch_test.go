@@ -103,14 +103,15 @@ func TestFetchProductiveBucketsPaginatesAndStopsAtCap(t *testing.T) {
 	d := time.Now().UTC().AddDate(0, 0, -30)
 	recent := time.Date(d.Year(), d.Month(), d.Day(), 23, 30, 0, 0, time.UTC)
 	o := time.Now().UTC().AddDate(-2, 0, 0)
-	old := time.Date(o.Year(), o.Month(), o.Day(), 12, 0, 0, 0, time.UTC) // 19:00 in UTC+7
+	old := time.Date(o.Year(), o.Month(), o.Day(), 12, 0, 0, 0, time.UTC)
 
 	c, f := newFakeClient(t, func(call fakeCall) fakeReply {
 		switch call.str("after") {
 		case "":
-			return historyReply(t, []time.Time{recent, old}, true, "page-2")
+			return historyReply(t, []time.Time{recent, recent}, true, "page-2")
 		case "page-2":
-			return historyReply(t, []time.Time{recent}, true, "page-3")
+			// A commit older than a year neither counts nor spends the cap.
+			return historyReply(t, []time.Time{old, recent}, true, "page-3")
 		default:
 			t.Errorf("fetched past the commit cap (after=%q)", call.str("after"))
 			return historyReply(t, nil, false, "")
@@ -135,18 +136,46 @@ func TestFetchProductiveBucketsPaginatesAndStopsAtCap(t *testing.T) {
 	}
 
 	recentDay := recent.In(saigon).Weekday()
-	if p.Productive[6] != 2 || p.ProductiveAllTime[6] != 2 || p.ProductiveAllTime[19] != 1 || p.Productive[19] != 0 {
-		t.Errorf("hour buckets: last-year[6]=%d all[6]=%d all[19]=%d last-year[19]=%d; want 2,2,1,0",
-			p.Productive[6], p.ProductiveAllTime[6], p.ProductiveAllTime[19], p.Productive[19])
+	if p.PunchCard[recentDay][6] != 3 {
+		t.Errorf("PunchCard[%s][6] = %d, want 3", recentDay, p.PunchCard[recentDay][6])
 	}
-	if p.Weekday[recentDay] != 2 {
-		t.Errorf("Weekday[%s] = %d, want 2", recentDay, p.Weekday[recentDay])
+	if len(p.CommitsByLanguage) != 1 || p.CommitsByLanguage[0].Value != 3*scaleFactor {
+		t.Errorf("CommitsByLanguage = %+v, want Go with 3 commits", p.CommitsByLanguage)
 	}
-	if len(p.CommitsByLanguage) != 1 || p.CommitsByLanguage[0].Value != 2*scaleFactor {
-		t.Errorf("CommitsByLanguage = %+v, want Go with 2 commits", p.CommitsByLanguage)
+}
+
+// TestFetchProductiveReadsPastOutOfOrderDates covers history whose commit
+// dates are out of order, as after merging an older branch: last-year
+// commits behind an old one still count, and paging ends at the first page
+// that holds no last-year commit at all.
+func TestFetchProductiveReadsPastOutOfOrderDates(t *testing.T) {
+	recent := time.Now().UTC().AddDate(0, 0, -10)
+	old := time.Now().UTC().AddDate(-2, 0, 0)
+
+	c, f := newFakeClient(t, func(call fakeCall) fakeReply {
+		switch call.str("after") {
+		case "":
+			return historyReply(t, []time.Time{recent, old}, true, "page-2")
+		case "page-2":
+			return historyReply(t, []time.Time{old, recent, old}, true, "page-3")
+		case "page-3":
+			return historyReply(t, []time.Time{old, old}, true, "page-4")
+		default:
+			t.Errorf("paged past a page with no last-year commit (after=%q)", call.str("after"))
+			return historyReply(t, nil, false, "")
+		}
+	})
+
+	p := &Profile{Login: "tiennm99", ID: "U_1"}
+	repo := RepoInfo{Name: "merged", Languages: []LangEdge{{Name: "Go", Color: "#go", Bytes: 10}}}
+	if err := c.FetchProductive(context.Background(), p, []RepoInfo{repo}, time.UTC, 0); err != nil {
+		t.Fatalf("FetchProductive: %v", err)
 	}
-	if len(p.CommitsByLanguageAllTime) != 1 || p.CommitsByLanguageAllTime[0].Value != 3*scaleFactor {
-		t.Errorf("CommitsByLanguageAllTime = %+v, want Go with 3 commits", p.CommitsByLanguageAllTime)
+	if got := len(f.callsFor(commitHistoryQuery)); got != 3 {
+		t.Errorf("history requests = %d, want 3 (stop after the all-old page)", got)
+	}
+	if got := p.PunchCard[recent.Weekday()][recent.Hour()]; got != 2 {
+		t.Errorf("punch card slot = %d, want both last-year commits", got)
 	}
 }
 
@@ -167,11 +196,10 @@ func TestFetchProductiveKeepsLanguageTotalsWhenALaterRepoFails(t *testing.T) {
 	if err := c.FetchProductive(context.Background(), p, repos, time.UTC, 0); err == nil {
 		t.Fatal("want the failing repo's error")
 	}
-	if p.ProductiveAllTime[recent.Hour()] != 1 {
-		t.Errorf("hour bucket = %d, want the first repo's commit", p.ProductiveAllTime[recent.Hour()])
+	if p.PunchCard[recent.Weekday()][recent.Hour()] != 1 {
+		t.Errorf("punch card slot = %d, want the first repo's commit", p.PunchCard[recent.Weekday()][recent.Hour()])
 	}
-	if len(p.CommitsByLanguage) != 1 || len(p.CommitsByLanguageAllTime) != 1 {
-		t.Errorf("language stats = %+v / %+v, want the first repo's Go commit in both",
-			p.CommitsByLanguage, p.CommitsByLanguageAllTime)
+	if len(p.CommitsByLanguage) != 1 {
+		t.Errorf("language stats = %+v, want the first repo's Go commit", p.CommitsByLanguage)
 	}
 }

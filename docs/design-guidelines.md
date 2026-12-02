@@ -61,18 +61,16 @@ Language colors come from linguist via GraphQL (`repo.languages.edges[].node.col
 
 When there's **exactly one slice** (one language at 100%), the renderer emits two concentric `<circle>` elements instead of a pie arc, because SVG's `A` command from point P back to the same P draws nothing. Regression guarded by `TestDonutSingleSlice`.
 
-## Bar-chart cards (productive time, productive weekday, contributions-by-year)
+## Bar-chart card (contributions-by-year)
 
 | Metric | Value |
 | --- | --- |
-| Chart area | `x ∈ [35, 325]`, `y ∈ [45, 155]` (110 tall); `contributions-by-year` has no Y axis and spans `x ∈ [20, 320]` |
-| Bars | `productive-time`: 24 bars, 1 px gap · `productive-weekday`: 7 bars, 6 px gap · `contributions-by-year`: N bars (1 per active year) |
-| Bar fill | `theme.Accent` for the peak bar; `mixHex(Background, Accent, 0.55)` dim for the rest so the busiest period reads at a glance |
-| Y-axis ticks | `niceTicks(max, 5)` — 1/2/5 × 10^k ladder. `last = ceil(max/step) × step` so `yMax ≥ dataMax` always (bars can't poke above chartH into the title). `contributions-by-year` prints each bar's value above it instead and scales bars against the tallest |
-| Axis caption | "hour of day" bottom-center on productive-time; weekday / by-year omit the caption since the x labels are self-describing |
-| Title format | `Commits by Hour (<window>, UTC±H[:MM])` / `Commits by Weekday (<window>)` — weekday drops the UTC so the title always fits at 15 px / `Contributions by Year` |
-| Hover | `<title>HH:00 — N commits</title>` / `<title>Mon — N commits</title>` / `<title>YYYY — N contributions</title>` |
-| Bar order | `productive-weekday`: position 0 = `Profile.WeekStart` (set via `-start-of-week`, default Sunday); remaining bars rotate forward `(WeekStart+i) % 7`. Peak highlight tracks the drawn position so it stays aligned with the visible tallest bar. |
+| Chart area | No Y axis; spans `x ∈ [20, 320]` |
+| Bars | N bars (1 per active year) |
+| Bar fill | `theme.Accent` for the peak bar; `mixHex(Background, Accent, 0.55)` dim for the rest so the busiest year reads at a glance |
+| Values | Each bar prints its value above it, and bars scale against the tallest |
+| Title format | `Contributions by Year` |
+| Hover | `<title>YYYY — N contributions</title>` |
 
 ## Heatmap card (contributions-heatmap)
 
@@ -109,21 +107,6 @@ Rows of `language swatch + repo name + proportional bar + star count`:
 | Name | 12 px, `theme.Text`, `truncate(..., 17)` so a 40-char repo name doesn't overflow |
 | Bar | `x ∈ [150, 270]` (120 px wide), 10 px tall, `theme.Accent` foreground over 15 % ghost track |
 | Star count | 12 px weight 600, right-anchored at x=334, suffix `★` — no separate icon (the title `Top Starred Repos` already establishes context) |
-
-## Area-chart cards (contributions)
-
-| Metric | Value |
-| --- | --- |
-| Chart area | `x ∈ [28, 312]`, `y ∈ [45, 150]` (105 tall) |
-| Curve | Catmull-Rom → cubic Bezier (tension 0.5) |
-| Fill | `theme.Accent` at 25% opacity |
-| Stroke | `theme.Accent`, 2 px |
-| Y-axis | **Both sides**, mirrored, same tick values |
-| X-axis labels | `mm/yy`, stride-thinned to ~6 labels regardless of bucket count |
-| Axis caption | "mm/yy" bottom-center |
-| First/last labels | Always printed (pinned endpoints) |
-
-Missing months in the `[first, last]` range are inserted as zero-count rows to keep the curve time-continuous.
 
 ## Icons
 
@@ -173,11 +156,11 @@ The `demo/<theme>/` gallery auto-regenerates on every push to `main`; use the la
 ## Accessibility
 
 - Contrast is the theme author's responsibility — we don't validate at runtime.
-- Tooltips (`<title>`) on productive-time bars let screen readers announce counts.
+- Tooltips (`<title>`) on by-year bars and punch-card dots let screen readers announce counts.
 - No motion, no `<animate>` elements — profile READMEs render statically.
 
 ## Text overflow
 
 - Long strings (repo names, company, location, website) are **rune-truncated** by `truncate(s, n)` in `svg.go` (appends `…` after `n-1` runes). Profile rows clamp at 40, profile title at 34, top-starred repo names at 17.
-- Y-axis tick labels are routed through `formatTick`, which abbreviates ≥ 1000 to `k` / `M` / `B` so no label exceeds 4 chars (`1500 → "1.5k"`, `12345 → "12k"`, `1234567 → "1.2M"`). Keeps the left gutter ≤ 28 px even for busy profiles.
+- Bar values on contributions-by-year go through `compactInt` (`8400 → "8.4k"`, `11937 → "12k"`), and a value wider than its bar is left off.
 - If a card still looks crowded at 340 px width, that's a card design problem — fix the layout, not silently drop data.

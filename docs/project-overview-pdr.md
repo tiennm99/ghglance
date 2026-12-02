@@ -27,7 +27,7 @@ Single-binary Go CLI + GitHub Action that renders 16 themed SVG cards summarisin
 Distinguishing traits:
 - **Single binary**: no Node, no Ruby, no Docker needed for CLI usage.
 - **Seed-list sampling**: commit-history probes land on repos the user actually committed in (via `contributionsCollection.commitContributionsByRepository`), not top-starred or owned-only.
-- **All-time variants**: for every time-bounded card (most-commit-language, productive-time, contributions), there's a lifetime counterpart.
+- **Last-year commit window**: commit history is read only back to one year ago, so the commit-based cards cost one page per 100 recent commits, not per 100 lifetime commits.
 - **Accurate defaults**: forks and private repos are **on** by default so cards reflect real activity; `-include-private` silently no-ops if the token lacks `repo` scope, so the default is safe for public runs too.
 
 ## Functional requirements
@@ -40,8 +40,8 @@ Distinguishing traits:
 | F4 | Package as GitHub Action with `commit_changes` auto-commit of output |
 | F5 | Expose `-include-forks` / `-include-private` toggles |
 | F6 | Apply byte-weighted commit-to-language attribution |
-| F7 | Render smooth area charts for time-series (Catmull-Rom) |
-| F8 | Support IANA timezones for productive-time (display `UTC±N.NN`) |
+| F7 | Render the contribution calendar as a last-year heatmap, lifetime by-year bars, streaks and personal-best records |
+| F8 | Support IANA timezones for the punch card (display `UTC±H[:MM]`) |
 | F9 | Offer an optional `-serve` web UI to generate and view cards in the browser. It requires a GitHub OAuth App (`-oauth-client-id`, `-oauth-client-secret`, `-public-url`) and runs every job on the visitor's own token, from sign-in or pasted; the server holds no token of its own (see `docs/system-architecture.md#web-ui-mode`) |
 
 ## Non-functional requirements

@@ -14,9 +14,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tiennm99/ghglance/internal/card"
-	"github.com/tiennm99/ghglance/internal/github"
-	"github.com/tiennm99/ghglance/internal/theme"
+	"github.com/tiennm99/ghglance/v2/internal/card"
+	"github.com/tiennm99/ghglance/v2/internal/github"
+	"github.com/tiennm99/ghglance/v2/internal/theme"
 )
 
 // genDir holds every rendered generation. <data>/<user> is a symlink to the

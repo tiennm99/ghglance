@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tiennm99/ghglance/internal/card"
-	"github.com/tiennm99/ghglance/internal/github"
+	"github.com/tiennm99/ghglance/v2/internal/card"
+	"github.com/tiennm99/ghglance/v2/internal/github"
 )
 
 // testToken is a syntactically valid token that must never reach disk.

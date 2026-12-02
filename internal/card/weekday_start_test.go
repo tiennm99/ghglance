@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tiennm99/ghglance/internal/github"
-	"github.com/tiennm99/ghglance/internal/theme"
+	"github.com/tiennm99/ghglance/v2/internal/github"
+	"github.com/tiennm99/ghglance/v2/internal/theme"
 )
 
 // TestPadToWeekGridRotatesByWeekStart checks that the leading blank pad
@@ -47,16 +47,18 @@ func TestPadToWeekGridRotatesByWeekStart(t *testing.T) {
 	}
 }
 
-// TestRenderWeekdayRespectsWeekStart asserts bar order follows weekStart.
-// Saturday (6) has the peak — with Monday start, Saturday lands at position 5,
-// which should carry the accent fill.
-func TestRenderWeekdayRespectsWeekStart(t *testing.T) {
+// TestPunchCardRowsRespectWeekStart asserts the punch card's weekday rows
+// follow weekStart.
+func TestPunchCardRowsRespectWeekStart(t *testing.T) {
 	th, _ := theme.Lookup("dracula")
-	var data [7]int
-	data[time.Saturday] = 99 // peak
+	p := &github.Profile{}
+	p.PunchCard[time.Saturday][10] = 99
 
-	sunSVG := string(renderWeekday("t", data, time.Sunday, th))
-	monSVG := string(renderWeekday("t", data, time.Monday, th))
+	p.WeekStart = time.Sunday
+	sun, _ := punchCard{}.SVG(p, th)
+	p.WeekStart = time.Monday
+	mon, _ := punchCard{}.SVG(p, th)
+	sunSVG, monSVG := string(sun), string(mon)
 
 	// Label positions: with Sunday start, "Sun" is the first label; with
 	// Monday start, "Mon" is the first label. Check the order of labels
@@ -137,8 +139,8 @@ func TestRenderHeatmapMonthLabelsSkipPaddedCells(t *testing.T) {
 }
 
 // extractWeekdayLabels pulls weekday 3-letter names out of <text …>…</text>
-// blocks in the order they appear. Good enough for bar-chart cards that emit
-// exactly 7 weekday labels and no colliding strings.
+// blocks in the order they appear. Good enough for cards that emit exactly
+// 7 weekday labels and no colliding strings.
 func extractWeekdayLabels(svg string) []string {
 	names := []string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"}
 	var out []string

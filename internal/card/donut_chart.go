@@ -5,12 +5,12 @@ import (
 	"math"
 	"strings"
 
-	"github.com/tiennm99/ghglance/internal/github"
-	"github.com/tiennm99/ghglance/internal/theme"
+	"github.com/tiennm99/ghglance/v2/internal/github"
+	"github.com/tiennm99/ghglance/v2/internal/theme"
 )
 
 // renderDonutCard draws a donut chart with a left-side legend. Shared by the
-// repos-per-language and most-commit-language cards. Up to topN slices are
+// languages-by-size and most-commit-language cards. Up to topN slices are
 // shown; smaller slices are grouped into "Other".
 func renderDonutCard(title string, stats []github.LangStat, t theme.Theme) []byte {
 	const (

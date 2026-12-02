@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tiennm99/ghglance/internal/github"
+	"github.com/tiennm99/ghglance/v2/internal/github"
 )
 
 // assertTokenNowhere fails when token reached a file under the data dir or

@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tiennm99/ghglance/internal/github"
+	"github.com/tiennm99/ghglance/v2/internal/github"
 )
 
 // Job states reported by the status endpoint.

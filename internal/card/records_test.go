@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tiennm99/ghglance/internal/github"
-	"github.com/tiennm99/ghglance/internal/theme"
+	"github.com/tiennm99/ghglance/v2/internal/github"
+	"github.com/tiennm99/ghglance/v2/internal/theme"
 )
 
 // dayAt is a tiny helper so fixtures stay readable.
@@ -84,26 +84,6 @@ func TestPeakMonth(t *testing.T) {
 	}
 }
 
-func TestFirstActiveDay(t *testing.T) {
-	cases := []struct {
-		name string
-		days []github.DailyContribution
-		want time.Time
-	}{
-		{"empty", nil, time.Time{}},
-		{"all zero", []github.DailyContribution{dayAt(2025, 1, 1, 0), dayAt(2025, 1, 2, 0)}, time.Time{}},
-		{"first nonzero", []github.DailyContribution{dayAt(2025, 1, 1, 0), dayAt(2025, 1, 2, 3), dayAt(2025, 1, 3, 7)}, time.Date(2025, 1, 2, 0, 0, 0, 0, time.UTC)},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			got := firstActiveDay(c.days)
-			if !got.Equal(c.want) {
-				t.Errorf("firstActiveDay = %v, want %v", got, c.want)
-			}
-		})
-	}
-}
-
 func TestPeakWeek(t *testing.T) {
 	days := []github.DailyContribution{
 		dayAt(2026, 4, 5, 3),  // Sunday
@@ -122,13 +102,6 @@ func TestPeakWeek(t *testing.T) {
 	}
 }
 
-func TestPeakYear(t *testing.T) {
-	days := []github.DailyContribution{dayAt(2024, 1, 1, 5), dayAt(2025, 6, 1, 9), dayAt(2025, 7, 1, 1)}
-	if n, y := peakYear(days); n != 10 || y != 2025 {
-		t.Errorf("peakYear = %d in %d, want 10 in 2025", n, y)
-	}
-}
-
 func TestRecordsCardSVG(t *testing.T) {
 	th, _ := theme.Lookup("dracula")
 	p := &github.Profile{
@@ -138,9 +111,6 @@ func TestRecordsCardSVG(t *testing.T) {
 			dayAt(2017, 9, 6, 0),
 			dayAt(2026, 4, 18, 88),
 			dayAt(2026, 5, 1, 13),
-		},
-		CommitReposAllTime: []github.RepoCommits{
-			{Repo: github.RepoInfo{Owner: "golang", Name: "go"}, Commits: 1234},
 		},
 	}
 
@@ -154,14 +124,17 @@ func TestRecordsCardSVG(t *testing.T) {
 		"Records (all time)",
 		"Best day", "88 on 2026-04-18",
 		"Best month", "in Apr 2026",
-		"First contribution", "2017-09-05",
 		"Best week",
-		"Busiest year", "101 in 2026",
-		"Most-committed repo", "golang/go (1.2k)",
 	}
 	for _, s := range mustContain {
 		if !strings.Contains(out, s) {
 			t.Errorf("missing %q in SVG", s)
+		}
+	}
+	// Rows other cards already show must stay off.
+	for _, gone := range []string{"Busiest year", "First contribution", "Most-committed repo"} {
+		if strings.Contains(out, gone) {
+			t.Errorf("records card still prints %q", gone)
 		}
 	}
 }
@@ -173,8 +146,8 @@ func TestRecordsCardEmptyProfile(t *testing.T) {
 		t.Fatalf("empty SVG err: %v", err)
 	}
 	out := string(svg)
-	// All six labels still present; values fall back to em-dash.
-	for _, label := range []string{"Best day", "Best week", "Best month", "Busiest year", "First contribution", "Most-committed repo"} {
+	// All three labels still present; values fall back to em-dash.
+	for _, label := range []string{"Best day", "Best week", "Best month"} {
 		if !strings.Contains(out, label) {
 			t.Errorf("empty profile missing label %q", label)
 		}

@@ -18,33 +18,24 @@ Cards rendered:
 | # | Card | What it shows |
 | --- | --- | --- |
 | 0 | Profile details | Login (Name) title + Octicon-labelled rows for company, location, link, join date (with age), followers, repo count |
-| 1 | Repos per language *(older)* | Donut + legend: how many owned repos use each language as primary; forks count when `include_forks` is on. Superseded by #19 |
-| 2 | Top languages by commits (last year) | Donut + legend: last-year commits byte-weighted across each repo's language breakdown |
-| 3 | Stats | Stars, commits (lifetime and last year), PRs, issues, PR reviews (last year), repos contributed to (every repo not owned by your own account, so your orgs' repos count) |
-| 4 | Productive time (last year) *(older)* | 24-hour bar chart with axes, title includes `UTC±N.NN`. Superseded by #17 |
-| 5 | Productive weekday (last year) *(older)* | 7-bar day-of-week chart, peak day highlighted. Superseded by #17 |
-| 6 | Monthly contributions (last year) *(older)* | Smooth monthly area chart, Y-axis mirrored both sides, `mm/yy` labels. The heatmap shows the same year |
-| 7 | Contributions heatmap | The last year's calendar as two stacked half-years of 7-row weeks; shades split at the quartiles of your active days, as GitHub's calendar does |
-| 8 | Top starred repos | Top 7 owned non-fork repos by ⭐, language dot + proportional bar; lists private repo names when `include_private` is on and the token can read them |
-| 9 | Streak | Current streak, longest streak, active days / total days with date ranges |
-| 10 | Top languages by commits (all time) *(older)* | Same as #2 but over lifetime commits |
-| 11 | Productive time (all time) *(older)* | Same as #4 but over lifetime commits |
-| 12 | Productive weekday (all time) *(older)* | Same as #5 but over lifetime commits |
-| 13 | Monthly contributions (all time) *(older)* | Area chart across every active year, auto-thinned x-axis labels. #14 shows the same history |
-| 14 | Contributions by year | One bar per active year with its total printed above it, peak year highlighted |
-| 15 | Records (all time) | Six personal-best rows: best day, best week, best month, busiest year, first contribution, most-committed repo ("Private repo" when it is private) |
-| 16 | **Outside PRs (last year)** | Your PRs to public repos you don't own: merged and merge rate, then opened, closed and still-open counts and how many repos merged them, and the repos that merged the most. See [`own_owners`](#outside-prs) |
-| 17 | **Punch card (last year)** | Weekday × hour grid of commits, dot area proportional to count |
-| 18 | **Top repos by commits (last year)** | The 7 repos you committed to most, with counts; other people's repos show their owner, and private repos show as "Private repo" |
-| 19 | **Languages by code size** | Donut + legend: linguist bytes per language across your own non-fork repos |
+| 1 | Stats | Stars, commits (lifetime and last year), PRs, issues, PR reviews (last year) |
+| 2 | Outside PRs (last year) | Your PRs to public repos you don't own: merged and merge rate, then opened, closed and still-open counts and how many repos merged them, and the repos that merged the most. See [`own_owners`](#outside-prs) |
+| 3 | Top repos by commits (last year) | The 7 repos you committed to most, with counts; other people's repos show their owner, and private repos show as "Private repo" |
+| 4 | Languages by code size | Donut + legend: linguist bytes per language across your own non-fork repos |
+| 5 | Top languages by commits (last year) | Donut + legend: last-year commits byte-weighted across each repo's language breakdown |
+| 6 | Contributions heatmap | The last year's calendar as two stacked half-years of 7-row weeks; shades split at the quartiles of your active days, as GitHub's calendar does |
+| 7 | Contributions by year | One bar per active year with its total printed above it, peak year highlighted |
+| 8 | Punch card (last year) | Weekday × hour grid of commits, dot area proportional to count |
+| 9 | Records (all time) | Personal bests: best day, best week and best month |
+| 10 | Streak | Current streak, longest streak, active days / total days with date ranges |
+| 11 | Top starred repos | Top 7 owned non-fork repos by ⭐, language dot + proportional bar; lists private repo names when `include_private` is on and the token can read them |
 
-Cards marked *(older)* repeat what another card shows. They still render, so
-existing embeds keep working, but the examples and the gallery no longer lead
-with them, and they will be removed in the next major version.
+Upgrading from v1? See [Upgrading from v1](#upgrading-from-v1): v2 removed
+eight cards and a few rows.
 
 ## Preview — dracula theme
 
-Live render against the author's profile, committed by [`.github/workflows/demo.yml`](./.github/workflows/demo.yml) on every push to `main`. Rendered with `start_of_week: monday` so the heatmap rows and weekday bars start on Mon, and `include_org_repos` on so repos under the author's orgs count toward the repo and language totals. The older cards and the other 64 themes are in the [**demo gallery**](./demo).
+Live render against the author's profile, committed by [`.github/workflows/demo.yml`](./.github/workflows/demo.yml) on every push to `main`. Rendered with `start_of_week: monday` so the heatmap and punch-card rows start on Mon, and `include_org_repos` on so repos under the author's orgs count toward the repo and language totals. The other 64 themes are in the [**demo gallery**](./demo).
 
 <div align="center">
 
@@ -61,7 +52,7 @@ Live render against the author's profile, committed by [`.github/workflows/demo.
 
 ## In the wild
 
-- [**tiennm99/tiennm99**](https://github.com/tiennm99/tiennm99) — author's profile README, refreshed daily via `tiennm99/ghglance@v1`. Two-per-row layout, dracula theme.
+- [**tiennm99/tiennm99**](https://github.com/tiennm99/tiennm99) — author's profile README, refreshed daily via `tiennm99/ghglance`. Two-per-row layout, dracula theme.
 
 ## Use as a GitHub Action (recommended)
 
@@ -84,7 +75,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: tiennm99/ghglance@v1
+      - uses: tiennm99/ghglance@v2
         with:
           user: ${{ github.repository_owner }}
           token: ${{ secrets.GHGLANCE_TOKEN }}   # classic PAT with read:user + repo
@@ -115,8 +106,8 @@ Then embed the cards in your `README.md`:
 ![top-starred-repos](./output/dracula/top-starred-repos.svg)
 ```
 
-Every card in the [table above](#ghglance) is written on each run, older ones
-included, so any of them can be embedded the same way.
+That is every card in the [table above](#ghglance); each run writes all of
+them.
 
 ### Action inputs
 
@@ -126,10 +117,10 @@ included, so any of them can be embedded the same way.
 | `token`            | `${{ github.token }}`            | PAT with `read:user` + `repo` for private repo stats                    |
 | `out`              | `output`                         | Output directory                                                        |
 | `themes`           | `dracula`                        | Comma-separated theme ids, or `all`                                     |
-| `tz`               | `UTC`                            | IANA timezone for commit-hour cards (punch card, productive-time) |
-| `start_of_week`    | `sunday`                         | First day of week for heatmap rows and weekday bars (`sunday`…`saturday`) |
-| `top_repos`        | `0`                              | Optional cap on seed repos probed for commit history, keeping the most recently active ones (`0` = unlimited) |
-| `commits_per_repo` | `500`                            | Max commits sampled per repo, `0` = every commit (covers last-year and all-time aggregates) |
+| `tz`               | `UTC`                            | IANA timezone for the punch card's commit hours |
+| `start_of_week`    | `sunday`                         | First day of week for heatmap and punch-card rows and the best-week record (`sunday`…`saturday`) |
+| `top_repos`        | `0`                              | Optional cap on seed repos probed for last-year commit history, keeping the most recently active ones (`0` = unlimited) |
+| `commits_per_repo` | `500`                            | Max last-year commits sampled per repo, `0` = every commit from the last year |
 | `timeout`          | `30m`                            | Overall fetch deadline as a Go duration, `0` = no limit; the job's `timeout-minutes` still caps the run |
 | `include_forks`    | `true`                           | Include forked repos in stats and commit probing                        |
 | `include_private`  | `true`                           | Include private repos in repo lists, stars, languages and commit sampling (requires PAT with `repo` scope; silently no-op otherwise). Contribution totals reflect whatever the token can read; see [Tokens & permissions](#tokens--permissions) |
@@ -144,7 +135,7 @@ included, so any of them can be embedded the same way.
 ## Use as a CLI
 
 ```sh
-go install github.com/tiennm99/ghglance@latest
+go install github.com/tiennm99/ghglance/v2@latest
 ```
 
 Or build from source:
@@ -181,10 +172,10 @@ ghglance -user tiennm99 -themes dracula -own-owners "@orgs,my-alt-account" -out 
 | `-token`            | `$GITHUB_TOKEN` | Personal access token (not used by `-serve`)                           |
 | `-out`              | `output`        | Output directory (`<out>/<theme>/…svg`)                                |
 | `-themes`           | `dracula`       | Comma-separated theme ids, or `all`                                    |
-| `-tz`               | `Local`         | IANA timezone for commit-hour cards (punch card, productive-time) |
-| `-start-of-week`    | `sunday`        | First day of week for heatmap rows and weekday bars (`sunday`…`saturday`) |
-| `-top-repos`        | `0`             | Optional cap on seed repos probed, keeping the most recently active ones (`0` = unlimited) |
-| `-commits-per-repo` | `500`           | Max commits sampled per repo, `0` = every commit                       |
+| `-tz`               | `Local`         | IANA timezone for the punch card's commit hours |
+| `-start-of-week`    | `sunday`        | First day of week for heatmap and punch-card rows and the best-week record (`sunday`…`saturday`) |
+| `-top-repos`        | `0`             | Optional cap on seed repos probed for last-year commit history, keeping the most recently active ones (`0` = unlimited) |
+| `-commits-per-repo` | `500`           | Max last-year commits sampled per repo, `0` = every commit from the last year |
 | `-include-forks`    | `true`          | Include forked repos in the stats                                      |
 | `-include-private`  | `true`          | Include private repos in repo lists, stars, languages and commit sampling (requires `repo` PAT scope; silently no-op otherwise). Contribution totals reflect whatever the token can read |
 | `-include-org-repos`| `false`         | Count org-owned repos you administer toward stars, repo count, languages, top-starred |
@@ -322,7 +313,7 @@ GitHub** button opens GitHub's new classic token page with `repo` and
   echoed back into the form. It is not revoked: it belongs to the
   visitor, who deletes it on GitHub when done.
 
-Each user takes about 9 MB on disk for an active profile (20 cards × every theme).
+Each user takes about 6 MB on disk for an active profile (12 cards × every theme).
 
 ### Deploy with Docker Compose or Coolify
 
@@ -357,9 +348,9 @@ the Action still runs `entrypoint.sh`.
 
 ## How attribution works
 
-**Repo sampling** uses a seed list built from `contributionsCollection.commitContributionsByRepository`, unioned across every active contribution year. This catches every repo you've committed in — not just your top-starred ones. Each year is queried a quarter at a time: the API caps that field at 100 repos per query and drops the rest without saying so, which a prolific year hits easily. A quarter that still comes back at the cap is re-asked month by month to recover the tail.
+**Repo sampling** uses a seed list built from `contributionsCollection.commitContributionsByRepository`, unioned across every contribution window that ends within the last year. This catches every repo you've committed in recently — not just your top-starred ones. Each year is queried a quarter at a time: the API caps that field at 100 repos per query and drops the rest without saying so, which a prolific year hits easily. A quarter that still comes back at the cap is re-asked month by month to recover the tail. Commit history is then read only back to one year ago, the window every commit-based card covers: a repo stops paging at the first page of 100 that holds no last-year commit.
 
-**Which repos count where.** The commit-driven cards (most-commit-language, productive time, productive weekday, and everything derived from the contribution calendar) cover repos in *any* namespace you committed to — your own, your orgs', and upstream repos you sent PRs to. The repo-driven cards (stars, repo count, repos-per-language, top-starred) look only at repos you own. Set `include_org_repos` / `-include-org-repos` to also count org-owned repos where your permission is `ADMIN`; org repos you merely have read or write access to are never counted.
+**Which repos count where.** The commit-driven cards (most-commit-language, punch card, top repos by commits, and everything derived from the contribution calendar) cover repos in *any* namespace you committed to — your own, your orgs', and upstream repos you sent PRs to. The repo-driven cards (stars, repo count, languages by code size, top-starred) look only at repos you own. Set `include_org_repos` / `-include-org-repos` to also count org-owned repos where your permission is `ADMIN`; org repos you merely have read or write access to are never counted.
 
 <a id="outside-prs"></a>**Outside PRs** counts your PRs to public repos owned by neither you nor an owner in `own_owners` (default `@orgs`: every org you belong to). It runs four GitHub searches in one request (`type:pr is:public author:<you> -user:<owner>…`), so the totals are exact, while the per-repo list reads at most the first 1,000 merged PRs. Opened counts PRs by creation date, Merged by merge date, Closed (closed without merging, withdrawn ones included) by close date, and Open is every PR still open. The merge rate is merged ÷ (merged + closed). Only public repos are ever counted, whatever the token can read. `@orgs` sees every membership only with a PAT that has `read:org`; with the default `github.token` it sees public memberships only, so PRs to orgs where your membership is private count as outside. List such orgs in `own_owners`, keeping in mind that the workflow file is public.
 
@@ -369,7 +360,8 @@ the Action still runs `entrypoint.sh`.
 - For per-file accuracy, a future `-accurate-languages` mode is planned (per-commit REST + go-enry).
 
 **Cost per run** (current defaults, typical user):
-- ~1 profile query + ~4 queries per active year (+3 for any quarter that saturates) + ~50 commit-history pages + 3 for top commit repos and outside PRs ≈ **80-100 GraphQL calls**.
+- ~1 profile query + ~4 queries per active year (+3 for any quarter that saturates) + one commit-history page per 100 last-year commits in each recently active repo, plus one boundary page for a repo with older history, + 3 for top commit repos and outside PRs. A few years of history and a few dozen active repos come to **about 50-80 GraphQL calls**.
+- Repos with no commits in the last year cost no commit-history call, and paging stops at the first page with no last-year commit, so `commits_per_repo: "0"` no longer walks a repo's whole history.
 - Zero REST calls. Well under the 5000 points/hr budget.
 
 ## Themes
@@ -387,30 +379,63 @@ github-profile-summary-cards). Built-ins include `default`, `dark`, `dracula`,
 output/
   dracula/
     profile-details.svg
-    repos-per-language.svg
-    most-commit-language.svg
     stats.svg
-    productive-time.svg
-    productive-weekday.svg
-    contributions.svg
-    contributions-heatmap.svg
-    top-starred-repos.svg
-    streak.svg
-    most-commit-language-all-time.svg
-    productive-time-all-time.svg
-    productive-weekday-all-time.svg
-    contributions-all-time.svg
-    contributions-by-year.svg
-    records.svg
     outside-prs.svg
-    punch-card.svg
     top-commit-repos.svg
     languages-by-size.svg
+    most-commit-language.svg
+    contributions-heatmap.svg
+    contributions-by-year.svg
+    punch-card.svg
+    records.svg
+    streak.svg
+    top-starred-repos.svg
 ```
 
 `output/` is entirely gitignored — it's regenerated on each run. For a
 reference render of every card in every theme, see the CI-built
 [`demo/`](./demo) gallery instead.
+
+## Upgrading from v1
+
+v2 is a breaking release; `@v1` keeps the v1 cards. To move, change
+`tiennm99/ghglance@v1` to `@v2` and drop any embed of a removed card.
+
+Removed cards (their SVGs are no longer written):
+
+- `repos-per-language.svg`: use `languages-by-size.svg`
+- `productive-time.svg`, `productive-weekday.svg`,
+  `productive-time-all-time.svg`, `productive-weekday-all-time.svg`: use
+  `punch-card.svg`
+- `contributions.svg`, `contributions-all-time.svg`: use
+  `contributions-heatmap.svg` and `contributions-by-year.svg`
+- `most-commit-language-all-time.svg`: use `most-commit-language.svg`
+
+Neither the Action nor the CLI deletes files from the output directory, so
+with `commit_changes: true` the removed cards stay committed and frozen at
+their v1 numbers. Delete them once, from the repo root (replace `output` with
+your `out` path):
+
+```sh
+git rm --ignore-unmatch -- 'output/*/'{repos-per-language,productive-time,productive-weekday,productive-time-all-time,productive-weekday-all-time,contributions,contributions-all-time,most-commit-language-all-time}'.svg'
+```
+
+Removed rows:
+
+- Stats: "Repos contributed to". GitHub's count leaves out only repos your
+  own account owns, so your orgs' repos inflated it.
+- Records: "Busiest year" (the by-year card shows it), "First contribution"
+  (the profile card shows the join date) and "Most-committed repo" (the top
+  repos by commits card lists it).
+
+Commit history is now read only for the last year, which every remaining
+commit-based card covers: a repo stops paging at the first page of 100
+commits with none from the last year, and repos with no commit in the last
+year are not read at all. Last-year numbers stay the same as v1 with two
+edge cases in repos whose commit dates are out of order (merged or imported
+history): with a `commits_per_repo` cap, the cap is spent only on last-year
+commits, so counts can come out slightly higher; and last-year commits that
+sit behind a full page of older ones are no longer reached.
 
 ## Tokens & permissions
 

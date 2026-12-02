@@ -25,13 +25,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: tiennm99/ghglance@v1
+      - uses: tiennm99/ghglance@v2
         with:
           user: ${{ github.repository_owner }}
           token: ${{ secrets.GHGLANCE_TOKEN }}
           themes: dracula,github_dark,tokyonight
           tz: Asia/Ho_Chi_Minh
-          # start_of_week: monday   # optional; default sunday — rotates heatmap rows + weekday bars
+          # start_of_week: monday   # optional; default sunday — rotates heatmap and punch-card rows
           include_forks: "false"
           include_private: "false"
           commit_changes: "true"
@@ -67,7 +67,7 @@ Create one at <https://github.com/settings/tokens> → "Generate new token (clas
 ![top-starred-repos](./output/dracula/top-starred-repos.svg)
 ```
 
-These are the 12 headline cards; the README card table lists every card, older ones included.
+These are all 12 cards; the README card table describes each one.
 
 The Action commits SVGs to `output/<theme>/` on the default branch. GitHub serves them from the raw URL the README references.
 
@@ -92,7 +92,7 @@ curl -L https://github.com/tiennm99/ghglance/releases/latest/download/ghglance_l
 ## 3. go install
 
 ```sh
-go install github.com/tiennm99/ghglance@latest
+go install github.com/tiennm99/ghglance/v2@latest
 ```
 
 Requires Go 1.26+. Puts the binary in `$(go env GOPATH)/bin`.
@@ -142,12 +142,12 @@ The Action itself uses a runner-built image by default (`image: Dockerfile` in `
 ```yaml
 runs:
   using: docker
-  image: docker://ghcr.io/tiennm99/ghglance:1
+  image: docker://ghcr.io/tiennm99/ghglance:2
 ```
 
-Image tags drop the `v` (`1.2.0`, `1.2`, `1`, `latest`), so `:v1` does not
-exist. Prefer the exact version (`:1.2.0`) over `:1`: with `:1`, callers
-pinned to an older `@v1.x.y` Action tag would still pull the newest image.
+Image tags drop the `v` (`2.0.0`, `2.0`, `2`, `latest`), so `:v2` does not
+exist. Prefer the exact version (`:2.0.0`) over `:2`: with `:2`, callers
+pinned to an older `@v2.x.y` Action tag would still pull the newest image.
 
 ## Release process
 
@@ -155,10 +155,12 @@ pinned to an older `@v1.x.y` Action tag would still pull the newest image.
 2. `release.yml` runs `go vet` + `go test` as a gate before the docker and
    binaries jobs. If tests fail, no artifacts ship.
 3. On green, GHCR push + cross-platform binary artifacts happen automatically.
-4. The `update-major-tag` job force-moves the floating major tag (e.g. `v1`)
+4. The `update-major-tag` job force-moves the floating major tag (e.g. `v2`)
    to this release's commit after test + docker + binaries all pass.
-   Consumers pinned to `tiennm99/ghglance@v1` pick up the release on their
-   next Action run without a workflow edit.
+   Consumers pinned to `tiennm99/ghglance@v2` pick up the release on their
+   next Action run without a workflow edit. The tag is named after the
+   pushed tag's major, so the first `v2.0.0` creates `v2` and leaves `v1`
+   on the last v1 release.
 5. Docker base images and third-party actions are SHA-pinned (with version
    comments) so mutable-tag changes upstream can't rewrite a released image.
 6. **Marketplace:** the action is listed on the GitHub Marketplace as

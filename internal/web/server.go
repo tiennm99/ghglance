@@ -24,8 +24,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tiennm99/ghglance/internal/card"
-	"github.com/tiennm99/ghglance/internal/theme"
+	"github.com/tiennm99/ghglance/v2/internal/card"
+	"github.com/tiennm99/ghglance/v2/internal/theme"
 )
 
 //go:embed templates static
