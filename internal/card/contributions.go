@@ -14,7 +14,7 @@ type contributionsCard struct{}
 func (contributionsCard) Filename() string { return "contributions.svg" }
 
 func (contributionsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
-	return renderContributions("Contributions (last year)", trimToLastYear(p.DailyContributions), t), nil
+	return renderContributions("Monthly Contributions (last year)", trimToLastYear(p.DailyContributions), t), nil
 }
 
 // trimToLastYear keeps only the trailing 13-month window ending at the
@@ -43,7 +43,7 @@ type contributionsAllTimeCard struct{}
 func (contributionsAllTimeCard) Filename() string { return "contributions-all-time.svg" }
 
 func (contributionsAllTimeCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
-	return renderContributions("Contributions (all time)", p.DailyContributionsAllTime, t), nil
+	return renderContributions("Monthly Contributions (all time)", p.DailyContributionsAllTime, t), nil
 }
 
 // monthBucket holds a calendar month's aggregate contribution count.

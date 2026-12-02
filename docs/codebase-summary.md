@@ -14,12 +14,13 @@ ghglance/
 ├── internal/
 │   ├── github/                          # GraphQL client + fetchers + models
 │   │   ├── client.go                    # HTTP POST to /graphql, error decoding
-│   │   ├── queries.go                   # profileQuery, commitHistoryQuery, contributionYearQuery
+│   │   ├── queries.go                   # profileQuery, commitHistoryQuery, contributionYearQuery, orgsQuery, outsidePRsQuery
 │   │   ├── model.go                     # Profile, RepoInfo, LangStat, LangEdge, DailyContribution
 │   │   ├── collect.go                   # Collect (fetch sequence for CLI + web), TokenInfo, UTCOffsetLabel, ParseWeekday
 │   │   ├── profile.go                   # FetchProfile — user + owned repos + stats + calendar
 │   │   ├── productive.go                # FetchProductive — commit history → hour + weekday histograms + lang buckets
 │   │   ├── contributions_all_time.go    # FetchContributionsAllTime — per-quarter loop → seed list + daily series
+│   │   ├── outside_prs.go               # FetchOutsidePRs, ParseOwnOwners — PR searches outside the user's own owners
 │   │   └── *_test.go                    # see "Test coverage"
 │   ├── card/                            # SVG renderers; one file per card
 │   │   ├── card.go                      # Card interface, RenderAll, allCards slice
@@ -28,17 +29,22 @@ ghglance/
 │   │   ├── icons.go                     # Octicon path strings
 │   │   ├── profile.go                   # profile-details
 │   │   ├── repos_per_language.go        # repos-per-language
-│   │   ├── most_commit_language.go      # most-commit-language
+│   │   ├── most_commit_language.go      # most-commit-language (top languages by commits)
 │   │   ├── most_commit_language_all_time.go  # most-commit-language-all-time
 │   │   ├── stats.go                     # stats
 │   │   ├── productive.go                # productive-time (+ all-time)
 │   │   ├── productive_weekday.go        # productive-weekday (+ all-time)
 │   │   ├── contributions.go             # contributions (+ all-time)
-│   │   ├── contributions_heatmap.go     # contributions-heatmap (7×53 calendar grid; row 0 = Profile.WeekStart)
+│   │   ├── contributions_heatmap.go     # contributions-heatmap (two half-year grids, quartile shades; row 0 = Profile.WeekStart)
 │   │   ├── contributions_by_year.go     # contributions-by-year bar chart
 │   │   ├── streak.go                    # streak (current/longest/active days)
 │   │   ├── top_starred_repos.go         # top-starred-repos bar list
 │   │   ├── records.go                   # records (lifetime personal bests)
+│   │   ├── outside_prs.go               # outside-prs
+│   │   ├── punch_card.go                # punch-card (weekday × hour)
+│   │   ├── top_commit_repos.go          # top-commit-repos bar list
+│   │   ├── languages_by_size.go         # languages-by-size
+│   │   ├── bar_rows.go                  # writeBarRows — ranked-list rows shared by the bar-list cards
 │   │   ├── donut_chart.go               # renderDonutCard — shared by language cards
 │   │   └── *_test.go                    # see "Test coverage"
 │   ├── theme/
@@ -62,7 +68,7 @@ ghglance/
 ├── plans/                               # Research reports + implementation plans
 └── demo/                                # Auto-generated gallery
     ├── README.md                         # Lightweight index (links only, zero images)
-    └── <theme>/                          # Per-theme page: 16 SVGs + README pairing LY / AT variants
+    └── <theme>/                          # Per-theme page: every SVG; current cards first, older ones under their own header
                                           # (`output/` is entirely gitignored; see demo/ for reference renders)
 ```
 
@@ -123,7 +129,7 @@ contributionYearQuery ─┬──► SeedRepos + DailyContributionsAllTime + To
 commitHistoryQuery ──► Productive + Weekday + CommitsByLanguage (+ AllTime variants)
                                 │
                                 ▼
-                          16 SVG files per theme
+                          20 SVG files per theme
 ```
 
 ## Test coverage

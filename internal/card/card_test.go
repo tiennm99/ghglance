@@ -97,6 +97,10 @@ func TestRenderAll(t *testing.T) {
 		"contributions-all-time.svg",
 		"contributions-by-year.svg",
 		"records.svg",
+		"outside-prs.svg",
+		"punch-card.svg",
+		"top-commit-repos.svg",
+		"languages-by-size.svg",
 	}
 	for _, name := range want {
 		data, err := os.ReadFile(filepath.Join(dir, "dracula", name))
@@ -443,6 +447,27 @@ func adversarialProfile() *github.Profile {
 		p.DailyContributions = append(p.DailyContributions,
 			github.DailyContribution{Date: yearStart.AddDate(0, 0, i), Count: i % 23})
 	}
+
+	long := "a-repository-with-an-absurdly-long-slug-" + strings.Repeat("x", 20)
+	for i := 0; i < 8; i++ {
+		rc := github.RepoCommits{
+			Repo:    github.RepoInfo{Owner: "some-very-long-organization-name", Name: long, PrimaryColor: "#00ADD8"},
+			Commits: 9_999_999 - i,
+		}
+		p.TopCommitRepos = append(p.TopCommitRepos, rc)
+		p.CommitReposAllTime = append(p.CommitReposAllTime, rc)
+	}
+	for d := 0; d < 7; d++ {
+		for h := 0; h < 24; h++ {
+			p.PunchCard[d][h] = 999_999 - d*h
+		}
+	}
+	p.LanguagesBySize = p.ReposByLanguage
+	p.TotalPRs, p.TotalMergedPRs = 999_999_999, 999_999_998
+	p.Outside = &github.OutsidePRs{Opened: 999_999_999, Merged: 999_999_999, Closed: 999_999_999, Open: 999_999_999, MergedRepoCount: 999_999}
+	for i := 0; i < 8; i++ {
+		p.Outside.TopRepos = append(p.Outside.TopRepos, github.OutsideRepo{NameWithOwner: "some-very-long-organization-name/" + long, Merged: 999_999 - i})
+	}
 	return p
 }
 
@@ -527,38 +552,69 @@ func TestMixHexCarriesAlpha(t *testing.T) {
 // TestBucketForScalesToBusiestDay checks that the busiest day always reaches
 // the full accent, any active day is at least bucket 1, and light
 // contributors are not painted at full intensity.
-func TestBucketForScalesToBusiestDay(t *testing.T) {
-	cases := []struct {
-		count, max, want int
-	}{
-		{0, 0, 0},
-		{0, 1, 0},
-		{1, 1, 4},
-		{1, 2, 2},
-		{2, 2, 4},
-		{1, 3, 2},
-		{2, 3, 3},
-		{3, 3, 4},
-		{1, 4, 1},
-		{2, 4, 2},
-		{3, 4, 3},
-		{4, 4, 4},
-		{1, 8, 1},
-		{2, 8, 1},
-		{3, 8, 2},
-		{8, 8, 4},
-		{1, 100, 1},
-		{25, 100, 1},
-		{26, 100, 2},
-		{50, 100, 2},
-		{75, 100, 3},
-		{76, 100, 4},
-		{100, 100, 4},
+func TestBucketForUsesActiveDayQuartiles(t *testing.T) {
+	// One outlier day must not push every ordinary day into bucket 1.
+	var cells []github.DailyContribution
+	for _, n := range []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 228} {
+		cells = append(cells, github.DailyContribution{Date: time.Date(2026, 1, 1+n%28, 0, 0, 0, 0, time.UTC), Count: n})
+	}
+	limits := quartileLimits(cells)
+	if limits != [3]int{3, 5, 7} {
+		t.Fatalf("limits = %v, want [3 5 7]", limits)
+	}
+	cases := []struct{ count, want int }{
+		{0, 0}, {1, 1}, {3, 1}, {4, 2}, {5, 2}, {6, 3}, {7, 3}, {8, 4}, {228, 4},
 	}
 	for _, c := range cases {
-		if got := bucketFor(c.count, c.max); got != c.want {
-			t.Errorf("bucketFor(%d, %d)=%d want %d", c.count, c.max, got, c.want)
+		if got := bucketFor(c.count, limits); got != c.want {
+			t.Errorf("bucketFor(%d)=%d want %d", c.count, got, c.want)
 		}
+	}
+}
+
+func TestBucketForTiesGetFullAccent(t *testing.T) {
+	limits := [3]int{1, 1, 1} // one contribution on every active day
+	if got := bucketFor(1, limits); got != 4 {
+		t.Errorf("bucketFor(1) with tied limits = %d, want 4", got)
+	}
+}
+
+func TestCompactInt(t *testing.T) {
+	cases := map[int]string{0: "0", 999: "999", 1000: "1k", 1234: "1.2k", 9_949: "9.9k", 12_345: "12k", 999_999: "999k", 1_200_000: "1.2M"}
+	for n, want := range cases {
+		if got := compactInt(n); got != want {
+			t.Errorf("compactInt(%d) = %q, want %q", n, got, want)
+		}
+	}
+}
+
+func TestYearOverYear(t *testing.T) {
+	last := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	days := []github.DailyContribution{
+		{Date: last.AddDate(0, 0, -400), Count: 100},
+		{Date: last.AddDate(0, 0, -10), Count: 150},
+		{Date: last, Count: 0},
+	}
+	old := time.Date(2015, 1, 1, 0, 0, 0, 0, time.UTC)
+	if got, ok := yearOverYear(days, old); !ok || got != "+50%" {
+		t.Errorf("yearOverYear = %q, %v; want +50%%", got, ok)
+	}
+	if _, ok := yearOverYear(days, last.AddDate(-1, -6, 0)); ok {
+		t.Error("an account younger than two years should get no YoY")
+	}
+	if _, ok := yearOverYear(days[1:], old); ok {
+		t.Error("an empty earlier year should get no YoY")
+	}
+}
+
+func TestQuartileLimitsEmpty(t *testing.T) {
+	if got := quartileLimits(nil); got != [3]int{} {
+		t.Errorf("limits = %v, want zeros", got)
+	}
+	// With no active days the zero limits still map every count to bucket 0
+	// or, defensively, to the top bucket.
+	if got := bucketFor(0, [3]int{}); got != 0 {
+		t.Errorf("bucketFor(0) = %d, want 0", got)
 	}
 }
 
@@ -648,5 +704,27 @@ func TestTopStarredReposEmptyState(t *testing.T) {
 	}
 	if !strings.Contains(string(data), "No starred repos yet.") {
 		t.Errorf("empty card should say there are no starred repos; got:\n%s", data)
+	}
+}
+
+func TestTopCommitReposHidesPrivateNames(t *testing.T) {
+	th, _ := theme.Lookup("dracula")
+	p := &github.Profile{Login: "me", TopCommitRepos: []github.RepoCommits{
+		{Repo: github.RepoInfo{Owner: "me", Name: "secret-work", IsPrivate: true}, Commits: 50},
+		{Repo: github.RepoInfo{Owner: "golang", Name: "go"}, Commits: 9},
+		{Repo: github.RepoInfo{Owner: "me", Name: "ghglance"}, Commits: 3},
+	}}
+	svg, err := topCommitReposCard{}.SVG(p, th)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(svg)
+	if strings.Contains(out, "secret-work") {
+		t.Error("private repo name leaked")
+	}
+	for _, want := range []string{"Private repo", "golang/go", ">ghglance<"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q", want)
+		}
 	}
 }

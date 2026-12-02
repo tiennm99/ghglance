@@ -21,6 +21,7 @@ query($login: String!, $after: String, $affiliations: [RepositoryAffiliation]) {
     followers { totalCount }
     following { totalCount }
     pullRequests { totalCount }
+    mergedPullRequests: pullRequests(states: MERGED) { totalCount }
     issues { totalCount }
     repositoriesContributedTo(
       first: 1
@@ -137,6 +138,59 @@ const viewerQuery = `query {
     login
     repositories(privacy: PRIVATE, ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER], first: 1) {
       totalCount
+    }
+  }
+}`
+
+// topCommitReposQuery ranks the repos the user committed to over the default
+// contributionsCollection window, the last year. Kept out of profileQuery:
+// the field is slow, and only the profile fetch is fatal.
+const topCommitReposQuery = `
+query($login: String!) {
+  user(login: $login) {
+    contributionsCollection {
+      commitContributionsByRepository(maxRepositories: 100) {
+        contributions { totalCount }
+        repository {
+          name
+          owner { login }
+          isPrivate
+          isFork
+          primaryLanguage { name color }
+        }
+      }
+    }
+  }
+}`
+
+// orgsQuery lists the orgs the user belongs to, as far as the token can see:
+// every membership with read:org on the user's own token, public ones
+// otherwise. Kept out of profileQuery so a token that cannot read orgs costs
+// one card, not the whole run.
+const orgsQuery = `
+query($login: String!) {
+  user(login: $login) {
+    organizations(first: 100) { nodes { login } }
+  }
+}`
+
+// outsidePRsQuery counts the user's PRs to repos outside their own owners in
+// four searches, and pages the merged ones for the per-repo list; $counts is
+// true only on the first page, so later pages run just the merged search. The search
+// strings come from outsideSearchQueries. issueCount is the true total, not
+// capped at the 1,000 nodes search will return.
+const outsidePRsQuery = `
+query($opened: String!, $merged: String!, $closed: String!, $open: String!, $after: String, $counts: Boolean!) {
+  opened: search(type: ISSUE, first: 1, query: $opened) @include(if: $counts) { issueCount }
+  closed: search(type: ISSUE, first: 1, query: $closed) @include(if: $counts) { issueCount }
+  open: search(type: ISSUE, first: 1, query: $open) @include(if: $counts) { issueCount }
+  merged: search(type: ISSUE, first: 100, after: $after, query: $merged) {
+    issueCount
+    pageInfo { hasNextPage endCursor }
+    nodes {
+      ... on PullRequest {
+        repository { nameWithOwner stargazerCount }
+      }
     }
   }
 }`

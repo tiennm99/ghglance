@@ -94,6 +94,60 @@ type Profile struct {
 	// it to time.Monday (or any other weekday) without touching the data —
 	// only the presentation order changes.
 	WeekStart time.Weekday
+
+	// TotalMergedPRs counts the user's merged PRs, all time; with TotalPRs
+	// it gives the merge rate on the stats card.
+	TotalMergedPRs int
+
+	// LanguagesBySize sums linguist bytes per language across owned non-fork
+	// repos, sorted desc. Forks are left out whatever -include-forks says:
+	// their bytes are mostly upstream code.
+	LanguagesBySize []LangStat
+
+	// PunchCard counts last-year commits by weekday (index = time.Weekday)
+	// and hour of day in the configured timezone. Filled by FetchProductive.
+	PunchCard [7][24]int
+
+	// TopCommitRepos are the repos the user committed to most in the last
+	// year, sorted desc by commits, from the profile query's own
+	// contributionsCollection window.
+	TopCommitRepos []RepoCommits
+
+	// CommitReposAllTime sums commits per repo across every contribution
+	// window, sorted desc. Filled by FetchContributionsAllTime.
+	CommitReposAllTime []RepoCommits
+
+	// Outside summarizes the user's PRs to repos they don't own. Nil means
+	// the fetch did not run or failed.
+	Outside *OutsidePRs
+}
+
+// RepoCommits pairs a repo with a commit count.
+type RepoCommits struct {
+	Repo    RepoInfo
+	Commits int
+}
+
+// OutsidePRs holds last-year counts of the user's PRs to public repos outside
+// their own namespaces. Each count dates PRs by its own event: Opened by
+// creation, Merged by merge, Closed (closed without merging) by close. Open
+// is every PR still open, whatever its age.
+type OutsidePRs struct {
+	Opened int
+	Merged int
+	Closed int
+	Open   int
+	// TopRepos lists repos by merged PR count, desc.
+	TopRepos []OutsideRepo
+	// MergedRepoCount is how many distinct repos received the merged PRs.
+	MergedRepoCount int
+}
+
+// OutsideRepo is one outside repo and how many of the user's PRs it merged.
+type OutsideRepo struct {
+	NameWithOwner string
+	Stars         int
+	Merged        int
 }
 
 // DailyContribution is a single day in the contributions calendar.

@@ -3,6 +3,7 @@ package card
 import (
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 	"time"
 
@@ -24,8 +25,9 @@ func (contributionsHeatmapCard) SVG(p *github.Profile, t theme.Theme) ([]byte, e
 // halves lets each half be 27 weeks wide at 8×8 cells — 4× the cell area
 // and distinctly more readable, while the year still reads top-to-bottom
 // left-to-right. Cell color mixes theme.Background with theme.Accent in
-// four intensity buckets scaled to the busiest day, so every palette
-// inherits a usable heatmap.
+// four intensity buckets split at the quartiles of the active days, as
+// GitHub's own calendar does, so every palette inherits a usable heatmap and
+// one outlier day cannot wash the rest of the year into the lowest shade.
 // weekStart controls which weekday sits on row 0 (default time.Sunday).
 func renderHeatmap(title string, days []github.DailyContribution, weekStart time.Weekday, t theme.Theme) []byte {
 	const (
@@ -53,7 +55,7 @@ func renderHeatmap(title string, days []github.DailyContribution, weekStart time
 	cells := padToWeekGrid(days, weekStart)
 	weeks := len(cells) / 7
 
-	maxCount := maxDailyCount(cells)
+	limits := quartileLimits(cells)
 	ramp := heatmapRamp(t)
 
 	// Split the year at the week boundary nearest the middle — the top half
@@ -69,7 +71,7 @@ func renderHeatmap(title string, days []github.DailyContribution, weekStart time
 	}
 
 	for _, h := range halves {
-		renderHeatmapHalf(&b, cells, h.startWeek, h.endWeek, h.topPad, leftPad, cellSize, cellGap, ramp, maxCount, weekStart, t)
+		renderHeatmapHalf(&b, cells, h.startWeek, h.endWeek, h.topPad, leftPad, cellSize, cellGap, ramp, limits, weekStart, t)
 	}
 
 	b.WriteString(footer)
@@ -80,7 +82,7 @@ func renderHeatmap(title string, days []github.DailyContribution, weekStart time
 // left, month labels above, and the 7×(endWeek-startWeek) grid itself.
 // Labels are printed on odd rows (1, 3, 5) so the 3-per-column cadence
 // matches GitHub's own calendar regardless of which weekday starts the week.
-func renderHeatmapHalf(b *strings.Builder, cells []github.DailyContribution, startWeek, endWeek, topPad, leftPad, cellSize, cellGap int, ramp [5]string, maxCount int, weekStart time.Weekday, t theme.Theme) {
+func renderHeatmapHalf(b *strings.Builder, cells []github.DailyContribution, startWeek, endWeek, topPad, leftPad, cellSize, cellGap int, ramp [5]string, limits [3]int, weekStart time.Weekday, t theme.Theme) {
 	for i := 0; i < 7; i++ {
 		if i%2 == 0 {
 			continue
@@ -119,7 +121,7 @@ func renderHeatmapHalf(b *strings.Builder, cells []github.DailyContribution, sta
 			if cell.Date.IsZero() {
 				continue
 			}
-			fill := ramp[bucketFor(cell.Count, maxCount)]
+			fill := ramp[bucketFor(cell.Count, limits)]
 			x := leftPad + (w-startWeek)*(cellSize+cellGap)
 			y := topPad + d*(cellSize+cellGap)
 			fmt.Fprintf(b, `
@@ -165,23 +167,44 @@ func heatmapRamp(t theme.Theme) [5]string {
 	}
 }
 
-// maxDailyCount returns the busiest day's contribution count.
-func maxDailyCount(cells []github.DailyContribution) int {
-	m := 0
+// quartileLimits returns the upper bounds of ramp buckets 1 to 3: the 25th,
+// 50th and 75th percentile of the active days' counts. Days above the third
+// bound land in bucket 4.
+func quartileLimits(cells []github.DailyContribution) [3]int {
+	var active []int
 	for _, c := range cells {
-		m = max(m, c.Count)
+		if c.Count > 0 {
+			active = append(active, c.Count)
+		}
 	}
-	return m
+	var out [3]int
+	if len(active) == 0 {
+		return out
+	}
+	sort.Ints(active)
+	for i := range out {
+		out[i] = active[(len(active)-1)*(i+1)/4]
+	}
+	return out
 }
 
 // bucketFor maps a day's count to a ramp index: 0 for no contributions,
-// otherwise ceil(4*count/maxCount), so the busiest day always gets the full
-// accent and any active day gets at least bucket 1.
-func bucketFor(count, maxCount int) int {
-	if count <= 0 || maxCount <= 0 {
+// otherwise the first quartile bucket whose bound holds it, so any active
+// day gets at least bucket 1. The busiest count always gets the full accent,
+// even when ties collapse the quartiles (one commit every active day).
+func bucketFor(count int, limits [3]int) int {
+	if count <= 0 {
 		return 0
 	}
-	return min(4, (4*count+maxCount-1)/maxCount)
+	if count >= limits[2] && limits[0] == limits[2] {
+		return 4
+	}
+	for i, l := range limits {
+		if count <= l {
+			return i + 1
+		}
+	}
+	return 4
 }
 
 // mixHex blends two "#rrggbb" or "#rrggbbaa" colors at the given ratio

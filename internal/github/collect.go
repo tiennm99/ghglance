@@ -26,11 +26,14 @@ type CollectConfig struct {
 	// Strict turns those stage failures into an error, for callers that
 	// would rather keep an older complete result than publish a partial one.
 	Strict bool
+	// OwnOwners decides which owners the outside-PRs card leaves out besides
+	// the login. The zero value leaves out the login alone.
+	OwnOwners OwnOwners
 }
 
 // Collect runs the full fetch sequence every card needs: FetchProfile, then
-// FetchContributionsAllTime (which yields the seed repos), then
-// FetchProductive over those seeds. Only the profile fetch is fatal unless
+// FetchTopCommitRepos and FetchOutsidePRs, then FetchContributionsAllTime
+// (which yields the seed repos), then FetchProductive over those seeds. Only the profile fetch is fatal unless
 // cfg.Strict is set; otherwise the later stages warn and leave their
 // aggregates partially filled. Notices raised inside the fetchers (rate-limit
 // sleeps, API ceilings) also go to cfg.Warnf.
@@ -54,6 +57,17 @@ func Collect(ctx context.Context, c *Client, login string, cfg CollectConfig) (*
 	}
 	profile.UTCOffsetLabel = UTCOffsetLabel(loc)
 	profile.WeekStart = cfg.WeekStart
+
+	// The two cheap card-only stages run before the long commit probing, so a
+	// run that hits the deadline there still has them. They warn even under
+	// Strict: each feeds one card, and a search hiccup should not fail a
+	// whole generation.
+	if err := c.FetchTopCommitRepos(ctx, profile, cfg.Options); err != nil {
+		warnf("top-commit-repos fetch: %v", err)
+	}
+	if err := c.FetchOutsidePRs(ctx, profile, cfg.OwnOwners, time.Now()); err != nil {
+		warnf("outside-PRs fetch: %v", err)
+	}
 
 	// Year-loop fetch populates SeedRepos from commitContributionsByRepository
 	// plus the all-time contribution calendar; must precede FetchProductive so
@@ -79,6 +93,7 @@ func Collect(ctx context.Context, c *Client, login string, cfg CollectConfig) (*
 			warnf("productive-time + commits-per-language fetch: %v", err)
 		}
 	}
+
 	return profile, nil
 }
 

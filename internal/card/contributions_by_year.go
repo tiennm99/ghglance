@@ -2,8 +2,10 @@ package card
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/tiennm99/ghglance/internal/github"
 	"github.com/tiennm99/ghglance/internal/theme"
@@ -50,6 +52,13 @@ func (contributionsByYearCard) SVG(p *github.Profile, t theme.Theme) ([]byte, er
 	yMax, ticks := yScale(maxVal)
 	writeYAxis(&b, axisLeft, leftAxis, topPad, chartH, ticks, yMax, t.Muted)
 
+	// Change over the last 365 days against the 365 before them.
+	if delta, ok := yearOverYear(p.DailyContributionsAllTime, p.CreatedAt); ok {
+		fmt.Fprintf(&b, `
+  <text x="%d" y="30" font-size="%d" fill="%s" text-anchor="end">YoY %s</text>`,
+			width-20, fontLabel, t.Muted, delta)
+	}
+
 	// X axis baseline.
 	fmt.Fprintf(&b, `
   <line x1="%d" y1="%d" x2="%d" y2="%d" stroke="%s"/>`,
@@ -69,6 +78,12 @@ func (contributionsByYearCard) SVG(p *github.Profile, t theme.Theme) ([]byte, er
 		fmt.Fprintf(&b, `
   <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="2" fill="%s"><title>%d — %d commits</title></rect>`,
 			x, y, barW, barH, fill, bk.Year, bk.Count)
+
+		if v := compactInt(bk.Count); bk.Count > 0 && float64(len(v))*float64(fontAxis)*0.6 <= barW+float64(barGap) {
+			fmt.Fprintf(&b, `
+  <text x="%.2f" y="%.2f" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
+				x+barW/2, y-3, fontAxis, t.Text, v)
+		}
 
 		if yearLabelVisible(i, len(buckets), barW+float64(barGap)) {
 			cx := x + barW/2
@@ -146,4 +161,49 @@ func yearLabelStride(n int) int {
 	default:
 		return 3
 	}
+}
+
+// compactInt shortens large counts for bar labels: 950, 8.4k, 12k, 1.2M.
+func compactInt(n int) string {
+	switch {
+	case n < 1000:
+		return fmt.Sprintf("%d", n)
+	case n < 10_000:
+		return strings.TrimSuffix(fmt.Sprintf("%.1f", float64(n)/1000), ".0") + "k"
+	case n < 1_000_000:
+		return fmt.Sprintf("%dk", n/1000)
+	default:
+		return strings.TrimSuffix(fmt.Sprintf("%.1f", float64(n)/1_000_000), ".0") + "M"
+	}
+}
+
+// yearOverYear compares contributions in the 365 days ending on the series'
+// last day with the 365 days before them, as a signed whole percentage. It
+// reports false when the earlier window is empty, since a change from zero
+// has no percentage, and when the account is younger than both windows,
+// since a partial earlier year would inflate the change.
+func yearOverYear(days []github.DailyContribution, createdAt time.Time) (string, bool) {
+	if len(days) == 0 {
+		return "", false
+	}
+	last := days[len(days)-1].Date
+	curFrom := last.AddDate(0, 0, -365)
+	prevFrom := last.AddDate(0, 0, -730)
+	if createdAt.After(prevFrom) {
+		return "", false
+	}
+	var cur, prev int
+	for _, d := range days {
+		switch {
+		case d.Date.After(curFrom):
+			cur += d.Count
+		case d.Date.After(prevFrom):
+			prev += d.Count
+		}
+	}
+	if prev == 0 {
+		return "", false
+	}
+	pct := int(math.Round(100 * float64(cur-prev) / float64(prev)))
+	return fmt.Sprintf("%+d%%", pct), true
 }

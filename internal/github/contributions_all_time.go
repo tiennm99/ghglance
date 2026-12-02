@@ -83,12 +83,21 @@ func (c *Client) FetchContributionsAllTime(ctx context.Context, p *Profile, opts
 	now := time.Now().UTC()
 	var missing []string
 
+	commits := map[string]*RepoCommits{} // "owner/name" → commits across folded windows
+
 	// Rank on every exit path, so a cap applied to a partial list still
 	// keeps the most recently active repos.
-	defer func() { rankByRecentActivity(p.SeedRepos, lastActive) }()
+	defer func() {
+		rankByRecentActivity(p.SeedRepos, lastActive)
+		p.CommitReposAllTime = p.CommitReposAllTime[:0]
+		for _, rc := range commits {
+			p.CommitReposAllTime = append(p.CommitReposAllTime, *rc)
+		}
+		sortRepoCommits(p.CommitReposAllTime)
+	}()
 
 	fetch := func(from, to time.Time, foldCalendar bool) (bool, error) {
-		saturated, err := c.fetchContributionWindow(ctx, p, opts, from, to, lastActive, foldCalendar)
+		saturated, err := c.fetchContributionWindow(ctx, p, opts, from, to, lastActive, commits, foldCalendar)
 		if errors.Is(err, errNoUserData) {
 			missing = append(missing, from.Format("2006-01-02")+".."+to.Format("2006-01-02"))
 			return false, nil
@@ -156,13 +165,16 @@ func monthWindows(from, to time.Time) [][2]time.Time {
 // so is truncated). foldCalendar is false for the month re-queries that follow
 // a saturated quarter: those exist only to recover repos, and re-folding their
 // days would count the same contributions twice. lastActive records, per
-// "owner/name", the end of the latest window the repo appeared in.
+// "owner/name", the end of the latest window the repo appeared in; commits
+// sums each repo's commits over the folded windows only, for the same reason.
+// A quarter at the 100-repo ceiling leaves its tail repos uncounted.
 func (c *Client) fetchContributionWindow(
 	ctx context.Context,
 	p *Profile,
 	opts FetchOptions,
 	from, to time.Time,
 	lastActive map[string]time.Time,
+	commits map[string]*RepoCommits,
 	foldCalendar bool,
 ) (bool, error) {
 	vars := map[string]any{
@@ -215,6 +227,14 @@ func (c *Client) fetchContributionWindow(
 		}
 		info := r.toRepoInfo(p.Login)
 		key := info.Owner + "/" + info.Name
+		if foldCalendar {
+			rc := commits[key]
+			if rc == nil {
+				rc = &RepoCommits{Repo: info}
+				commits[key] = rc
+			}
+			rc.Commits += cr.Contributions.TotalCount
+		}
 		last, ok := lastActive[key]
 		if to.After(last) {
 			lastActive[key] = to

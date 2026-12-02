@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// collectFake answers the three queries Collect runs: a profile active in
+// collectFake answers the queries Collect runs: a profile active in
 // 2024, an "old" repo committed to in Q1 and a "new" one in Q4. aprilNoUser
 // makes the Q2 window come back without a user; historyStatus, when non-zero,
 // fails every commit-history request with that HTTP status.
@@ -32,6 +32,14 @@ func collectFake(t *testing.T, aprilNoUser bool, historyStatus int) func(fakeCal
 				return contributionWindowReply(t, 1, nil, []any{repoJSON("tiennm99", "new", "Go", 10)})
 			}
 			return contributionWindowReply(t, 0, nil, nil)
+		case outsidePRsQuery:
+			return outsideReply(t, 3, 2, 1, 0, nil, false, "")
+		case topCommitReposQuery:
+			return dataReply(t, map[string]any{"user": map[string]any{"contributionsCollection": map[string]any{
+				"commitContributionsByRepository": []any{
+					map[string]any{"contributions": map[string]any{"totalCount": 4}, "repository": repoJSON("tiennm99", "new", "Go", 10)},
+				},
+			}}})
 		case commitHistoryQuery:
 			if historyStatus != 0 {
 				return fakeReply{Status: historyStatus, Body: "upstream failure"}
@@ -100,5 +108,29 @@ func TestCollectWarnsAndReturnsPartialProfileWhenNotStrict(t *testing.T) {
 	}
 	if c.warnf != nil {
 		t.Error("Collect replaced the caller's client warn sink")
+	}
+}
+
+func TestCollectKeepsOutsidePRFailureNonFatalUnderStrict(t *testing.T) {
+	base := collectFake(t, false, 0)
+	c, _ := newFakeClient(t, func(call fakeCall) fakeReply {
+		if call.Query == outsidePRsQuery {
+			return fakeReply{Status: 502, Body: "search down"}
+		}
+		return base(call)
+	})
+	var warned []string
+	p, err := Collect(context.Background(), c, "tiennm99", CollectConfig{
+		Strict: true,
+		Warnf:  func(f string, a ...any) { warned = append(warned, fmt.Sprintf(f, a...)) },
+	})
+	if err != nil {
+		t.Fatalf("Collect: %v, want the outside-PRs failure to stay a warning", err)
+	}
+	if p.Outside != nil || len(warned) != 1 || !strings.Contains(warned[0], "outside-PRs") {
+		t.Errorf("outside = %+v, warned = %q", p.Outside, warned)
+	}
+	if len(p.TopCommitRepos) != 1 || p.TopCommitRepos[0].Commits != 4 {
+		t.Errorf("top commit repos = %+v", p.TopCommitRepos)
 	}
 }

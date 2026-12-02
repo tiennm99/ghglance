@@ -1,5 +1,5 @@
 name: ghglance
-description: Generate GitHub profile summary SVG cards (profile, languages, stats, productive time, contributions)
+description: Generate GitHub profile summary SVG cards (profile, languages, stats, productive time, contributions, outside PRs)
 author: tiennm99
 branding:
   icon: bar-chart-2
@@ -63,6 +63,14 @@ inputs:
       already include org repos either way. Needs a PAT with `read:org`.
     required: false
     default: "false"
+  own_owners:
+    description: |
+      Owners whose repos do not count as outside on the outside-PRs card, comma-separated.
+      `@orgs` stands for every org you belong to that the token can see: all of them with a
+      PAT that has `read:org`, public memberships only otherwise. Your own login is always
+      excluded; an empty value excludes only it. Only public repos are ever counted.
+    required: false
+    default: "@orgs"
   commit_changes:
     description: Whether to commit the generated cards back to the repo
     required: false

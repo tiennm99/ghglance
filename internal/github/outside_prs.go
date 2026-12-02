@@ -1,0 +1,192 @@
+package github
+
+import (
+	"context"
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+)
+
+// OrgsToken is the own-owners entry that stands for every org the user is a
+// member of, as far as the token can see.
+const OrgsToken = "@orgs"
+
+// DefaultOwnOwners is the own-owners setting the CLI, Action and web UI use
+// when the caller sets none.
+const DefaultOwnOwners = OrgsToken
+
+// OwnOwners says which owners count as the user's own for the outside-PRs
+// card. The user's login always does.
+type OwnOwners struct {
+	// Orgs adds every org the user is a member of.
+	Orgs bool
+	// Extra lists more owner logins.
+	Extra []string
+}
+
+// ownerLogin matches a GitHub user or org login.
+// Enterprise managed users carry an "_shortcode" suffix, hence the underscore.
+var ownerLogin = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,44}$`)
+
+// ParseOwnOwners reads a comma-separated owner list in which "@orgs" stands
+// for the user's orgs. An empty string means the login alone.
+func ParseOwnOwners(s string) (OwnOwners, error) {
+	var o OwnOwners
+	for _, f := range strings.Split(s, ",") {
+		f = strings.TrimSpace(f)
+		switch {
+		case f == "":
+		case strings.EqualFold(f, OrgsToken):
+			o.Orgs = true
+		case ownerLogin.MatchString(f):
+			o.Extra = append(o.Extra, f)
+		default:
+			return OwnOwners{}, fmt.Errorf("invalid owner %q in own-owners", f)
+		}
+	}
+	return o, nil
+}
+
+// orgsGQL mirrors orgsQuery.
+type orgsGQL struct {
+	User *struct {
+		Organizations struct {
+			Nodes []struct {
+				Login string `json:"login"`
+			} `json:"nodes"`
+		} `json:"organizations"`
+	} `json:"user"`
+}
+
+// outsidePRsGQL mirrors outsidePRsQuery.
+type outsidePRsGQL struct {
+	Opened struct{ IssueCount int } `json:"opened"`
+	Closed struct{ IssueCount int } `json:"closed"`
+	Open   struct{ IssueCount int } `json:"open"`
+	Merged struct {
+		IssueCount int `json:"issueCount"`
+		PageInfo   struct {
+			HasNextPage bool   `json:"hasNextPage"`
+			EndCursor   string `json:"endCursor"`
+		} `json:"pageInfo"`
+		Nodes []struct {
+			Repository *struct {
+				NameWithOwner  string `json:"nameWithOwner"`
+				StargazerCount int    `json:"stargazerCount"`
+			} `json:"repository"`
+		} `json:"nodes"`
+	} `json:"merged"`
+}
+
+// maxOutsidePages caps the merged-PR pages read for the per-repo list. Search
+// returns at most 1,000 nodes, so more pages would come back empty.
+const maxOutsidePages = 10
+
+// resolveOwnOwners returns the owner logins to exclude: the login, any extras
+// and, when asked, the user's orgs. An org lookup failure is reported and the
+// rest still applies, so the card overcounts rather than disappears.
+func (c *Client) resolveOwnOwners(ctx context.Context, login string, own OwnOwners) []string {
+	owners := []string{login}
+	if own.Orgs {
+		var resp orgsGQL
+		err := c.query(ctx, orgsQuery, map[string]any{"login": login}, &resp)
+		switch {
+		case err != nil:
+			c.warn("org lookup for the outside-PRs card: %v; counting only %s as own", err, login)
+		case resp.User != nil:
+			for _, n := range resp.User.Organizations.Nodes {
+				owners = append(owners, n.Login)
+			}
+		}
+	}
+	owners = append(owners, own.Extra...)
+	seen := map[string]bool{}
+	out := owners[:0]
+	for _, o := range owners {
+		k := strings.ToLower(o)
+		if o == "" || seen[k] {
+			continue
+		}
+		seen[k] = true
+		out = append(out, o)
+	}
+	return out
+}
+
+// outsideSearchQueries builds the four search strings for PRs the login
+// authored on public repos owned by none of owners, since the given day.
+// is:public keeps private repo names off the card whatever the token reads.
+func outsideSearchQueries(login string, owners []string, since time.Time) map[string]any {
+	var b strings.Builder
+	fmt.Fprintf(&b, "type:pr is:public author:%s", login)
+	for _, o := range owners {
+		fmt.Fprintf(&b, " -user:%s", o)
+	}
+	base := b.String()
+	day := since.UTC().Format("2006-01-02")
+	return map[string]any{
+		"opened": base + " created:>=" + day,
+		"merged": base + " is:merged merged:>=" + day + " sort:created-desc",
+		"closed": base + " is:closed is:unmerged closed:>=" + day,
+		"open":   base + " is:open",
+	}
+}
+
+// FetchOutsidePRs fills p.Outside with the last year of the user's PRs to
+// public repos outside their own owners.
+func (c *Client) FetchOutsidePRs(ctx context.Context, p *Profile, own OwnOwners, now time.Time) error {
+	owners := c.resolveOwnOwners(ctx, p.Login, own)
+	vars := outsideSearchQueries(p.Login, owners, now.AddDate(-1, 0, 0))
+	vars["counts"] = true
+
+	out := &OutsidePRs{}
+	byRepo := map[string]*OutsideRepo{}
+	for page := 0; page < maxOutsidePages; page++ {
+		var resp outsidePRsGQL
+		if err := c.query(ctx, outsidePRsQuery, vars, &resp); err != nil {
+			return err
+		}
+		if page == 0 {
+			out.Opened = resp.Opened.IssueCount
+			out.Merged = resp.Merged.IssueCount
+			out.Closed = resp.Closed.IssueCount
+			out.Open = resp.Open.IssueCount
+		}
+		for _, n := range resp.Merged.Nodes {
+			if n.Repository == nil {
+				continue
+			}
+			r := byRepo[n.Repository.NameWithOwner]
+			if r == nil {
+				r = &OutsideRepo{NameWithOwner: n.Repository.NameWithOwner, Stars: n.Repository.StargazerCount}
+				byRepo[r.NameWithOwner] = r
+			}
+			r.Merged++
+		}
+		if !resp.Merged.PageInfo.HasNextPage {
+			break
+		}
+		if page == maxOutsidePages-1 {
+			c.warn("outside PRs: %d merged, the per-repo list covers the first %d", out.Merged, maxOutsidePages*100)
+			break
+		}
+		vars["after"] = resp.Merged.PageInfo.EndCursor
+		vars["counts"] = false
+	}
+
+	for _, r := range byRepo {
+		out.TopRepos = append(out.TopRepos, *r)
+	}
+	sort.Slice(out.TopRepos, func(i, j int) bool {
+		a, b := out.TopRepos[i], out.TopRepos[j]
+		if a.Merged != b.Merged {
+			return a.Merged > b.Merged
+		}
+		return a.NameWithOwner < b.NameWithOwner
+	})
+	out.MergedRepoCount = len(out.TopRepos)
+	p.Outside = out
+	return nil
+}

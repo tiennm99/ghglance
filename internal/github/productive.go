@@ -46,7 +46,8 @@ func reachedCommitCap(seen, maxPerRepo int) bool {
 // the target user) for each repo up to maxPerRepo commits (0 = all), and
 // fills two parallel sets of aggregates on the Profile:
 //
-//   - Last-year: p.Productive (24h histogram) and p.CommitsByLanguage
+//   - Last-year: p.Productive (24h histogram), p.PunchCard and
+//     p.CommitsByLanguage
 //   - All-time:  p.ProductiveAllTime and p.CommitsByLanguageAllTime
 //
 // One pagination pass populates both, so the all-time cards come at no extra
@@ -115,6 +116,7 @@ func (c *Client) FetchProductive(ctx context.Context, p *Profile, repos []RepoIn
 				if tl.After(yearAgo) {
 					p.Productive[tl.Hour()]++
 					p.Weekday[tl.Weekday()]++
+					p.PunchCard[tl.Weekday()][tl.Hour()]++
 					attributeCommit(repo, repoTotal, lastYearLang, langColor)
 				}
 				seen++

@@ -37,6 +37,10 @@ var allCards = []Card{
 	contributionsAllTimeCard{},
 	contributionsByYearCard{},
 	recordsCard{},
+	outsidePRsCard{},
+	punchCard{},
+	topCommitReposCard{},
+	languagesBySizeCard{},
 }
 
 // RenderAll writes every card into outDir/<themeID>/.

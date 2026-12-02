@@ -28,7 +28,7 @@ func (recordsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 		valueX   = 320
 	)
 
-	rows := buildRecordRows(p, time.Now())
+	rows := buildRecordRows(p)
 
 	var b strings.Builder
 	b.WriteString(header(width, height, t.Background, t.Stroke, t.StrokeOpacity, t.Title, "Records (all time)"))
@@ -57,44 +57,50 @@ type recordRow struct {
 }
 
 // buildRecordRows derives the six record values from the Profile. Empty data
-// yields an em-dash placeholder so the card always renders six rows.
-func buildRecordRows(p *github.Profile, now time.Time) []recordRow {
+// yields an em-dash placeholder so the card always renders six rows. Rows
+// that other cards already show (active days, account age) stay off.
+func buildRecordRows(p *github.Profile) []recordRow {
 	const dash = "—"
+	days := p.DailyContributionsAllTime
 
-	bestCount, bestDate := peakDay(p.DailyContributionsAllTime)
 	bestDayValue := dash
-	if !bestDate.IsZero() {
-		bestDayValue = fmt.Sprintf("%s on %s", formatInt(bestCount), bestDate.Format("2006-01-02"))
+	if n, d := peakDay(days); !d.IsZero() {
+		bestDayValue = fmt.Sprintf("%s on %s", formatInt(n), d.Format("2006-01-02"))
 	}
 
-	monthCount, monthDate := peakMonth(p.DailyContributionsAllTime)
+	bestWeekValue := dash
+	if n, d := peakWeek(days, p.WeekStart); !d.IsZero() {
+		bestWeekValue = fmt.Sprintf("%s, week of %s", formatInt(n), d.Format("2006-01-02"))
+	}
+
 	bestMonthValue := dash
-	if !monthDate.IsZero() {
-		bestMonthValue = fmt.Sprintf("%s in %s", formatInt(monthCount), monthDate.Format("Jan 2006"))
+	if n, d := peakMonth(days); !d.IsZero() {
+		bestMonthValue = fmt.Sprintf("%s in %s", formatInt(n), d.Format("Jan 2006"))
 	}
 
-	firstDate := firstActiveDay(p.DailyContributionsAllTime)
+	bestYearValue := dash
+	if n, y := peakYear(days); n > 0 {
+		bestYearValue = fmt.Sprintf("%s in %d", formatInt(n), y)
+	}
+
 	firstValue := dash
-	if !firstDate.IsZero() {
-		firstValue = firstDate.Format("2006-01-02")
+	if d := firstActiveDay(days); !d.IsZero() {
+		firstValue = d.Format("2006-01-02")
 	}
 
-	activeValue := formatInt(activeDaysCount(p.DailyContributionsAllTime))
-
-	ageValue := dash
-	if !p.CreatedAt.IsZero() {
-		ageValue = fmt.Sprintf("%.1f years", accountAgeYears(p.CreatedAt, now))
+	repoValue := dash
+	if len(p.CommitReposAllTime) > 0 && p.CommitReposAllTime[0].Commits > 0 {
+		top := p.CommitReposAllTime[0]
+		repoValue = fmt.Sprintf("%s (%s)", truncate(repoDisplayName(top.Repo, p.Login), 12), compactInt(top.Commits))
 	}
-
-	langValue := formatInt(languagesUsed(p.CommitsByLanguageAllTime))
 
 	return []recordRow{
 		{iconCommit, "Best day", bestDayValue},
+		{iconHistory, "Best week", bestWeekValue},
 		{iconStar, "Best month", bestMonthValue},
+		{iconClock, "Busiest year", bestYearValue},
 		{iconCalendar, "First contribution", firstValue},
-		{iconHistory, "Active days", activeValue},
-		{iconClock, "On GitHub", ageValue},
-		{iconGlobe, "Languages used", langValue},
+		{iconRepos, "Most-committed repo", repoValue},
 	}
 }
 
@@ -166,32 +172,38 @@ func firstActiveDay(days []github.DailyContribution) time.Time {
 	return time.Time{}
 }
 
-// activeDaysCount counts days where Count > 0.
-func activeDaysCount(days []github.DailyContribution) int {
-	var n int
+// peakWeek sums contributions per calendar week starting on weekStart and
+// returns the busiest week's total and first day. Ties resolve to the
+// earliest week.
+func peakWeek(days []github.DailyContribution, weekStart time.Weekday) (int, time.Time) {
+	totals := map[time.Time]int{}
+	var order []time.Time
 	for _, d := range days {
-		if d.Count > 0 {
-			n++
+		if d.Date.IsZero() {
+			continue
+		}
+		start := d.Date.AddDate(0, 0, -((int(d.Date.Weekday()) - int(weekStart) + 7) % 7))
+		if _, ok := totals[start]; !ok {
+			order = append(order, start)
+		}
+		totals[start] += d.Count
+	}
+	best, bestStart := 0, time.Time{}
+	for _, s := range order {
+		if totals[s] > best {
+			best, bestStart = totals[s], s
 		}
 	}
-	return n
+	return best, bestStart
 }
 
-// accountAgeYears returns now − createdAt in fractional Julian years. The
-// caller renders to one decimal place, so leap-year noise stays invisible.
-func accountAgeYears(createdAt, now time.Time) float64 {
-	if createdAt.IsZero() {
-		return 0
+// peakYear returns the busiest calendar year's total and the year.
+func peakYear(days []github.DailyContribution) (int, int) {
+	best, year := 0, 0
+	for _, y := range aggregateByYear(days) {
+		if y.Count > best {
+			best, year = y.Count, y.Year
+		}
 	}
-	hours := now.Sub(createdAt).Hours()
-	if hours < 0 {
-		return 0
-	}
-	return hours / 24.0 / 365.25
-}
-
-// languagesUsed is a thin wrapper for symmetry with the other helpers.
-// Upstream guarantees the slice is already deduped per language.
-func languagesUsed(stats []github.LangStat) int {
-	return len(stats)
+	return best, year
 }

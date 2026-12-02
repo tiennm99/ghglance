@@ -34,10 +34,10 @@ func (statsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 		{iconStar, "Total Stars", formatInt(p.TotalStars)},
 		{iconCommit, "Total Commits (all time)", formatInt(p.TotalCommitsAllTime)},
 		{iconCommit, "Total Commits (last year)", formatInt(p.TotalCommits)},
-		{iconPR, "Total PRs", formatInt(p.TotalPRs)},
+		{iconPR, "Total PRs", prValue(p.TotalPRs, p.TotalMergedPRs)},
 		{iconIssue, "Total Issues", formatInt(p.TotalIssues)},
 		{iconReview, "PR Reviews (last year)", formatInt(p.TotalReviews)},
-		{iconRepos, "Contributed to", formatInt(p.TotalContributedTo)},
+		{iconRepos, "Contributed to (others' repos)", formatInt(p.TotalContributedTo)},
 	}
 
 	var b strings.Builder
@@ -57,4 +57,12 @@ func (statsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 
 	b.WriteString(footer)
 	return []byte(b.String()), nil
+}
+
+// prValue prints the PR total with the share that was merged.
+func prValue(total, merged int) string {
+	if total <= 0 {
+		return formatInt(total)
+	}
+	return fmt.Sprintf("%s (%d%% merged)", formatInt(total), (100*merged+total/2)/total)
 }

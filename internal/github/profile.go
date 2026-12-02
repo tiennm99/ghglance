@@ -23,8 +23,9 @@ type profileGQL struct {
 		Followers struct{ TotalCount int } `json:"followers"`
 		Following struct{ TotalCount int } `json:"following"`
 
-		PullRequests struct{ TotalCount int } `json:"pullRequests"`
-		Issues       struct{ TotalCount int } `json:"issues"`
+		PullRequests       struct{ TotalCount int } `json:"pullRequests"`
+		MergedPullRequests struct{ TotalCount int } `json:"mergedPullRequests"`
+		Issues             struct{ TotalCount int } `json:"issues"`
 
 		RepositoriesContributedTo struct{ TotalCount int } `json:"repositoriesContributedTo"`
 
@@ -108,6 +109,7 @@ func (c *Client) FetchProfile(ctx context.Context, login string, opts FetchOptio
 
 	p := &Profile{Login: login}
 	reposPerLang := map[string]int64{}
+	bytesPerLang := map[string]int64{}
 	langColor := map[string]string{}
 	repoCount := 0
 
@@ -151,6 +153,7 @@ func (c *Client) FetchProfile(ctx context.Context, login string, opts FetchOptio
 			p.Followers = u.Followers.TotalCount
 			p.Following = u.Following.TotalCount
 			p.TotalPRs = u.PullRequests.TotalCount
+			p.TotalMergedPRs = u.MergedPullRequests.TotalCount
 			p.TotalIssues = u.Issues.TotalCount
 			p.TotalContributedTo = u.RepositoriesContributedTo.TotalCount
 
@@ -200,6 +203,9 @@ func (c *Client) FetchProfile(ctx context.Context, login string, opts FetchOptio
 				if _, ok := langColor[e.Node.Name]; !ok {
 					langColor[e.Node.Name] = e.Node.Color
 				}
+				if !r.IsFork {
+					bytesPerLang[e.Node.Name] += e.Size
+				}
 			}
 			p.TopRepos = append(p.TopRepos, info)
 		}
@@ -212,6 +218,7 @@ func (c *Client) FetchProfile(ctx context.Context, login string, opts FetchOptio
 	}
 
 	p.ReposByLanguage = sortLangStats(reposPerLang, langColor)
+	p.LanguagesBySize = sortLangStats(bytesPerLang, langColor)
 	p.RepoCount = repoCount
 	return p, nil
 }
@@ -229,4 +236,50 @@ func sortLangStats(values map[string]int64, color map[string]string) []LangStat 
 		return out[i].Name < out[j].Name
 	})
 	return out
+}
+
+// sortRepoCommits orders repos by commits desc; ties break by owner/name so
+// the order is stable across runs.
+func sortRepoCommits(rs []RepoCommits) {
+	sort.SliceStable(rs, func(i, j int) bool {
+		if rs[i].Commits != rs[j].Commits {
+			return rs[i].Commits > rs[j].Commits
+		}
+		return rs[i].Repo.Owner+"/"+rs[i].Repo.Name < rs[j].Repo.Owner+"/"+rs[j].Repo.Name
+	})
+}
+
+// topCommitReposGQL mirrors topCommitReposQuery.
+type topCommitReposGQL struct {
+	User *struct {
+		ContributionsCollection struct {
+			CommitContributionsByRepository []struct {
+				Contributions struct {
+					TotalCount int `json:"totalCount"`
+				} `json:"contributions"`
+				Repository repoNode `json:"repository"`
+			} `json:"commitContributionsByRepository"`
+		} `json:"contributionsCollection"`
+	} `json:"user"`
+}
+
+// FetchTopCommitRepos fills p.TopCommitRepos with last year's most-committed
+// repos, filtered by opts like the seed list.
+func (c *Client) FetchTopCommitRepos(ctx context.Context, p *Profile, opts FetchOptions) error {
+	var resp topCommitReposGQL
+	if err := c.query(ctx, topCommitReposQuery, map[string]any{"login": p.Login}, &resp); err != nil {
+		return err
+	}
+	if resp.User == nil {
+		return errNoUserData
+	}
+	for _, cr := range resp.User.ContributionsCollection.CommitContributionsByRepository {
+		r := cr.Repository
+		if (r.IsFork && !opts.IncludeForks) || (r.IsPrivate && !opts.IncludePrivate) {
+			continue
+		}
+		p.TopCommitRepos = append(p.TopCommitRepos, RepoCommits{Repo: r.toRepoInfo(p.Login), Commits: cr.Contributions.TotalCount})
+	}
+	sortRepoCommits(p.TopCommitRepos)
+	return nil
 }

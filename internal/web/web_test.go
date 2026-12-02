@@ -19,6 +19,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tiennm99/ghglance/internal/card"
 	"github.com/tiennm99/ghglance/internal/github"
 )
 
@@ -547,8 +548,8 @@ func TestHandlers(t *testing.T) {
 	if !strings.Contains(body, `src="data:image/svg+xml;base64,`+base64.StdEncoding.EncodeToString(want)+`"`) {
 		t.Error("user page does not inline the stats card as a data: URI")
 	}
-	if n := strings.Count(body, `src="data:image/svg+xml;base64,`); n != 16 {
-		t.Errorf("user page inlines %d cards, want 16", n)
+	if n, want := strings.Count(body, `src="data:image/svg+xml;base64,`), len(card.Filenames()); n != want {
+		t.Errorf("user page inlines %d cards, want %d", n, want)
 	}
 	if !strings.Contains(body, `alt="stats card for octocat"`) {
 		t.Error("cards lack alt text")

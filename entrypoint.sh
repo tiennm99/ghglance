@@ -18,6 +18,8 @@ timeout="${INPUT_TIMEOUT:-30m}"
 include_forks="${INPUT_INCLUDE_FORKS:-true}"
 include_private="${INPUT_INCLUDE_PRIVATE:-true}"
 include_org_repos="${INPUT_INCLUDE_ORG_REPOS:-false}"
+# No colon: an explicitly empty input means "only the user", not the default.
+own_owners="${INPUT_OWN_OWNERS-@orgs}"
 commit_changes="${INPUT_COMMIT_CHANGES:-false}"
 commit_message="${INPUT_COMMIT_MESSAGE:-chore: update ghglance cards}"
 commit_branch="${INPUT_COMMIT_BRANCH:-}"
@@ -44,7 +46,8 @@ ghglance \
   -timeout "$timeout" \
   -include-forks="$include_forks" \
   -include-private="$include_private" \
-  -include-org-repos="$include_org_repos"
+  -include-org-repos="$include_org_repos" \
+  -own-owners "$own_owners"
 
 if [ "$commit_changes" = "true" ]; then
   workspace="${GITHUB_WORKSPACE:-/github/workspace}"

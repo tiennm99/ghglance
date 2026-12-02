@@ -173,7 +173,10 @@ func (o Options) collectConfig() github.CollectConfig {
 		loc = time.UTC
 	}
 	wd, _ := github.ParseWeekday(o.StartOfWeek)
+	// The web UI has no own-owners field, so it uses the CLI default: the
+	// profile's own orgs, as far as the visitor's token can see them.
 	return github.CollectConfig{
+		OwnOwners: github.OwnOwners{Orgs: true},
 		Options: github.FetchOptions{
 			IncludeForks:    o.IncludeForks,
 			IncludePrivate:  o.IncludePrivate,

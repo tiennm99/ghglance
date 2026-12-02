@@ -12,5 +12,5 @@ func (mostCommitLanguageAllTimeCard) Filename() string {
 }
 
 func (mostCommitLanguageAllTimeCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
-	return renderDonutCard("Most Commit Language (all time)", p.CommitsByLanguageAllTime, t), nil
+	return renderDonutCard("Top Languages by Commits (all time)", p.CommitsByLanguageAllTime, t), nil
 }

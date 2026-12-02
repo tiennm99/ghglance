@@ -30,6 +30,7 @@ func main() {
 		includeForks   = flag.Bool("include-forks", true, "include forked repos in stats and commit probing")
 		includePrivate = flag.Bool("include-private", true, "include private repos in repo lists, stars, languages and commit sampling (requires PAT with repo scope; silently no-op otherwise); contribution totals reflect whatever the token can read")
 		includeOrgs    = flag.Bool("include-org-repos", false, "count org-owned repos you administer toward stars, repo count, repos-per-language and top-starred")
+		ownOwners      = flag.String("own-owners", github.DefaultOwnOwners, "owners whose repos are not outside for the outside-PRs card, comma-separated; @orgs = every org you belong to that the token can see (empty = only -user)")
 		timeout        = flag.Duration("timeout", 30*time.Minute, "overall deadline for fetch phase; per generation job under -serve (0 = no limit)")
 		startOfWeek    = flag.String("start-of-week", "sunday", "first day of week for heatmap rows and weekday bars (sunday|monday|tuesday|…)")
 		listThemes     = flag.Bool("list-themes", false, "print available theme ids and exit")
@@ -105,6 +106,12 @@ func main() {
 		weekStart = time.Sunday
 	}
 
+	own, err := github.ParseOwnOwners(*ownOwners)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(2)
+	}
+
 	opts := github.FetchOptions{
 		IncludeForks:    *includeForks,
 		IncludePrivate:  *includePrivate,
@@ -132,6 +139,7 @@ func main() {
 		WeekStart:      weekStart,
 		TopRepos:       *topRepos,
 		CommitsPerRepo: *perRepo,
+		OwnOwners:      own,
 		Warnf: func(format string, args ...any) {
 			fmt.Fprintf(os.Stderr, "warn: "+format+"\n", args...)
 		},

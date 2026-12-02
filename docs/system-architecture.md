@@ -22,7 +22,10 @@ A root `context.Context` is built in `main.go` with an overall deadline (`-timeo
 
 `github.Collect` owns this sequence; the CLI and every web UI job call it, so
 the two paths cannot drift. Only the profile fetch is fatal; later stages
-report through `CollectConfig.Warnf` and leave partial data.
+report through `CollectConfig.Warnf` and leave partial data. `Strict` makes
+the all-time and commit-history stages fatal too, but not the two one-card
+stages (top commit repos, outside PRs), which run first so a run that hits the
+deadline during commit probing still has them.
 
 ```
 github.Collect(ctx, client, login, cfg)
@@ -32,11 +35,28 @@ FetchProfile(ctx, login, opts)
   │  profileQuery × N pages (owned repos, STARGAZERS desc, 100/page)
   │  ownerAffiliations = [OWNER] (+ ORGANIZATION_MEMBER when
   │    opts.IncludeOrgRepos; non-ADMIN org repos dropped client-side)
-  │  yields: Profile.{identity, stars, forks, PRs, issues,
-  │                   TopRepos, ReposByLanguage,
+  │  yields: Profile.{identity, stars, forks, PRs (+ merged), issues,
+  │                   TopRepos, ReposByLanguage, LanguagesBySize,
   │                   ContributionYears,
   │                   DailyContributions (last year),
   │                   TotalCommits (last year)}
+  │
+  ▼
+FetchTopCommitRepos(ctx, profile, opts)
+  │  topCommitReposQuery × 1 (last-year commitContributionsByRepository,
+  │    100 repos, filtered like the seed list)
+  │  yields: TopCommitRepos
+  │
+  ▼
+FetchOutsidePRs(ctx, profile, cfg.OwnOwners, now)
+  │  orgsQuery × 1 when OwnOwners has @orgs (a failure warns and
+  │    excludes only the login and the extras)
+  │  outsidePRsQuery: four aliased `search` calls, each
+  │    "type:pr is:public author:L -user:<own>…" + its date filter;
+  │    issueCount is exact (not capped at 1,000); merged nodes paged
+  │    100 at a time, ≤10 pages, for the per-repo list (the three
+  │    count searches run on the first page only)
+  │  yields: Outside.{Opened, Merged, Closed, Open, TopRepos}
   │
   ▼
 FetchContributionsAllTime(ctx, profile, opts)
@@ -50,7 +70,8 @@ FetchContributionsAllTime(ctx, profile, opts)
   │    totals are already folded in)
   │  yields: SeedRepos (deduped),
   │          DailyContributionsAllTime,
-  │          TotalCommitsAllTime
+  │          TotalCommitsAllTime,
+  │          CommitReposAllTime (commits per repo over quarter windows)
   │
   ▼
 FetchProductive(ctx, profile, seeds, loc, commitsPerRepo)  // commitsPerRepo 0 = no cap
@@ -62,7 +83,8 @@ FetchProductive(ctx, profile, seeds, loc, commitsPerRepo)  // commitsPerRepo 0 =
   │              WeekdayAllTime[t.Weekday]++  + language votes
   │              if t.After(yearAgo): Productive[t.Hour]++
   │                                   Weekday[t.Weekday]++ + language votes
-  │  yields: Productive, Weekday, ProductiveAllTime, WeekdayAllTime,
+  │                                   PunchCard[t.Weekday][t.Hour]++
+  │  yields: Productive, Weekday, PunchCard, ProductiveAllTime, WeekdayAllTime,
   │          CommitsByLanguage, CommitsByLanguageAllTime
   │
   ▼
@@ -71,13 +93,16 @@ card.RenderAll(profile, theme, outDir)  ×  len(themes)   // caller's step
 
 ## GraphQL queries
 
-All three queries live in `internal/github/queries.go`.
+All queries live in `internal/github/queries.go`.
 
 | Query | Purpose | Cost estimate |
 | --- | --- | --- |
 | `profileQuery` | Profile identity + totals + owned repos + last-year calendar | 1–10 calls (100 repos/page × ≤10 pages safety cap) |
 | `contributionYearQuery` | Per-quarter calendar + seed list | 4 calls per active year, +3 per saturated quarter |
 | `commitHistoryQuery` | Authored commits on default branch | 1 call per 100 commits per seed repo |
+| `topCommitReposQuery` | Last-year commits per repo for the top-commit-repos card | 1 call |
+| `orgsQuery` | Orgs the user belongs to, for the outside-PRs exclusions | 1 call when `own_owners` includes `@orgs` |
+| `outsidePRsQuery` | Four PR searches outside the user's own owners | 1 call per 100 merged outside PRs in the last year (usually 1); pages after the first run only the merged search |
 
 Typical run (8 active years, 30 seed repos, avg 50 commits each):
 - profile: 1 call
@@ -143,6 +168,8 @@ Light themes (`default`, `github`, `nord_bright`, etc.) use `StrokeOpacity: 1` w
 | Rate limit (429, primary or secondary 403, GraphQL `RATE_LIMITED`) | Wait once for `Retry-After`, else `X-RateLimit-Reset` when remaining=0, else 60 s, then retry; a wait over 5 min fails at once |
 | Contribution window (quarter or month) returns nil user | Skipped; other windows still contribute, and after the loop an "all-time totals are partial" error names the missing windows: a warning in the CLI and Action, fatal for web jobs (`Strict`) |
 | `FetchProductive` network error | Warn to stderr; partial data rendered |
+| Org lookup for outside PRs fails | Warn; only the login and explicit `own_owners` are excluded, so the card may overcount |
+| Outside-PR search or top-commit-repos fetch fails | Warn, even under `Strict`; that card renders its empty state |
 | Unknown timezone | Warn to stderr; fall back to UTC |
 | Overall timeout (`-timeout`) or Ctrl-C | `ctx` cancels in-flight requests; partial data may render |
 | User with 0 commits | Card renders "No data available" |
