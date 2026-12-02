@@ -1,44 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="340" height="200" viewBox="0 0 340 200" font-family="'Segoe UI', Ubuntu, Sans-Serif">
   <rect x="0.5" y="0.5" width="339" height="199" rx="6" fill="#373f51" stroke="#000000" stroke-opacity="0.00"/>
   <text x="20" y="30" font-size="15" font-weight="600" fill="#e07a5f">Contributions by Year</text>
-  <line x1="35" y1="45" x2="35" y2="155" stroke="#edae49"/>
-  <line x1="31" y1="155" x2="35" y2="155" stroke="#edae49"/>
-  <text x="29" y="158" font-size="10" fill="#edae49" text-anchor="end">0</text>
-  <line x1="31" y1="137" x2="35" y2="137" stroke="#edae49"/>
-  <text x="29" y="140" font-size="10" fill="#edae49" text-anchor="end">2k</text>
-  <line x1="31" y1="119" x2="35" y2="119" stroke="#edae49"/>
-  <text x="29" y="122" font-size="10" fill="#edae49" text-anchor="end">4k</text>
-  <line x1="31" y1="100" x2="35" y2="100" stroke="#edae49"/>
-  <text x="29" y="103" font-size="10" fill="#edae49" text-anchor="end">6k</text>
-  <line x1="31" y1="82" x2="35" y2="82" stroke="#edae49"/>
-  <text x="29" y="85" font-size="10" fill="#edae49" text-anchor="end">8k</text>
-  <line x1="31" y1="64" x2="35" y2="64" stroke="#edae49"/>
-  <text x="29" y="67" font-size="10" fill="#edae49" text-anchor="end">10k</text>
-  <line x1="31" y1="45" x2="35" y2="45" stroke="#edae49"/>
-  <text x="29" y="48" font-size="10" fill="#edae49" text-anchor="end">12k</text>
-  <text x="320" y="30" font-size="11" fill="#edae49" text-anchor="end">YoY +738%</text>
-  <line x1="35" y1="155" x2="325" y2="155" stroke="#edae49"/>
-  <rect x="35.00" y="154.50" width="30.44" height="0.50" rx="2" fill="#935f58"><title>2018 — 55 commits</title></rect>
-  <text x="50.22" y="151.50" font-size="10" fill="#ebcfb2" text-anchor="middle">55</text>
-  <text x="50.22" y="169" font-size="10" fill="#edae49" text-anchor="middle">2018</text>
-  <rect x="67.44" y="154.82" width="30.44" height="0.18" rx="2" fill="#935f58"><title>2019 — 20 commits</title></rect>
-  <text x="82.67" y="151.82" font-size="10" fill="#ebcfb2" text-anchor="middle">20</text>
-  <rect x="99.89" y="154.42" width="30.44" height="0.58" rx="2" fill="#935f58"><title>2020 — 63 commits</title></rect>
-  <text x="115.11" y="151.42" font-size="10" fill="#ebcfb2" text-anchor="middle">63</text>
-  <text x="115.11" y="169" font-size="10" fill="#edae49" text-anchor="middle">2020</text>
-  <rect x="132.33" y="154.54" width="30.44" height="0.46" rx="2" fill="#935f58"><title>2021 — 50 commits</title></rect>
-  <text x="147.56" y="151.54" font-size="10" fill="#ebcfb2" text-anchor="middle">50</text>
-  <rect x="164.78" y="152.00" width="30.44" height="3.00" rx="2" fill="#935f58"><title>2022 — 327 commits</title></rect>
-  <text x="180.00" y="149.00" font-size="10" fill="#ebcfb2" text-anchor="middle">327</text>
-  <text x="180.00" y="169" font-size="10" fill="#edae49" text-anchor="middle">2022</text>
-  <rect x="197.22" y="150.14" width="30.44" height="4.86" rx="2" fill="#935f58"><title>2023 — 530 commits</title></rect>
-  <text x="212.44" y="147.14" font-size="10" fill="#ebcfb2" text-anchor="middle">530</text>
-  <rect x="229.67" y="150.26" width="30.44" height="4.74" rx="2" fill="#935f58"><title>2024 — 517 commits</title></rect>
-  <text x="244.89" y="147.26" font-size="10" fill="#ebcfb2" text-anchor="middle">517</text>
-  <text x="244.89" y="169" font-size="10" fill="#edae49" text-anchor="middle">2024</text>
-  <rect x="262.11" y="139.99" width="30.44" height="15.02" rx="2" fill="#935f58"><title>2025 — 1638 commits</title></rect>
-  <text x="277.33" y="136.99" font-size="10" fill="#ebcfb2" text-anchor="middle">1.6k</text>
-  <rect x="294.56" y="45.58" width="30.44" height="109.42" rx="2" fill="#e07a5f"><title>2026 — 11937 commits</title></rect>
-  <text x="309.78" y="42.58" font-size="10" fill="#ebcfb2" text-anchor="middle">11k</text>
-  <text x="309.78" y="169" font-size="10" fill="#edae49" text-anchor="middle">2026</text>
+  <line x1="20" y1="155" x2="320" y2="155" stroke="#edae49"/>
+  <rect x="20.00" y="154.49" width="31.56" height="0.51" rx="2" fill="#935f58"><title>2018 — 55 contributions</title></rect>
+  <text x="35.78" y="151.49" font-size="10" fill="#ebcfb2" text-anchor="middle">55</text>
+  <text x="35.78" y="169" font-size="10" fill="#edae49" text-anchor="middle">2018</text>
+  <rect x="53.56" y="154.82" width="31.56" height="0.18" rx="2" fill="#935f58"><title>2019 — 20 contributions</title></rect>
+  <text x="69.33" y="151.82" font-size="10" fill="#ebcfb2" text-anchor="middle">20</text>
+  <rect x="87.11" y="154.42" width="31.56" height="0.58" rx="2" fill="#935f58"><title>2020 — 63 contributions</title></rect>
+  <text x="102.89" y="151.42" font-size="10" fill="#ebcfb2" text-anchor="middle">63</text>
+  <text x="102.89" y="169" font-size="10" fill="#edae49" text-anchor="middle">2020</text>
+  <rect x="120.67" y="154.54" width="31.56" height="0.46" rx="2" fill="#935f58"><title>2021 — 50 contributions</title></rect>
+  <text x="136.44" y="151.54" font-size="10" fill="#ebcfb2" text-anchor="middle">50</text>
+  <rect x="154.22" y="151.99" width="31.56" height="3.01" rx="2" fill="#935f58"><title>2022 — 327 contributions</title></rect>
+  <text x="170.00" y="148.99" font-size="10" fill="#ebcfb2" text-anchor="middle">327</text>
+  <text x="170.00" y="169" font-size="10" fill="#edae49" text-anchor="middle">2022</text>
+  <rect x="187.78" y="150.13" width="31.56" height="4.87" rx="2" fill="#935f58"><title>2023 — 530 contributions</title></rect>
+  <text x="203.56" y="147.13" font-size="10" fill="#ebcfb2" text-anchor="middle">530</text>
+  <rect x="221.33" y="150.25" width="31.56" height="4.75" rx="2" fill="#935f58"><title>2024 — 517 contributions</title></rect>
+  <text x="237.11" y="147.25" font-size="10" fill="#ebcfb2" text-anchor="middle">517</text>
+  <text x="237.11" y="169" font-size="10" fill="#edae49" text-anchor="middle">2024</text>
+  <rect x="254.89" y="139.94" width="31.56" height="15.06" rx="2" fill="#935f58"><title>2025 — 1638 contributions</title></rect>
+  <text x="270.67" y="136.94" font-size="10" fill="#ebcfb2" text-anchor="middle">1.6k</text>
+  <rect x="288.44" y="45.00" width="31.56" height="110.00" rx="2" fill="#e07a5f"><title>2026 — 11966 contributions</title></rect>
+  <text x="304.22" y="42.00" font-size="10" fill="#ebcfb2" text-anchor="middle">12k</text>
+  <text x="304.22" y="169" font-size="10" fill="#edae49" text-anchor="middle">2026</text>
 </svg>

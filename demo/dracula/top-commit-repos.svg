@@ -9,8 +9,8 @@
   <circle cx="24" cy="71" r="4" fill="#f1e05a"/>
   <text x="34" y="75" font-size="12" fill="#ffb86c">Private repo</text>
   <rect x="196" y="67" width="66" height="10" rx="3" fill="#bd93f9" fill-opacity="0.15"/>
-  <rect x="196" y="67" width="37.99" height="10" rx="3" fill="#bd93f9"/>
-  <text x="334" y="75" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">970</text>
+  <rect x="196" y="67" width="38.11" height="10" rx="3" fill="#bd93f9"/>
+  <text x="334" y="75" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">973</text>
   <circle cx="24" cy="91" r="4" fill="#f1e05a"/>
   <text x="34" y="95" font-size="12" fill="#ffb86c">blog</text>
   <rect x="196" y="87" width="66" height="10" rx="3" fill="#bd93f9" fill-opacity="0.15"/>
@@ -34,6 +34,6 @@
   <circle cx="24" cy="171" r="4" fill="#f1e05a"/>
   <text x="34" y="175" font-size="12" fill="#ffb86c">composes</text>
   <rect x="196" y="167" width="66" height="10" rx="3" fill="#bd93f9" fill-opacity="0.15"/>
-  <rect x="196" y="167" width="11.01" height="10" rx="3" fill="#bd93f9"/>
-  <text x="334" y="175" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">281</text>
+  <rect x="196" y="167" width="11.05" height="10" rx="3" fill="#bd93f9"/>
+  <text x="334" y="175" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">282</text>
 </svg>
