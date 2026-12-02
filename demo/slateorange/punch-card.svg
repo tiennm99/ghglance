@@ -64,10 +64,10 @@
   <circle cx="150" cy="82" r="3.90" fill="#faa627"><title>Wed 09:00 — 76</title></circle>
   <circle cx="162" cy="82" r="4.65" fill="#faa627"><title>Wed 10:00 — 108</title></circle>
   <circle cx="174" cy="82" r="3.64" fill="#faa627"><title>Wed 11:00 — 66</title></circle>
-  <circle cx="186" cy="82" r="2.41" fill="#faa627"><title>Wed 12:00 — 29</title></circle>
+  <circle cx="186" cy="82" r="2.45" fill="#faa627"><title>Wed 12:00 — 30</title></circle>
   <circle cx="198" cy="82" r="3.16" fill="#faa627"><title>Wed 13:00 — 50</title></circle>
-  <circle cx="210" cy="82" r="3.64" fill="#faa627"><title>Wed 14:00 — 66</title></circle>
-  <circle cx="222" cy="82" r="3.69" fill="#faa627"><title>Wed 15:00 — 68</title></circle>
+  <circle cx="210" cy="82" r="4.05" fill="#faa627"><title>Wed 14:00 — 82</title></circle>
+  <circle cx="222" cy="82" r="3.95" fill="#faa627"><title>Wed 15:00 — 78</title></circle>
   <circle cx="234" cy="82" r="4.25" fill="#faa627"><title>Wed 16:00 — 90</title></circle>
   <circle cx="246" cy="82" r="4.32" fill="#faa627"><title>Wed 17:00 — 93</title></circle>
   <circle cx="258" cy="82" r="2.61" fill="#faa627"><title>Wed 18:00 — 34</title></circle>
@@ -98,9 +98,9 @@
   <circle cx="258" cy="99" r="2.45" fill="#faa627"><title>Thu 18:00 — 30</title></circle>
   <circle cx="270" cy="99" r="1.79" fill="#faa627"><title>Thu 19:00 — 16</title></circle>
   <circle cx="282" cy="99" r="2.97" fill="#faa627"><title>Thu 20:00 — 44</title></circle>
-  <circle cx="294" cy="99" r="3.00" fill="#faa627"><title>Thu 21:00 — 45</title></circle>
-  <circle cx="306" cy="99" r="3.38" fill="#faa627"><title>Thu 22:00 — 57</title></circle>
-  <circle cx="318" cy="99" r="2.37" fill="#faa627"><title>Thu 23:00 — 28</title></circle>
+  <circle cx="294" cy="99" r="2.97" fill="#faa627"><title>Thu 21:00 — 44</title></circle>
+  <circle cx="306" cy="99" r="3.29" fill="#faa627"><title>Thu 22:00 — 54</title></circle>
+  <circle cx="318" cy="99" r="2.33" fill="#faa627"><title>Thu 23:00 — 27</title></circle>
   <text x="34" y="120" font-size="10" fill="#faa627" text-anchor="end">Fri</text>
   <circle cx="42" cy="116" r="1.50" fill="#faa627"><title>Fri 00:00 — 6</title></circle>
   <circle cx="54" cy="116" r="1.50" fill="#faa627"><title>Fri 01:00 — 1</title></circle>

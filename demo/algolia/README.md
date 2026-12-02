@@ -2,17 +2,35 @@
 
 [← back to index](../README.md)
 
-Rendered for [`tiennm99`](https://github.com/tiennm99). Every card, laid out to match the author profile README table.
+Rendered for [`tiennm99`](https://github.com/tiennm99). Every card, laid out to match the author profile README.
 
-<div align="center">
+<p align="center">
+<img src="./profile-details.svg" alt="profile-details" />
+<img src="./stats.svg" alt="stats" />
+</p>
 
-<table>
-<tr><td><img src="./profile-details.svg" alt="profile-details" /></td><td><img src="./stats.svg" alt="stats" /></td></tr>
-<tr><td><img src="./languages-by-size.svg" alt="languages-by-size" /></td><td><img src="./most-commit-language.svg" alt="most-commit-language" /></td></tr>
-<tr><td><img src="./contributions-heatmap.svg" alt="contributions-heatmap" /></td><td><img src="./contributions-by-year.svg" alt="contributions-by-year" /></td></tr>
-<tr><td><img src="./top-commit-repos.svg" alt="top-commit-repos" /></td><td><img src="./top-starred-repos.svg" alt="top-starred-repos" /></td></tr>
-<tr><td><img src="./outside-prs.svg" alt="outside-prs" /></td><td><img src="./streak.svg" alt="streak" /></td></tr>
-<tr><td><img src="./punch-card.svg" alt="punch-card" /></td><td><img src="./records.svg" alt="records" /></td></tr>
-</table>
+<p align="center">
+<img src="./languages-by-size.svg" alt="languages-by-size" />
+<img src="./most-commit-language.svg" alt="most-commit-language" />
+</p>
 
-</div>
+<p align="center">
+<img src="./contributions-heatmap.svg" alt="contributions-heatmap" />
+<img src="./contributions-by-year.svg" alt="contributions-by-year" />
+</p>
+
+<p align="center">
+<img src="./top-commit-repos.svg" alt="top-commit-repos" />
+<img src="./top-starred-repos.svg" alt="top-starred-repos" />
+</p>
+
+<p align="center">
+<img src="./outside-prs.svg" alt="outside-prs" />
+<img src="./streak.svg" alt="streak" />
+</p>
+
+<p align="center">
+<img src="./punch-card.svg" alt="punch-card" />
+<img src="./records.svg" alt="records" />
+</p>
+

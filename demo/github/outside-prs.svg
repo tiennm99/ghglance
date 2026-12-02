@@ -7,19 +7,19 @@
   <text x="230" y="80" font-size="10" fill="#586069" text-anchor="middle">Merge rate</text>
   <text x="170" y="100" font-size="10" fill="#586069" text-anchor="middle">8 closed unmerged · 32 open · merged in 12 repos</text>
   <text x="20" y="122" font-size="12" fill="#586069">zfoo-project/zfoo</text>
-  <rect x="196" y="114" width="66" height="10" rx="3" fill="#40c463" fill-opacity="0.15"/>
-  <rect x="196" y="114" width="66.00" height="10" rx="3" fill="#40c463"/>
-  <text x="334" y="122" font-size="12" font-weight="600" fill="#40c463" text-anchor="end">9</text>
+  <rect x="210" y="114" width="52" height="10" rx="3" fill="#40c463" fill-opacity="0.15"/>
+  <rect x="210" y="114" width="52.00" height="10" rx="3" fill="#40c463"/>
+  <text x="320" y="122" font-size="12" font-weight="600" fill="#40c463" text-anchor="end">9</text>
   <text x="20" y="142" font-size="12" fill="#586069">datafaker-net/datafaker</text>
-  <rect x="196" y="134" width="66" height="10" rx="3" fill="#40c463" fill-opacity="0.15"/>
-  <rect x="196" y="134" width="44.00" height="10" rx="3" fill="#40c463"/>
-  <text x="334" y="142" font-size="12" font-weight="600" fill="#40c463" text-anchor="end">6</text>
+  <rect x="210" y="134" width="52" height="10" rx="3" fill="#40c463" fill-opacity="0.15"/>
+  <rect x="210" y="134" width="34.67" height="10" rx="3" fill="#40c463"/>
+  <text x="320" y="142" font-size="12" font-weight="600" fill="#40c463" text-anchor="end">6</text>
   <text x="20" y="162" font-size="12" fill="#586069">RayLabsHQ/gitea-mirror</text>
-  <rect x="196" y="154" width="66" height="10" rx="3" fill="#40c463" fill-opacity="0.15"/>
-  <rect x="196" y="154" width="14.67" height="10" rx="3" fill="#40c463"/>
-  <text x="334" y="162" font-size="12" font-weight="600" fill="#40c463" text-anchor="end">2</text>
+  <rect x="210" y="154" width="52" height="10" rx="3" fill="#40c463" fill-opacity="0.15"/>
+  <rect x="210" y="154" width="11.56" height="10" rx="3" fill="#40c463"/>
+  <text x="320" y="162" font-size="12" font-weight="600" fill="#40c463" text-anchor="end">2</text>
   <text x="20" y="182" font-size="12" fill="#586069">coollabsio/coolify</text>
-  <rect x="196" y="174" width="66" height="10" rx="3" fill="#40c463" fill-opacity="0.15"/>
-  <rect x="196" y="174" width="14.67" height="10" rx="3" fill="#40c463"/>
-  <text x="334" y="182" font-size="12" font-weight="600" fill="#40c463" text-anchor="end">2</text>
+  <rect x="210" y="174" width="52" height="10" rx="3" fill="#40c463" fill-opacity="0.15"/>
+  <rect x="210" y="174" width="11.56" height="10" rx="3" fill="#40c463"/>
+  <text x="320" y="182" font-size="12" font-weight="600" fill="#40c463" text-anchor="end">2</text>
 </svg>
