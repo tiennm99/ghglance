@@ -73,8 +73,7 @@ type outsidePRsGQL struct {
 		} `json:"pageInfo"`
 		Nodes []struct {
 			Repository *struct {
-				NameWithOwner  string `json:"nameWithOwner"`
-				StargazerCount int    `json:"stargazerCount"`
+				NameWithOwner string `json:"nameWithOwner"`
 			} `json:"repository"`
 		} `json:"nodes"`
 	} `json:"merged"`
@@ -160,7 +159,7 @@ func (c *Client) FetchOutsidePRs(ctx context.Context, p *Profile, own OwnOwners,
 			}
 			r := byRepo[n.Repository.NameWithOwner]
 			if r == nil {
-				r = &OutsideRepo{NameWithOwner: n.Repository.NameWithOwner, Stars: n.Repository.StargazerCount}
+				r = &OutsideRepo{NameWithOwner: n.Repository.NameWithOwner}
 				byRepo[r.NameWithOwner] = r
 			}
 			r.Merged++

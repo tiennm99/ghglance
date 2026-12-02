@@ -13,33 +13,24 @@ type profileGQL struct {
 		ID        string `json:"id"`
 		Login     string `json:"login"`
 		Name      string `json:"name"`
-		Bio       string `json:"bio"`
-		AvatarURL string `json:"avatarUrl"`
 		Company   string `json:"company"`
 		Location  string `json:"location"`
 		Website   string `json:"websiteUrl"`
 		CreatedAt string `json:"createdAt"`
 
 		Followers struct{ TotalCount int } `json:"followers"`
-		Following struct{ TotalCount int } `json:"following"`
 
-		PullRequests       struct{ TotalCount int } `json:"pullRequests"`
-		MergedPullRequests struct{ TotalCount int } `json:"mergedPullRequests"`
-		Issues             struct{ TotalCount int } `json:"issues"`
+		PullRequests struct{ TotalCount int } `json:"pullRequests"`
+		Issues       struct{ TotalCount int } `json:"issues"`
 
 		RepositoriesContributedTo struct{ TotalCount int } `json:"repositoriesContributedTo"`
 
 		ContributionsCollection struct {
 			ContributionYears                   []int `json:"contributionYears"`
 			TotalCommitContributions            int   `json:"totalCommitContributions"`
-			TotalIssueContributions             int   `json:"totalIssueContributions"`
-			TotalPullRequestContributions       int   `json:"totalPullRequestContributions"`
 			TotalPullRequestReviewContributions int   `json:"totalPullRequestReviewContributions"`
-			TotalRepositoryContributions        int   `json:"totalRepositoryContributions"`
-			RestrictedContributionsCount        int   `json:"restrictedContributionsCount"`
 			ContributionCalendar                struct {
-				TotalContributions int `json:"totalContributions"`
-				Weeks              []struct {
+				Weeks []struct {
 					ContributionDays []struct {
 						ContributionCount int    `json:"contributionCount"`
 						Date              string `json:"date"`
@@ -67,7 +58,7 @@ type profileGQL struct {
 type FetchOptions struct {
 	IncludeForks   bool
 	IncludePrivate bool
-	// IncludeOrgRepos widens the repo-owned aggregates (stars, forks, repo
+	// IncludeOrgRepos widens the repo-owned aggregates (stars, repo
 	// count, repos-per-language, top-starred) beyond the user's own namespace
 	// to org-owned repos they administer. Off by default: turning it on
 	// changes every one of those numbers, so it stays an explicit opt-in.
@@ -142,8 +133,6 @@ func (c *Client) FetchProfile(ctx context.Context, login string, opts FetchOptio
 			}
 			p.ID = u.ID
 			p.Name = u.Name
-			p.Bio = u.Bio
-			p.AvatarURL = u.AvatarURL
 			p.Company = u.Company
 			p.Location = u.Location
 			p.Website = u.Website
@@ -151,16 +140,13 @@ func (c *Client) FetchProfile(ctx context.Context, login string, opts FetchOptio
 				p.CreatedAt = t
 			}
 			p.Followers = u.Followers.TotalCount
-			p.Following = u.Following.TotalCount
 			p.TotalPRs = u.PullRequests.TotalCount
-			p.TotalMergedPRs = u.MergedPullRequests.TotalCount
 			p.TotalIssues = u.Issues.TotalCount
 			p.TotalContributedTo = u.RepositoriesContributedTo.TotalCount
 
 			cc := u.ContributionsCollection
 			p.TotalCommits = cc.TotalCommitContributions
 			p.TotalReviews = cc.TotalPullRequestReviewContributions
-			p.TotalContributionsLastYear = cc.ContributionCalendar.TotalContributions + cc.RestrictedContributionsCount
 			p.ContributionYears = append([]int(nil), cc.ContributionYears...)
 
 			// Flatten week → day into a linear daily series sorted by date.
@@ -190,7 +176,6 @@ func (c *Client) FetchProfile(ctx context.Context, login string, opts FetchOptio
 			}
 			repoCount++
 			p.TotalStars += r.StargazerCount
-			p.TotalForks += r.ForkCount
 
 			info := r.toRepoInfo(p.Login)
 			if r.PrimaryLanguage != nil {

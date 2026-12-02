@@ -23,7 +23,6 @@ func TestRenderAll(t *testing.T) {
 		Name:       `Alice & <bob> "quoted"`,
 		Company:    "VNG & <Corp>",
 		Followers:  12,
-		Following:  7,
 		RepoCount:  42,
 		TotalStars: 1234,
 		ReposByLanguage: []github.LangStat{
@@ -377,21 +376,19 @@ func adversarialProfile() *github.Profile {
 		Name:           "A Very Long Display Name That Keeps Going",
 		UTCOffsetLabel: "UTC+12:45", // quarter-hour zone — longest realistic UTC label
 
-		Company:                    "A-Company-With-An-Unusually-Long-Name Pty Ltd",
-		Location:                   "A Place With A Name That Is Way Too Long To Fit",
-		Website:                    "https://example-with-a-very-long-domain.example.com/profile",
-		Followers:                  1_234_567,
-		Following:                  98_765,
-		RepoCount:                  4_321,
-		TotalStars:                 10_000_000,
-		TotalCommits:               123_456,
-		TotalCommitsAllTime:        9_876_543,
-		TotalPRs:                   12_345,
-		TotalIssues:                6_789,
-		TotalReviews:               54_321,
-		TotalContributedTo:         777,
-		TotalContributionsLastYear: 200_000,
-		CreatedAt:                  time.Date(2008, 1, 1, 0, 0, 0, 0, time.UTC),
+		Company:             "A-Company-With-An-Unusually-Long-Name Pty Ltd",
+		Location:            "A Place With A Name That Is Way Too Long To Fit",
+		Website:             "https://example-with-a-very-long-domain.example.com/profile",
+		Followers:           1_234_567,
+		RepoCount:           4_321,
+		TotalStars:          10_000_000,
+		TotalCommits:        123_456,
+		TotalCommitsAllTime: 9_876_543,
+		TotalPRs:            12_345,
+		TotalIssues:         6_789,
+		TotalReviews:        54_321,
+		TotalContributedTo:  777,
+		CreatedAt:           time.Date(2008, 1, 1, 0, 0, 0, 0, time.UTC),
 		// Nine languages so the donut's "top 7 + Other" layout renders all
 		// eight legend rows — catches any regression that breaks the tall
 		// legend geometry at y≈195.
@@ -463,7 +460,7 @@ func adversarialProfile() *github.Profile {
 		}
 	}
 	p.LanguagesBySize = p.ReposByLanguage
-	p.TotalPRs, p.TotalMergedPRs = 999_999_999, 999_999_998
+	p.TotalPRs = 999_999_999
 	p.Outside = &github.OutsidePRs{Opened: 999_999_999, Merged: 999_999_999, Closed: 999_999_999, Open: 999_999_999, MergedRepoCount: 999_999}
 	for i := 0; i < 8; i++ {
 		p.Outside.TopRepos = append(p.Outside.TopRepos, github.OutsideRepo{NameWithOwner: "some-very-long-organization-name/" + long, Merged: 999_999 - i})
@@ -580,30 +577,11 @@ func TestBucketForTiesGetFullAccent(t *testing.T) {
 }
 
 func TestCompactInt(t *testing.T) {
-	cases := map[int]string{0: "0", 999: "999", 1000: "1k", 1234: "1.2k", 9_949: "9.9k", 12_345: "12k", 999_999: "999k", 1_200_000: "1.2M"}
+	cases := map[int]string{0: "0", 999: "999", 1000: "1k", 1234: "1.2k", 9_949: "9.9k", 11_956: "12k", 12_345: "12k", 999_499: "999k", 999_999: "1M", 1_200_000: "1.2M"}
 	for n, want := range cases {
 		if got := compactInt(n); got != want {
 			t.Errorf("compactInt(%d) = %q, want %q", n, got, want)
 		}
-	}
-}
-
-func TestYearOverYear(t *testing.T) {
-	last := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
-	days := []github.DailyContribution{
-		{Date: last.AddDate(0, 0, -400), Count: 100},
-		{Date: last.AddDate(0, 0, -10), Count: 150},
-		{Date: last, Count: 0},
-	}
-	old := time.Date(2015, 1, 1, 0, 0, 0, 0, time.UTC)
-	if got, ok := yearOverYear(days, old); !ok || got != "+50%" {
-		t.Errorf("yearOverYear = %q, %v; want +50%%", got, ok)
-	}
-	if _, ok := yearOverYear(days, last.AddDate(-1, -6, 0)); ok {
-		t.Error("an account younger than two years should get no YoY")
-	}
-	if _, ok := yearOverYear(days[1:], old); ok {
-		t.Error("an empty earlier year should get no YoY")
 	}
 }
 
@@ -725,6 +703,89 @@ func TestTopCommitReposHidesPrivateNames(t *testing.T) {
 	for _, want := range []string{"Private repo", "golang/go", ">ghglance<"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q", want)
+		}
+	}
+}
+
+// TestOutsidePRsLayout pins the two headline numbers, the open count in the
+// muted line and the dotless repo list: every dot there would share one
+// color, so the list draws none while the language-colored lists keep theirs.
+func TestOutsidePRsLayout(t *testing.T) {
+	th, _ := theme.Lookup("dracula")
+	p := &github.Profile{Outside: &github.OutsidePRs{
+		Opened: 67, Merged: 26, Closed: 8, Open: 33, MergedRepoCount: 11,
+		TopRepos: []github.OutsideRepo{{NameWithOwner: "golang/go", Merged: 5}},
+	}}
+	data, err := outsidePRsCard{}.SVG(p, th)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(data)
+	for _, want := range []string{">Merged<", ">Merge rate<", "67 opened · 8 closed · 33 open · merged in 11 repos", ">golang/go<"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	if strings.Contains(out, "Open now") || strings.Contains(out, "<circle") {
+		t.Errorf("open count must leave the headline and the list must have no dots; got:\n%s", out)
+	}
+
+	huge := &github.OutsidePRs{Opened: 999_999_999, Closed: 999_999_999, Open: 999_999_999, MergedRepoCount: 999_999}
+	if got := outsideCountsLine(huge); strings.Contains(got, "merged in") {
+		t.Errorf("counts too wide for the frame should use the short wording; got %q", got)
+	}
+
+	starred, err := topStarredReposCard{}.SVG(&github.Profile{TopRepos: []github.RepoInfo{{Owner: "u", Name: "r", Stars: 3, PrimaryColor: "#00ADD8"}}}, th)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(starred), `<circle cx="24" cy="51" r="4" fill="#00ADD8"/>`) {
+		t.Errorf("top-starred rows should keep their language dot; got:\n%s", starred)
+	}
+}
+
+// TestStatsLabels pins the row labels: no "Total" prefix, no merge-rate
+// suffix on the PR count, and a contributed-to label that does not claim the
+// count leaves out the user's own orgs.
+func TestStatsLabels(t *testing.T) {
+	th, _ := theme.Lookup("dracula")
+	data, err := statsCard{}.SVG(&github.Profile{TotalPRs: 40}, th)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(data)
+	for _, want := range []string{">Stars<", ">Commits (all time)<", ">PRs<", ">40<", ">Repos contributed to<"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	for _, gone := range []string{"Total", "merged", "others"} {
+		if strings.Contains(out, gone) {
+			t.Errorf("stats card still prints %q", gone)
+		}
+	}
+}
+
+func TestDonutLegendTinyShare(t *testing.T) {
+	th, _ := theme.Lookup("dracula")
+	stats := []github.LangStat{{Name: "Go", Value: 95_000}, {Name: "JS", Value: 4_700}, {Name: "Shell", Value: 300}}
+	svg := string(renderDonutCard("t", stats, th))
+	if !strings.Contains(svg, "Shell &lt;1%") {
+		t.Errorf("legend should show a sub-1%% share as <1%%; got:\n%s", svg)
+	}
+	if strings.Contains(svg, "Shell 0%") {
+		t.Errorf("legend shows a visible slice as 0%%")
+	}
+	if !strings.Contains(svg, "Go 95%") || !strings.Contains(svg, "JS 5%") {
+		t.Errorf("legend lost whole percentages; got:\n%s", svg)
+	}
+}
+
+func TestPctLabel(t *testing.T) {
+	cases := map[float64]string{0: "0%", 0.3: "&lt;1%", 0.5: "&lt;1%", 1: "1%", 2.5: "3%", 3.5: "4%", 49.4: "49%", 100: "100%"}
+	for in, want := range cases {
+		if got := pctLabel(in); got != want {
+			t.Errorf("pctLabel(%v) = %q, want %q", in, got, want)
 		}
 	}
 }

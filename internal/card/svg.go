@@ -8,7 +8,7 @@ import (
 )
 
 // escapeXML replaces the five XML-significant characters so user-controlled
-// strings (bio, repo names) can't break the SVG document or inject markup.
+// strings (names, repo names) can't break the SVG document or inject markup.
 func escapeXML(s string) string {
 	r := strings.NewReplacer(
 		"&", "&amp;",

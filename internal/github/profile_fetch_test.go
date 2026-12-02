@@ -14,7 +14,6 @@ func profileUser(login, name string, followers int, repos []any, hasNext bool, c
 		"name":                      name,
 		"createdAt":                 "2015-06-01T00:00:00Z",
 		"followers":                 map[string]any{"totalCount": followers},
-		"following":                 map[string]any{"totalCount": 2},
 		"pullRequests":              map[string]any{"totalCount": 7},
 		"issues":                    map[string]any{"totalCount": 3},
 		"repositoriesContributedTo": map[string]any{"totalCount": 4},
@@ -22,9 +21,7 @@ func profileUser(login, name string, followers int, repos []any, hasNext bool, c
 			"contributionYears":                   []int{2026, 2025},
 			"totalCommitContributions":            30,
 			"totalPullRequestReviewContributions": 6,
-			"restrictedContributionsCount":        5,
 			"contributionCalendar": map[string]any{
-				"totalContributions": 40,
 				"weeks": []any{map[string]any{"contributionDays": []any{
 					map[string]any{"contributionCount": 1, "date": "2026-01-01"},
 					map[string]any{"contributionCount": 2, "date": "2026-01-02"},
@@ -48,14 +45,14 @@ func withRepoFields(r map[string]any, kv ...any) map[string]any {
 
 func TestFetchProfileAggregatesFilteredReposAcrossPages(t *testing.T) {
 	page0 := []any{
-		withRepoFields(repoJSON("tiennm99", "own", "Go", 100), "stargazerCount", 5, "forkCount", 1),
+		withRepoFields(repoJSON("tiennm99", "own", "Go", 100), "stargazerCount", 5),
 		withRepoFields(repoJSON("tiennm99", "fork", "Go", 100), "isFork", true, "stargazerCount", 100),
 		withRepoFields(repoJSON("tiennm99", "secret", "Go", 100), "isPrivate", true, "stargazerCount", 7),
 		withRepoFields(repoJSON("miti99dev", "org-admin", "Go", 100), "viewerPermission", "ADMIN", "stargazerCount", 3),
 		withRepoFields(repoJSON("miti99dev", "org-write", "Go", 100), "viewerPermission", "WRITE", "stargazerCount", 50),
 	}
 	page1 := []any{
-		withRepoFields(repoJSON("tiennm99", "second", "Python", 100), "stargazerCount", 2, "forkCount", 2),
+		withRepoFields(repoJSON("tiennm99", "second", "Python", 100), "stargazerCount", 2),
 	}
 	c, f := newFakeClient(t, func(call fakeCall) fakeReply {
 		if call.str("after") == "" {
@@ -76,15 +73,12 @@ func TestFetchProfileAggregatesFilteredReposAcrossPages(t *testing.T) {
 	if p.Name != "Tien" || p.Followers != 10 {
 		t.Errorf("Name/Followers = %q/%d, want page-0 values Tien/10", p.Name, p.Followers)
 	}
-	if p.TotalContributionsLastYear != 45 {
-		t.Errorf("TotalContributionsLastYear = %d, want calendar 40 + restricted 5", p.TotalContributionsLastYear)
-	}
 	if len(p.DailyContributions) != 2 || len(p.ContributionYears) != 2 {
 		t.Errorf("daily = %d, years = %d; want 2 and 2", len(p.DailyContributions), len(p.ContributionYears))
 	}
 	// Kept: own, org-admin, second. Dropped: fork, private, org-write.
-	if p.RepoCount != 3 || p.TotalStars != 10 || p.TotalForks != 3 {
-		t.Errorf("repos/stars/forks = %d/%d/%d, want 3/10/3", p.RepoCount, p.TotalStars, p.TotalForks)
+	if p.RepoCount != 3 || p.TotalStars != 10 {
+		t.Errorf("repos/stars = %d/%d, want 3/10", p.RepoCount, p.TotalStars)
 	}
 	if len(p.ReposByLanguage) != 2 || p.ReposByLanguage[0].Name != "Go" || p.ReposByLanguage[0].Value != 2 {
 		t.Errorf("ReposByLanguage = %+v, want Go 2 then Python 1", p.ReposByLanguage)

@@ -50,11 +50,11 @@ func renderDonutCard(title string, stats []github.LangStat, t theme.Theme) []byt
 		y := legendY0 + i*legendDY
 		fmt.Fprintf(&b, `
   <rect x="%d" y="%d" width="%d" height="%d" fill="%s" stroke="%s" stroke-width="1"/>
-  <text x="%d" y="%d" font-size="%d" fill="%s">%s %.2f%%</text>`,
+  <text x="%d" y="%d" font-size="%d" fill="%s">%s %s</text>`,
 			legendX, y-swatchSz+2, swatchSz, swatchSz,
 			colorOrAccent(s.Color, t.Accent), t.Background,
 			legendX+swatchSz+6, y, fontLabel, t.Text,
-			escapeXML(s.Name), pct)
+			escapeXML(s.Name), pctLabel(pct))
 	}
 
 	// Donut slices. Single-slice case renders as concentric circles because
@@ -122,4 +122,14 @@ func colorOrAccent(c, fallback string) string {
 		return fallback
 	}
 	return c
+}
+
+// pctLabel formats a legend share as a whole percentage. A nonzero share
+// that would round to zero prints as "<1%" so a visible slice never reads
+// "0%"; halves round away from zero (2.5 -> 3%) rather than to even.
+func pctLabel(pct float64) string {
+	if pct > 0 && pct < 1 {
+		return "&lt;1%"
+	}
+	return fmt.Sprintf("%d%%", int(math.Round(pct)))
 }

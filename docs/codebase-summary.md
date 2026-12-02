@@ -44,7 +44,7 @@ ghglance/
 │   │   ├── punch_card.go                # punch-card (weekday × hour)
 │   │   ├── top_commit_repos.go          # top-commit-repos bar list
 │   │   ├── languages_by_size.go         # languages-by-size
-│   │   ├── bar_rows.go                  # writeBarRows — ranked-list rows shared by the bar-list cards
+│   │   ├── bar_rows.go                  # writeBarRows — ranked-list rows shared by the bar-list cards; language dots optional
 │   │   ├── donut_chart.go               # renderDonutCard — shared by language cards
 │   │   └── *_test.go                    # see "Test coverage"
 │   ├── theme/
@@ -100,7 +100,7 @@ type Card interface {
 `RenderAll` iterates `allCards`, writes each to `<outDir>/<themeID>/<Filename>`.
 
 Shared helpers:
-- `renderDonutCard` — language donut + legend (used by 3 language cards)
+- `renderDonutCard` — language donut + legend with whole percentages (used by the language cards)
 - `renderProductiveTime` — 24h bar chart (used by both productive-time cards)
 - `renderWeekday` — 7-bar day-of-week chart (used by both productive-weekday cards)
 - `renderContributions` — smooth area chart (used by both contributions cards)
@@ -134,7 +134,8 @@ commitHistoryQuery ──► Productive + Weekday + CommitsByLanguage (+ AllTime
 
 ## Test coverage
 
-- `internal/card/card_test.go` — `TestRenderAll` checks that every card filename it lists renders as a valid SVG; XML escape through real render pipeline; `formatInt` cases; `TestDonutSingleSlice` / `TestDonutEmpty` (donut edge cases); `TestCardsFitFrame` (renders every card against an adversarial profile and asserts text + coordinates stay in the 340×200 frame); `TestFitTitleFontSize` (pins the auto-shrink table for every real title); `TestNiceTicksCoversMax` (guards the `yMax ≥ dataMax` invariant so bars can't overflow chartH).
+- `internal/card/card_test.go` — `TestRenderAll` checks that every card filename it lists renders as a valid SVG; XML escape through real render pipeline; `formatInt` cases; `TestDonutSingleSlice` / `TestDonutEmpty` (donut edge cases); `TestCardsFitFrame` (renders every card against an adversarial profile and asserts text + coordinates stay in the 340×200 frame); `TestFitTitleFontSize` (pins the auto-shrink table for every real title); `TestNiceTicksCoversMax` (guards the `yMax ≥ dataMax` invariant so bars can't overflow chartH). `TestStatsLabels` and `TestOutsidePRsLayout` pin the stats row labels and the outside-PRs headline, muted line and dotless repo list.
+- `main_test.go` — `TestEmbedsTZData` guards the blank `time/tzdata` import that lets `-tz` resolve names the host zoneinfo lacks.
 - `internal/card/weekday_start_test.go` — `TestPadToWeekGridRotatesByWeekStart` (leading pad matches configured start day), `TestRenderWeekdayRespectsWeekStart` (bar order rotates with `WeekStart`), `TestRenderHeatmapLabelsRespectWeekStart` (heatmap row labels rotate accordingly), `TestRenderHeatmapMonthLabelsSkipPaddedCells`.
 - `internal/card/contributions_trim_test.go` — trimming the last-year series to a clean 13-month span, and empty input.
 - `internal/card/records_test.go` — each records helper (peak day and month, first active day, active days, account age, languages used) and the records card on a full and an empty profile.

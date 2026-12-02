@@ -15,7 +15,7 @@
         <label for="tz">Timezone</label>
         <input id="tz" name="tz" type="text" maxlength="64" value="{{.Form.TZ}}"
           {{if and (not .Meta) (not .Form.Submitted)}}data-autotz{{end}} aria-describedby="tz-hint" spellcheck="false">
-        <p class="hint" id="tz-hint">IANA name such as Asia/Saigon. Buckets commit hours on the productive-time cards.</p>
+        <p class="hint" id="tz-hint">IANA name such as Asia/Ho_Chi_Minh. Buckets commit hours on the commit-hour cards (punch card, productive-time).</p>
       </div>
 
       <div class="field">

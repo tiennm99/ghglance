@@ -30,7 +30,7 @@ jobs:
           user: ${{ github.repository_owner }}
           token: ${{ secrets.GHGLANCE_TOKEN }}
           themes: dracula,github_dark,tokyonight
-          tz: Asia/Saigon
+          tz: Asia/Ho_Chi_Minh
           # start_of_week: monday   # optional; default sunday — rotates heatmap rows + weekday bars
           include_forks: "false"
           include_private: "false"
@@ -53,22 +53,21 @@ Create one at <https://github.com/settings/tokens> → "Generate new token (clas
 ### Embedding in README
 
 ```md
-![profile](./output/dracula/profile-details.svg)
-![repos-per-language](./output/dracula/repos-per-language.svg)
-![most-commit-language](./output/dracula/most-commit-language.svg)
+![profile-details](./output/dracula/profile-details.svg)
 ![stats](./output/dracula/stats.svg)
-![productive-time](./output/dracula/productive-time.svg)
-![productive-weekday](./output/dracula/productive-weekday.svg)
-![contributions](./output/dracula/contributions.svg)
+![outside-prs](./output/dracula/outside-prs.svg)
+![top-commit-repos](./output/dracula/top-commit-repos.svg)
+![languages-by-size](./output/dracula/languages-by-size.svg)
+![most-commit-language](./output/dracula/most-commit-language.svg)
 ![contributions-heatmap](./output/dracula/contributions-heatmap.svg)
-![top-starred-repos](./output/dracula/top-starred-repos.svg)
-![streak](./output/dracula/streak.svg)
-![most-commit-language-all-time](./output/dracula/most-commit-language-all-time.svg)
-![productive-time-all-time](./output/dracula/productive-time-all-time.svg)
-![productive-weekday-all-time](./output/dracula/productive-weekday-all-time.svg)
-![contributions-all-time](./output/dracula/contributions-all-time.svg)
 ![contributions-by-year](./output/dracula/contributions-by-year.svg)
+![punch-card](./output/dracula/punch-card.svg)
+![records](./output/dracula/records.svg)
+![streak](./output/dracula/streak.svg)
+![top-starred-repos](./output/dracula/top-starred-repos.svg)
 ```
+
+These are the 12 headline cards; the README card table lists every card, older ones included.
 
 The Action commits SVGs to `output/<theme>/` on the default branch. GitHub serves them from the raw URL the README references.
 

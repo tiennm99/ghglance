@@ -12,16 +12,12 @@ query($login: String!, $after: String, $affiliations: [RepositoryAffiliation]) {
     id
     login
     name
-    bio
-    avatarUrl
     company
     location
     websiteUrl
     createdAt
     followers { totalCount }
-    following { totalCount }
     pullRequests { totalCount }
-    mergedPullRequests: pullRequests(states: MERGED) { totalCount }
     issues { totalCount }
     repositoriesContributedTo(
       first: 1
@@ -30,13 +26,8 @@ query($login: String!, $after: String, $affiliations: [RepositoryAffiliation]) {
     contributionsCollection {
       contributionYears
       totalCommitContributions
-      totalIssueContributions
-      totalPullRequestContributions
       totalPullRequestReviewContributions
-      totalRepositoryContributions
-      restrictedContributionsCount
       contributionCalendar {
-        totalContributions
         weeks {
           contributionDays {
             contributionCount
@@ -60,7 +51,6 @@ query($login: String!, $after: String, $affiliations: [RepositoryAffiliation]) {
         isPrivate
         isFork
         stargazerCount
-        forkCount
         primaryLanguage { name color }
         languages(first: 20, orderBy: { field: SIZE, direction: DESC }) {
           edges {
@@ -189,7 +179,7 @@ query($opened: String!, $merged: String!, $closed: String!, $open: String!, $aft
     pageInfo { hasNextPage endCursor }
     nodes {
       ... on PullRequest {
-        repository { nameWithOwner stargazerCount }
+        repository { nameWithOwner }
       }
     }
   }

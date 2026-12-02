@@ -39,7 +39,7 @@ jobs:
           ./ghglance \
             -user "${{ github.repository_owner }}" \
             -themes all \
-            -tz Asia/Saigon \
+            -tz Asia/Ho_Chi_Minh \
             -start-of-week monday \
             -include-org-repos \
             -out demo
@@ -95,14 +95,13 @@ jobs:
               row_pair outside-prs           top-commit-repos
               row_pair languages-by-size     most-commit-language
               row_pair contributions-heatmap contributions-by-year
-              row_pair punch-card            productive-time
-              row_pair records               streak
-              printf '<tr>'; cell top-starred-repos; printf '<td></td></tr>\n'
+              row_pair punch-card            records
+              row_pair streak                top-starred-repos
               printf '<tr><th colspan="2">Older cards, removed in the next major version</th></tr>\n'
               row_pair repos-per-language            most-commit-language-all-time
               row_pair contributions                 contributions-all-time
               row_pair productive-weekday            productive-weekday-all-time
-              printf '<tr>'; cell productive-time-all-time; printf '<td></td></tr>\n'
+              row_pair productive-time               productive-time-all-time
               printf '</table>\n\n</div>\n'
             } > "$out"
           done

@@ -17,11 +17,11 @@ Cards rendered:
 
 | # | Card | What it shows |
 | --- | --- | --- |
-| 0 | Profile details | Login (Name) title + Octicon-labelled rows for company, location, link, join date (with age), followers/following, repo count |
+| 0 | Profile details | Login (Name) title + Octicon-labelled rows for company, location, link, join date (with age), followers, repo count |
 | 1 | Repos per language *(older)* | Donut + legend: how many owned repos use each language as primary; forks count when `include_forks` is on. Superseded by #19 |
 | 2 | Top languages by commits (last year) | Donut + legend: last-year commits byte-weighted across each repo's language breakdown |
-| 3 | Stats | Stars, commits (lifetime and last year), total PRs with the share merged, issues, PR reviews (last year), other people's repos contributed to |
-| 4 | Productive time (last year) | 24-hour bar chart with axes, title includes `UTC±N.NN` |
+| 3 | Stats | Stars, commits (lifetime and last year), PRs, issues, PR reviews (last year), repos contributed to (every repo not owned by your own account, so your orgs' repos count) |
+| 4 | Productive time (last year) *(older)* | 24-hour bar chart with axes, title includes `UTC±N.NN`. Superseded by #17 |
 | 5 | Productive weekday (last year) *(older)* | 7-bar day-of-week chart, peak day highlighted. Superseded by #17 |
 | 6 | Monthly contributions (last year) *(older)* | Smooth monthly area chart, Y-axis mirrored both sides, `mm/yy` labels. The heatmap shows the same year |
 | 7 | Contributions heatmap | The last year's calendar as two stacked half-years of 7-row weeks; shades split at the quartiles of your active days, as GitHub's calendar does |
@@ -31,9 +31,9 @@ Cards rendered:
 | 11 | Productive time (all time) *(older)* | Same as #4 but over lifetime commits |
 | 12 | Productive weekday (all time) *(older)* | Same as #5 but over lifetime commits |
 | 13 | Monthly contributions (all time) *(older)* | Area chart across every active year, auto-thinned x-axis labels. #14 shows the same history |
-| 14 | Contributions by year | One bar per active year with its total, peak year highlighted, and the change over the last 365 days against the 365 before |
+| 14 | Contributions by year | One bar per active year with its total printed above it, peak year highlighted |
 | 15 | Records (all time) | Six personal-best rows: best day, best week, best month, busiest year, first contribution, most-committed repo ("Private repo" when it is private) |
-| 16 | **Outside PRs (last year)** | Your PRs to public repos you don't own: merged, merge rate, open now, opened and closed counts, and the repos that merged the most. See [`own_owners`](#outside-prs) |
+| 16 | **Outside PRs (last year)** | Your PRs to public repos you don't own: merged and merge rate, then opened, closed and still-open counts and how many repos merged them, and the repos that merged the most. See [`own_owners`](#outside-prs) |
 | 17 | **Punch card (last year)** | Weekday × hour grid of commits, dot area proportional to count |
 | 18 | **Top repos by commits (last year)** | The 7 repos you committed to most, with counts; other people's repos show their owner, and private repos show as "Private repo" |
 | 19 | **Languages by code size** | Donut + legend: linguist bytes per language across your own non-fork repos |
@@ -53,9 +53,8 @@ Live render against the author's profile, committed by [`.github/workflows/demo.
 <tr><td><img src="./demo/dracula/outside-prs.svg" alt="outside-prs" /></td><td><img src="./demo/dracula/top-commit-repos.svg" alt="top-commit-repos" /></td></tr>
 <tr><td><img src="./demo/dracula/languages-by-size.svg" alt="languages-by-size" /></td><td><img src="./demo/dracula/most-commit-language.svg" alt="most-commit-language" /></td></tr>
 <tr><td><img src="./demo/dracula/contributions-heatmap.svg" alt="contributions-heatmap" /></td><td><img src="./demo/dracula/contributions-by-year.svg" alt="contributions-by-year" /></td></tr>
-<tr><td><img src="./demo/dracula/punch-card.svg" alt="punch-card" /></td><td><img src="./demo/dracula/productive-time.svg" alt="productive-time" /></td></tr>
-<tr><td><img src="./demo/dracula/records.svg" alt="records" /></td><td><img src="./demo/dracula/streak.svg" alt="streak" /></td></tr>
-<tr><td><img src="./demo/dracula/top-starred-repos.svg" alt="top-starred-repos" /></td><td></td></tr>
+<tr><td><img src="./demo/dracula/punch-card.svg" alt="punch-card" /></td><td><img src="./demo/dracula/records.svg" alt="records" /></td></tr>
+<tr><td><img src="./demo/dracula/streak.svg" alt="streak" /></td><td><img src="./demo/dracula/top-starred-repos.svg" alt="top-starred-repos" /></td></tr>
 </table>
 
 </div>
@@ -90,7 +89,7 @@ jobs:
           user: ${{ github.repository_owner }}
           token: ${{ secrets.GHGLANCE_TOKEN }}   # classic PAT with read:user + repo
           themes: dracula,github_dark,tokyonight
-          tz: Asia/Saigon
+          tz: Asia/Ho_Chi_Minh
           include_forks: "true"
           include_private: "true"
           include_org_repos: "false"  # "true" also counts org repos you administer (token needs read:org)
@@ -111,7 +110,6 @@ Then embed the cards in your `README.md`:
 ![contributions-heatmap](./output/dracula/contributions-heatmap.svg)
 ![contributions-by-year](./output/dracula/contributions-by-year.svg)
 ![punch-card](./output/dracula/punch-card.svg)
-![productive-time](./output/dracula/productive-time.svg)
 ![records](./output/dracula/records.svg)
 ![streak](./output/dracula/streak.svg)
 ![top-starred-repos](./output/dracula/top-starred-repos.svg)
@@ -128,7 +126,7 @@ included, so any of them can be embedded the same way.
 | `token`            | `${{ github.token }}`            | PAT with `read:user` + `repo` for private repo stats                    |
 | `out`              | `output`                         | Output directory                                                        |
 | `themes`           | `dracula`                        | Comma-separated theme ids, or `all`                                     |
-| `tz`               | `UTC`                            | IANA tz for the productive-time card (e.g. `Asia/Saigon`)               |
+| `tz`               | `UTC`                            | IANA timezone for commit-hour cards (punch card, productive-time) |
 | `start_of_week`    | `sunday`                         | First day of week for heatmap rows and weekday bars (`sunday`…`saturday`) |
 | `top_repos`        | `0`                              | Optional cap on seed repos probed for commit history, keeping the most recently active ones (`0` = unlimited) |
 | `commits_per_repo` | `500`                            | Max commits sampled per repo, `0` = every commit (covers last-year and all-time aggregates) |
@@ -161,7 +159,7 @@ Then:
 
 ```sh
 export GITHUB_TOKEN=ghp_xxx
-ghglance -user tiennm99 -themes dracula,github_dark -tz Asia/Saigon -out output
+ghglance -user tiennm99 -themes dracula,github_dark -tz Asia/Ho_Chi_Minh -out output
 ```
 
 Add `-include-org-repos` to also count org-owned repos you administer:
@@ -183,7 +181,7 @@ ghglance -user tiennm99 -themes dracula -own-owners "@orgs,my-alt-account" -out 
 | `-token`            | `$GITHUB_TOKEN` | Personal access token (not used by `-serve`)                           |
 | `-out`              | `output`        | Output directory (`<out>/<theme>/…svg`)                                |
 | `-themes`           | `dracula`       | Comma-separated theme ids, or `all`                                    |
-| `-tz`               | `Local`         | IANA timezone for productive-time cards                                |
+| `-tz`               | `Local`         | IANA timezone for commit-hour cards (punch card, productive-time) |
 | `-start-of-week`    | `sunday`        | First day of week for heatmap rows and weekday bars (`sunday`…`saturday`) |
 | `-top-repos`        | `0`             | Optional cap on seed repos probed, keeping the most recently active ones (`0` = unlimited) |
 | `-commits-per-repo` | `500`           | Max commits sampled per repo, `0` = every commit                       |

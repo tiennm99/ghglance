@@ -35,7 +35,7 @@ func (topStarredReposCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error)
 	for i, r := range repos {
 		rows[i] = barRow{color: r.PrimaryColor, name: r.Name, value: r.Stars, label: formatInt(r.Stars) + " ★"}
 	}
-	writeBarRows(&b, rows, 55, t)
+	writeBarRows(&b, rows, 55, true, t)
 	b.WriteString(footer)
 	return []byte(b.String()), nil
 }

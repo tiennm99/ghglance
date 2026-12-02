@@ -7,30 +7,25 @@ type Profile struct {
 	ID        string
 	Login     string
 	Name      string
-	Bio       string
-	AvatarURL string
 	Company   string
 	Location  string
 	Website   string
 	CreatedAt time.Time
 
 	Followers int
-	Following int
 	// RepoCount is how many repos survived the fetch filters, so it tracks
 	// -include-forks / -include-private / -include-org-repos rather than
 	// GitHub's public-only publicRepos count.
 	RepoCount int
 
 	// Totals for the stats card.
-	TotalStars                 int
-	TotalForks                 int
-	TotalCommits               int // last year, from contributionsCollection
-	TotalCommitsAllTime        int // sum across contributionYears
-	TotalPRs                   int
-	TotalIssues                int
-	TotalReviews               int
-	TotalContributedTo         int
-	TotalContributionsLastYear int // contributionCalendar.totalContributions + restrictedContributionsCount (last year)
+	TotalStars          int
+	TotalCommits        int // last year, from contributionsCollection
+	TotalCommitsAllTime int // sum across contributionYears
+	TotalPRs            int
+	TotalIssues         int
+	TotalReviews        int
+	TotalContributedTo  int
 
 	// Count of owned repos grouped by primary language, sorted desc by Value.
 	ReposByLanguage []LangStat
@@ -67,7 +62,7 @@ type Profile struct {
 	DailyContributionsAllTime []DailyContribution
 
 	// TopRepos are owned non-fork repos sorted by stargazer count desc,
-	// populated by FetchProfile. Used for the profile's stars/forks totals
+	// populated by FetchProfile. Used for the profile's stars total
 	// and the repos-per-language card.
 	TopRepos []RepoInfo
 
@@ -84,7 +79,7 @@ type Profile struct {
 	ContributionYears []int
 
 	// UTCOffsetLabel is the configured timezone rendered as "UTC±N.NN" for
-	// display on time-based cards (e.g. "UTC+7.00" for Asia/Saigon). Filled
+	// display on time-based cards (e.g. "UTC+7.00" for Asia/Ho_Chi_Minh). Filled
 	// by the CLI after loading -tz.
 	UTCOffsetLabel string
 
@@ -94,10 +89,6 @@ type Profile struct {
 	// it to time.Monday (or any other weekday) without touching the data —
 	// only the presentation order changes.
 	WeekStart time.Weekday
-
-	// TotalMergedPRs counts the user's merged PRs, all time; with TotalPRs
-	// it gives the merge rate on the stats card.
-	TotalMergedPRs int
 
 	// LanguagesBySize sums linguist bytes per language across owned non-fork
 	// repos, sorted desc. Forks are left out whatever -include-forks says:
@@ -146,7 +137,6 @@ type OutsidePRs struct {
 // OutsideRepo is one outside repo and how many of the user's PRs it merged.
 type OutsideRepo struct {
 	NameWithOwner string
-	Stars         int
 	Merged        int
 }
 
@@ -194,7 +184,6 @@ type repoNode struct {
 	IsPrivate      bool   `json:"isPrivate"`
 	IsFork         bool   `json:"isFork"`
 	StargazerCount int    `json:"stargazerCount"`
-	ForkCount      int    `json:"forkCount"`
 	// ViewerPermission is only requested by profileQuery, where it separates
 	// org repos the user administers from ones they merely have access to.
 	ViewerPermission string `json:"viewerPermission"`

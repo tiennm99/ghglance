@@ -11,6 +11,10 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	// Embedded IANA database as the fallback when the host's zoneinfo is
+	// missing or trimmed: GitHub runners lack legacy names such as
+	// Asia/Saigon, and without this -tz silently fell back to UTC there.
+	_ "time/tzdata"
 
 	"github.com/tiennm99/ghglance/internal/card"
 	"github.com/tiennm99/ghglance/internal/github"
@@ -24,7 +28,7 @@ func main() {
 		token          = flag.String("token", os.Getenv("GITHUB_TOKEN"), "GitHub token (or env GITHUB_TOKEN); not used by -serve, which runs every generation on the visitor's sign-in or pasted token")
 		out            = flag.String("out", "output", "output directory")
 		themesFlag     = flag.String("themes", "dracula", "comma-separated theme ids, or 'all'")
-		tzName         = flag.String("tz", "Local", "timezone for productive-time card (IANA name, e.g. Asia/Saigon)")
+		tzName         = flag.String("tz", "Local", "IANA timezone for commit-hour cards (punch card, productive-time), e.g. Asia/Ho_Chi_Minh")
 		topRepos       = flag.Int("top-repos", 0, "optional cap on seed repos probed for commit history, keeping the most recently active ones (0 = unlimited)")
 		perRepo        = flag.Int("commits-per-repo", 500, "max commits sampled per repo, 0 = every commit (covers both last-year and all-time aggregates)")
 		includeForks   = flag.Bool("include-forks", true, "include forked repos in stats and commit probing")

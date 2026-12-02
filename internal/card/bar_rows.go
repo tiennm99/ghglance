@@ -7,8 +7,8 @@ import (
 	"github.com/tiennm99/ghglance/internal/theme"
 )
 
-// barRow is one line of a ranked list: a colored dot, a name, a bar sized
-// against the list's largest value, and the value printed on the right.
+// barRow is one line of a ranked list: an optional colored dot, a name, a bar
+// sized against the list's largest value, and the value printed on the right.
 type barRow struct {
 	color string // dot color; empty falls back to the accent
 	name  string
@@ -30,18 +30,25 @@ const (
 )
 
 // writeBarRows draws rows starting at baseline y0, one every barRowDY px.
-func writeBarRows(b *strings.Builder, rows []barRow, y0 int, t theme.Theme) {
+// withDots draws each row's language dot; a list whose dots would all share
+// one color passes false, and its names start where the dot would sit.
+func writeBarRows(b *strings.Builder, rows []barRow, y0 int, withDots bool, t theme.Theme) {
 	maxVal := 1
 	for _, r := range rows {
 		maxVal = max(maxVal, r.value)
 	}
 	for i, r := range rows {
 		y := y0 + i*barRowDY
+		nameX := barRowX
+		if withDots {
+			fmt.Fprintf(b, `
+  <circle cx="%d" cy="%d" r="4" fill="%s"/>`,
+				barRowX+4, y-4, colorOrAccent(r.color, t.Accent))
+			nameX = barRowX + 14
+		}
 		fmt.Fprintf(b, `
-  <circle cx="%d" cy="%d" r="4" fill="%s"/>
   <text x="%d" y="%d" font-size="%d" fill="%s">%s</text>`,
-			barRowX+4, y-4, colorOrAccent(r.color, t.Accent),
-			barRowX+14, y, fontBody, t.Text, escapeXML(truncate(r.name, barRowNameMax)))
+			nameX, y, fontBody, t.Text, escapeXML(truncate(r.name, barRowNameMax)))
 
 		bw := float64(barRowBarW) * float64(r.value) / float64(maxVal)
 		fmt.Fprintf(b, `

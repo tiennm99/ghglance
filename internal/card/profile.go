@@ -91,7 +91,7 @@ func buildProfileRows(p *github.Profile) []profileRow {
 	}
 	rows = append(rows, profileRow{
 		icon:  iconPeople,
-		value: fmt.Sprintf("%s followers · %s following", formatInt(p.Followers), formatInt(p.Following)),
+		value: fmt.Sprintf("%s followers", formatInt(p.Followers)),
 	})
 	rows = append(rows, profileRow{
 		icon:  iconRepos,

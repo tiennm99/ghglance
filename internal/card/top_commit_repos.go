@@ -38,7 +38,7 @@ func (topCommitReposCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) 
 			label: formatInt(rc.Commits),
 		}
 	}
-	writeBarRows(&b, rows, 55, t)
+	writeBarRows(&b, rows, 55, true, t)
 	b.WriteString(footer)
 	return []byte(b.String()), nil
 }

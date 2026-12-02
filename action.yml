@@ -24,7 +24,7 @@ inputs:
     required: false
     default: dracula
   tz:
-    description: IANA timezone for the productive-time heatmap (e.g. Asia/Saigon)
+    description: IANA timezone for commit-hour cards (punch card, productive-time), e.g. Asia/Ho_Chi_Minh
     required: false
     default: UTC
   start_of_week:

@@ -31,13 +31,16 @@ func (statsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	)
 
 	rows := []statRow{
-		{iconStar, "Total Stars", formatInt(p.TotalStars)},
-		{iconCommit, "Total Commits (all time)", formatInt(p.TotalCommitsAllTime)},
-		{iconCommit, "Total Commits (last year)", formatInt(p.TotalCommits)},
-		{iconPR, "Total PRs", prValue(p.TotalPRs, p.TotalMergedPRs)},
-		{iconIssue, "Total Issues", formatInt(p.TotalIssues)},
+		{iconStar, "Stars", formatInt(p.TotalStars)},
+		{iconCommit, "Commits (all time)", formatInt(p.TotalCommitsAllTime)},
+		{iconCommit, "Commits (last year)", formatInt(p.TotalCommits)},
+		{iconPR, "PRs", formatInt(p.TotalPRs)},
+		{iconIssue, "Issues", formatInt(p.TotalIssues)},
 		{iconReview, "PR Reviews (last year)", formatInt(p.TotalReviews)},
-		{iconRepos, "Contributed to (others' repos)", formatInt(p.TotalContributedTo)},
+		// GitHub's repositoriesContributedTo leaves out only repos the user
+		// account owns; repos of the user's orgs still count, so the label
+		// must not claim "others' repos".
+		{iconRepos, "Repos contributed to", formatInt(p.TotalContributedTo)},
 	}
 
 	var b strings.Builder
@@ -57,12 +60,4 @@ func (statsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 
 	b.WriteString(footer)
 	return []byte(b.String()), nil
-}
-
-// prValue prints the PR total with the share that was merged.
-func prValue(total, merged int) string {
-	if total <= 0 {
-		return formatInt(total)
-	}
-	return fmt.Sprintf("%s (%d%% merged)", formatInt(total), (100*merged+total/2)/total)
 }

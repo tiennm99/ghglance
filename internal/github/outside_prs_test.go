@@ -13,7 +13,7 @@ func outsideReply(t *testing.T, opened, merged, closed, open int, repos []string
 	t.Helper()
 	nodes := make([]any, len(repos))
 	for i, r := range repos {
-		nodes[i] = map[string]any{"repository": map[string]any{"nameWithOwner": r, "stargazerCount": 5}}
+		nodes[i] = map[string]any{"repository": map[string]any{"nameWithOwner": r}}
 	}
 	return dataReply(t, map[string]any{
 		"opened": map[string]any{"issueCount": opened},
