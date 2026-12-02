@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="340" height="200" viewBox="0 0 340 200" font-family="'Segoe UI', Ubuntu, Sans-Serif">
   <rect x="0.5" y="0.5" width="339" height="199" rx="6" fill="#282a36" stroke="#282a36" stroke-opacity="1.00"/>
   <text x="20" y="30" font-size="15" font-weight="600" fill="#ff79c6">Outside PRs (last year)</text>
-  <text x="110" y="64" font-size="24" font-weight="700" fill="#bd93f9" text-anchor="middle">27</text>
-  <text x="110" y="80" font-size="10" fill="#6272a4" text-anchor="middle">Merged</text>
-  <text x="230" y="64" font-size="24" font-weight="700" fill="#bd93f9" text-anchor="middle">77%</text>
-  <text x="230" y="80" font-size="10" fill="#6272a4" text-anchor="middle">Merge rate</text>
-  <text x="170" y="100" font-size="10" fill="#6272a4" text-anchor="middle">67 opened · 8 closed · 33 open · merged in 11 repos</text>
+  <text x="110" y="64" font-size="24" font-weight="700" fill="#bd93f9" text-anchor="middle">28</text>
+  <text x="110" y="80" font-size="10" fill="#ffb86c" text-anchor="middle">Merged</text>
+  <text x="230" y="64" font-size="24" font-weight="700" fill="#bd93f9" text-anchor="middle">78%</text>
+  <text x="230" y="80" font-size="10" fill="#ffb86c" text-anchor="middle">Merge rate</text>
+  <text x="170" y="100" font-size="10" fill="#ffb86c" text-anchor="middle">8 closed unmerged · 32 open · merged in 12 repos</text>
   <text x="20" y="122" font-size="12" fill="#ffb86c">zfoo-project/zfoo</text>
   <rect x="196" y="114" width="66" height="10" rx="3" fill="#bd93f9" fill-opacity="0.15"/>
   <rect x="196" y="114" width="66.00" height="10" rx="3" fill="#bd93f9"/>
   <text x="334" y="122" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">9</text>
-  <text x="20" y="142" font-size="12" fill="#ffb86c">datafaker-net/datafak…</text>
+  <text x="20" y="142" font-size="12" fill="#ffb86c">datafaker-net/datafaker</text>
   <rect x="196" y="134" width="66" height="10" rx="3" fill="#bd93f9" fill-opacity="0.15"/>
   <rect x="196" y="134" width="44.00" height="10" rx="3" fill="#bd93f9"/>
   <text x="334" y="142" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">6</text>

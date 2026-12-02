@@ -7,10 +7,10 @@
   <rect x="196" y="47" width="66.00" height="10" rx="3" fill="#ffc600"/>
   <text x="334" y="55" font-size="12" font-weight="600" fill="#ffc600" text-anchor="end">1,685</text>
   <circle cx="24" cy="71" r="4" fill="#f1e05a"/>
-  <text x="34" y="75" font-size="12" fill="#0088ff">Private repo</text>
+  <text x="34" y="75" font-size="12" fill="#0088ff">(private repo)</text>
   <rect x="196" y="67" width="66" height="10" rx="3" fill="#ffc600" fill-opacity="0.15"/>
-  <rect x="196" y="67" width="38.11" height="10" rx="3" fill="#ffc600"/>
-  <text x="334" y="75" font-size="12" font-weight="600" fill="#ffc600" text-anchor="end">973</text>
+  <rect x="196" y="67" width="38.15" height="10" rx="3" fill="#ffc600"/>
+  <text x="334" y="75" font-size="12" font-weight="600" fill="#ffc600" text-anchor="end">974</text>
   <circle cx="24" cy="91" r="4" fill="#f1e05a"/>
   <text x="34" y="95" font-size="12" fill="#0088ff">blog</text>
   <rect x="196" y="87" width="66" height="10" rx="3" fill="#ffc600" fill-opacity="0.15"/>
