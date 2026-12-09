@@ -386,7 +386,7 @@
   <rect x="255" y="181" width="8" height="8" rx="1.5" fill="#943f8c"><title>2026-12-06 — 15</title></rect>
   <rect x="264" y="127" width="8" height="8" rx="1.5" fill="#ff64da"><title>2026-12-07 — 91</title></rect>
   <rect x="264" y="136" width="8" height="8" rx="1.5" fill="#ff64da"><title>2026-12-08 — 104</title></rect>
-  <rect x="264" y="145" width="8" height="8" rx="1.5" fill="#ff64da"><title>2026-12-09 — 65</title></rect>
+  <rect x="264" y="145" width="8" height="8" rx="1.5" fill="#ff64da"><title>2026-12-09 — 66</title></rect>
   <text x="330" y="100" font-size="20" font-weight="700" fill="#ff64da" text-anchor="end">13k</text>
   <text x="330" y="114" font-size="10" fill="#ffffff" text-anchor="end">total</text>
 </svg>
