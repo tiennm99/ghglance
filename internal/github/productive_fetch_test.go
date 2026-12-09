@@ -120,7 +120,7 @@ func TestFetchProductiveBucketsPaginatesAndStopsAtCap(t *testing.T) {
 
 	p := &Profile{Login: "tiennm99", ID: "U_1"}
 	repo := RepoInfo{Name: "ghglance", Languages: []LangEdge{{Name: "Go", Color: "#go", Bytes: 10}}}
-	if err := c.FetchProductive(context.Background(), p, []RepoInfo{repo}, saigon, 3); err != nil {
+	if err := c.FetchProductive(context.Background(), p, []RepoInfo{repo}, saigon, 3, CommitterDate); err != nil {
 		t.Fatalf("FetchProductive: %v", err)
 	}
 
@@ -168,7 +168,7 @@ func TestFetchProductiveReadsPastOutOfOrderDates(t *testing.T) {
 
 	p := &Profile{Login: "tiennm99", ID: "U_1"}
 	repo := RepoInfo{Name: "merged", Languages: []LangEdge{{Name: "Go", Color: "#go", Bytes: 10}}}
-	if err := c.FetchProductive(context.Background(), p, []RepoInfo{repo}, time.UTC, 0); err != nil {
+	if err := c.FetchProductive(context.Background(), p, []RepoInfo{repo}, time.UTC, 0, CommitterDate); err != nil {
 		t.Fatalf("FetchProductive: %v", err)
 	}
 	if got := len(f.callsFor(commitHistoryQuery)); got != 3 {
@@ -183,7 +183,7 @@ func TestFetchProductiveKeepsLanguageTotalsWhenALaterRepoFails(t *testing.T) {
 	recent := time.Now().UTC().AddDate(0, 0, -1)
 	c, _ := newFakeClient(t, func(call fakeCall) fakeReply {
 		if call.str("repo") == "broken" {
-			return fakeReply{Status: 502, Body: "bad gateway"}
+			return fakeReply{Status: 500, Body: "server error"}
 		}
 		return historyReply(t, []time.Time{recent}, false, "")
 	})
@@ -193,7 +193,7 @@ func TestFetchProductiveKeepsLanguageTotalsWhenALaterRepoFails(t *testing.T) {
 		{Name: "ok", Languages: []LangEdge{{Name: "Go", Color: "#go", Bytes: 10}}},
 		{Name: "broken", Languages: []LangEdge{{Name: "Go", Color: "#go", Bytes: 10}}},
 	}
-	if err := c.FetchProductive(context.Background(), p, repos, time.UTC, 0); err == nil {
+	if err := c.FetchProductive(context.Background(), p, repos, time.UTC, 0, CommitterDate); err == nil {
 		t.Fatal("want the failing repo's error")
 	}
 	if p.PunchCard[recent.Weekday()][recent.Hour()] != 1 {

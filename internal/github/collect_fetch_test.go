@@ -89,7 +89,7 @@ func TestCollectStrictTurnsStageFailuresIntoErrors(t *testing.T) {
 		wantErr       string
 	}{
 		"window without user data": {aprilNoUser: true, wantErr: "fetch all-time contributions"},
-		"commit history failure":   {historyStatus: 502, wantErr: "fetch commit history"},
+		"commit history failure":   {historyStatus: 500, wantErr: "fetch commit history"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -110,7 +110,7 @@ func TestCollectStrictTurnsStageFailuresIntoErrors(t *testing.T) {
 }
 
 func TestCollectWarnsAndReturnsPartialProfileWhenNotStrict(t *testing.T) {
-	c, _ := newFixtureClient(t, collectFake(t, true, 502))
+	c, _ := newFixtureClient(t, collectFake(t, true, 500))
 	var warnings []string
 	p, err := Collect(context.Background(), c, "tiennm99", CollectConfig{
 		Warnf: func(f string, a ...any) { warnings = append(warnings, fmt.Sprintf(f, a...)) },
@@ -131,7 +131,7 @@ func TestCollectKeepsOutsidePRFailureNonFatalUnderStrict(t *testing.T) {
 	base := collectFake(t, false, 0)
 	c, _ := newFixtureClient(t, func(call fakeCall) fakeReply {
 		if call.Query == outsidePRsQuery {
-			return fakeReply{Status: 502, Body: "search down"}
+			return fakeReply{Status: 500, Body: "search down"}
 		}
 		return base(call)
 	})
@@ -164,7 +164,7 @@ func orgVisibilityFake(t *testing.T, members, public []string) func(fakeCall) fa
 			return orgsReply(t, members...)
 		case "GET /users/tiennm99/orgs?per_page=100":
 			if public == nil {
-				return fakeReply{Status: 502, Body: "bad gateway"}
+				return fakeReply{Status: 500, Body: "server error"}
 			}
 			return publicOrgsReply(t, public...)
 		}

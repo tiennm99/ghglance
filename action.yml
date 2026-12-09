@@ -39,6 +39,20 @@ inputs:
     description: Max last-year commits sampled per repo, `0` for every commit from the last year
     required: false
     default: "500"
+  strict:
+    description: |
+      Fail the step instead of writing cards when any fetch stage fails, so a partial fetch
+      never replaces the cards of an earlier complete run (with commit_changes, nothing is
+      committed). Off by default: a partial fetch then writes the cards it has and warns.
+    required: false
+    default: "false"
+  author_date:
+    description: |
+      Date commits on the punch card and most-commit-language card by author date (when the
+      change was written) instead of commit date (when it last landed; rebases, amends and
+      squash merges move it). Off by default because it changes both cards' numbers.
+    required: false
+    default: "false"
   timeout:
     description: |
       Overall deadline for fetching data, as a Go duration (e.g. 45m, 1h30m); 0 = no limit.

@@ -15,6 +15,8 @@ start_of_week="${INPUT_START_OF_WEEK:-sunday}"
 top_repos="${INPUT_TOP_REPOS:-0}"
 commits_per_repo="${INPUT_COMMITS_PER_REPO:-500}"
 timeout="${INPUT_TIMEOUT:-30m}"
+strict="${INPUT_STRICT:-false}"
+author_date="${INPUT_AUTHOR_DATE:-false}"
 include_forks="${INPUT_INCLUDE_FORKS:-true}"
 include_private="${INPUT_INCLUDE_PRIVATE:-true}"
 include_org_repos="${INPUT_INCLUDE_ORG_REPOS:-false}"
@@ -44,6 +46,8 @@ ghglance \
   -top-repos "$top_repos" \
   -commits-per-repo "$commits_per_repo" \
   -timeout "$timeout" \
+  -strict="$strict" \
+  -author-date="$author_date" \
   -include-forks="$include_forks" \
   -include-private="$include_private" \
   -include-org-repos="$include_org_repos" \

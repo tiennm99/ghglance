@@ -13,7 +13,8 @@ ghglance/
 ├── go.mod                               # Module declaration; no external deps
 ├── internal/
 │   ├── github/                          # GraphQL client + fetchers + models
-│   │   ├── client.go                    # HTTP POST to /graphql, error decoding
+│   │   ├── client.go                    # HTTP POST to /graphql, error decoding, retries
+│   │   ├── stats.go                     # request count and rate-limit reading for the run summary
 │   │   ├── queries.go                   # profileQuery, commitHistoryQuery, contributionYearQuery, topCommitReposQuery, orgsQuery, outsidePRsQuery
 │   │   ├── model.go                     # Profile, RepoInfo, LangStat, LangEdge, DailyContribution
 │   │   ├── collect.go                   # Collect (fetch sequence for CLI + web), TokenInfo, UTCOffsetLabel, ParseWeekday
@@ -139,6 +140,7 @@ commitHistoryQuery (paged to the year boundary) ──► PunchCard + CommitsByL
 - `internal/github/productive_fetch_test.go` — commit attribution, `FetchProductive` pagination and commit cap, out-of-order commit dates and the stop at the first page with no last-year commit, and language totals kept when a later repo fails.
 - `internal/github/contributions_fetch_test.go` — `FetchContributionsAllTime` month fallback for a saturated quarter, the month ceiling warning, windows without user data, and dropping seed repos with no window in the last year. These tests pin `Client.now` so their fixed years stay inside the window.
 - `internal/github/collect_fetch_test.go` — `Collect` top-repos cap, strict stage failures, and partial profiles with warnings.
+- `internal/github/reliability_test.go` — resends after 502/503/504 (GraphQL and REST) and giving up after three tries, request and rate-limit stats shared by client copies, skipping a `NOT_FOUND` seed repo without naming it, stopping on other GraphQL errors, author-date versus commit-date bucketing, and `StrictCardStages`.
 - `internal/theme/theme_test.go` — theme data.
 - `internal/web/web_test.go` — validation, form parsing, store publish/sweep/expiry and path safety, queue dedup and token-owner rules, handlers, rate limiter and client keys. A fake `Fetcher` stands in for GitHub.
 - `internal/web/oauth_test.go` — the sign-in flow against a fake GitHub OAuth server (`httptest.NewServer`): scopes, state and cookie checks, expiry, the pending-sign-in caps, scope downgrades and wider grants, and token revocation.

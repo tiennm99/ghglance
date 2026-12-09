@@ -17,6 +17,7 @@ type productiveGQL struct {
 					} `json:"pageInfo"`
 					Nodes []struct {
 						CommittedDate string `json:"committedDate"`
+						AuthoredDate  string `json:"authoredDate"`
 					} `json:"nodes"`
 				} `json:"history"`
 			} `json:"target"`
@@ -42,6 +43,19 @@ func reachedCommitCap(seen, maxPerRepo int) bool {
 	return seen >= maxPerRepo
 }
 
+// CommitDate picks which of a commit's two timestamps dates it on the
+// commit-based cards.
+type CommitDate int
+
+const (
+	// CommitterDate is when the commit was last written to history; a
+	// rebase, amend or cherry-pick moves it. The default.
+	CommitterDate CommitDate = iota
+	// AuthorDate is when the change was first written, which a rebase keeps,
+	// so the punch card shows the hours the work was done.
+	AuthorDate
+)
+
 // FetchProductive paginates the default-branch commit history (authored by
 // the target user) for each repo, counting commits from the last year up to
 // maxPerRepo of them (0 = all), and fills the last-year commit aggregates on
@@ -50,8 +64,14 @@ func reachedCommitCap(seen, maxPerRepo int) bool {
 // Paging a repo stops at the first page that holds no last-year commit, so
 // a long history costs one page past the year boundary instead of a walk to
 // its first commit; out-of-order dates within a page still count. loc is
-// applied to CommittedDate so the punch card reflects the user's timezone.
-func (c *Client) FetchProductive(ctx context.Context, p *Profile, repos []RepoInfo, loc *time.Location, maxPerRepo int) error {
+// applied to the chosen date so the punch card reflects the user's timezone;
+// dateBy picks that date and also decides which commits fall in the last
+// year.
+//
+// A repo the API reports as not found (deleted or renamed since it was
+// listed) is skipped and the walk goes on; the skips are reported as one
+// count, without names, since run logs may be public while the repos are not.
+func (c *Client) FetchProductive(ctx context.Context, p *Profile, repos []RepoInfo, loc *time.Location, maxPerRepo int, dateBy CommitDate) error {
 	if loc == nil {
 		loc = time.UTC
 	}
@@ -62,10 +82,15 @@ func (c *Client) FetchProductive(ctx context.Context, p *Profile, repos []RepoIn
 
 	// Build the language aggregate on every exit path, so an error part-way
 	// through leaves it as partially filled as the punch card.
+	skipped := 0
 	defer func() {
 		p.CommitsByLanguage = sortLangStats(langTotals, langColor)
+		if skipped > 0 {
+			c.warn("skipped %d seed repo(s) the API could not find (deleted or renamed)", skipped)
+		}
 	}()
 
+repoLoop:
 	for _, repo := range repos {
 		// Precompute the repo's total language bytes once; attributeCommit
 		// reuses it for every commit instead of re-summing ~10 edges per
@@ -93,6 +118,10 @@ func (c *Client) FetchProductive(ctx context.Context, p *Profile, repos []RepoIn
 
 			var resp productiveGQL
 			if err := c.query(ctx, commitHistoryQuery, vars, &resp); err != nil {
+				if repositoryNotFound(err) {
+					skipped++
+					continue repoLoop
+				}
 				return err
 			}
 			if resp.Repository == nil || resp.Repository.DefaultBranchRef == nil ||
@@ -102,7 +131,11 @@ func (c *Client) FetchProductive(ctx context.Context, p *Profile, repos []RepoIn
 			h := resp.Repository.DefaultBranchRef.Target.History
 			inWindow := false
 			for _, n := range h.Nodes {
-				t, err := time.Parse(time.RFC3339, n.CommittedDate)
+				date := n.CommittedDate
+				if dateBy == AuthorDate {
+					date = n.AuthoredDate
+				}
+				t, err := time.Parse(time.RFC3339, date)
 				if err != nil {
 					continue
 				}

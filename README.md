@@ -103,6 +103,8 @@ jobs:
           include_org_repos: "false"  # "true" also counts org repos you administer (token needs read:org)
           own_owners: "@orgs"  # outside-PRs card: your orgs' repos are not outside (token needs read:org to see private memberships)
           timeout: "30m"  # fetch deadline; raise it for very large accounts with commits_per_repo: "0"
+          strict: "true"  # a failed fetch fails the step and keeps the last complete cards
+          author_date: "false"  # "true" dates commits by when they were written, not when they last landed
           commit_changes: "true"
 ```
 
@@ -178,6 +180,8 @@ To keep a long page short, fold the later lines under `<details>`:
 | `top_repos`        | `0`                              | Optional cap on seed repos probed for last-year commit history, keeping the most recently active ones (`0` = unlimited) |
 | `commits_per_repo` | `500`                            | Max last-year commits sampled per repo, `0` = every commit from the last year |
 | `timeout`          | `30m`                            | Overall fetch deadline as a Go duration, `0` = no limit; the job's `timeout-minutes` still caps the run |
+| `strict`           | `false`                          | Fail the step instead of writing cards when any fetch stage fails, so a partial fetch never replaces (or commits over) the last complete cards |
+| `author_date`      | `false`                          | Date commits on the punch card and most-commit-language card by author date instead of commit date; off by default because it changes both cards |
 | `include_forks`    | `true`                           | Include forked repos in stats and commit probing                        |
 | `include_private`  | `true`                           | Include private repos in repo lists, stars, languages and commit sampling (requires PAT with `repo` scope; silently no-op otherwise). Contribution totals reflect whatever the token can read; see [Tokens & permissions](#tokens--permissions) |
 | `include_org_repos`| `false`                          | Count org-owned repos you administer toward stars, repo count, languages, top-starred (needs `read:org`) |
@@ -222,6 +226,15 @@ not count, such as a second account:
 ghglance -user tiennm99 -themes dracula -own-owners "@orgs,my-alt-account" -out output
 ```
 
+Add `-strict` to get no cards rather than partial ones when a fetch stage
+fails, and `-author-date` to place commits on the punch card by when they were
+written rather than when they last landed (a rebase or squash merge moves the
+commit date, not the author date):
+
+```sh
+ghglance -user tiennm99 -themes dracula -strict -author-date -out output
+```
+
 | Flag                | Default         | Description                                                            |
 | ------------------- | --------------- | ---------------------------------------------------------------------- |
 | `-user`             | *(required)*    | GitHub username                                                        |
@@ -237,6 +250,8 @@ ghglance -user tiennm99 -themes dracula -own-owners "@orgs,my-alt-account" -out 
 | `-include-org-repos`| `false`         | Count org-owned repos you administer toward stars, repo count, languages, top-starred |
 | `-own-owners`       | `@orgs`         | Owners whose repos are not outside on the outside-PRs card, comma-separated; `@orgs` = your orgs the token can see, empty = only `-user` |
 | `-timeout`          | `30m`           | Overall fetch deadline (per generation job under `-serve`), `0` = no limit |
+| `-strict`           | `false`         | Exit with an error instead of writing cards when any fetch stage fails |
+| `-author-date`      | `false`         | Date commits on the punch card and most-commit-language card by author date instead of commit date |
 | `-list-themes`      |                 | Print available theme ids and exit                                     |
 | `-serve`            |                 | Run the [web UI](#run-the-web-ui) on this address (e.g. `:8080`) instead of generating once |
 | `-data-dir`         | `data`          | Web UI only: directory holding generated cards                         |
@@ -418,9 +433,10 @@ the Action still runs `entrypoint.sh`.
 - For per-file accuracy, a future `-accurate-languages` mode is planned (per-commit REST + go-enry).
 
 **Cost per run** (current defaults, typical user):
-- ~1 profile query + ~4 queries per active year (+3 for any quarter that saturates) + one commit-history page per 100 last-year commits in each recently active repo, plus one boundary page for a repo with older history, + 4 for the org lookup, top commit repos and outside PRs. A few years of history and a few dozen active repos come to **about 50-80 GraphQL calls**.
+- ~1 profile query + ~4 queries per active year (+3 for any quarter that saturates) + one commit-history page per 100 last-year commits in each recently active repo, plus one boundary page for a repo with older history, + 4 for the org lookup, top commit repos and outside PRs. A few years of history and a few dozen active repos come to **about 50-80 GraphQL calls**; a heavy account (9 years, 100+ repos active in the last year, `commits_per_repo: "0"`) makes about 275 and takes about 3 minutes. Each run prints its real count, time and rate-limit use on one line after the fetch.
 - Repos with no commits in the last year cost no commit-history call, and paging stops at the first page with no last-year commit, so `commits_per_repo: "0"` no longer walks a repo's whole history.
 - One REST call (your public org list). Well under the 5000 points/hr budget.
+- A 502, 503 or 504 from GitHub, or a dropped connection, is retried up to twice. A repo deleted or renamed since GitHub listed it is skipped with a count in the warnings. Any other failure leaves that stage partial with a warning, or fails the run under `strict`.
 
 ## Themes
 

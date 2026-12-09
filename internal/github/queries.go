@@ -67,7 +67,8 @@ query($login: String!, $after: String, $affiliations: [RepositoryAffiliation]) {
 // It deliberately passes no since: GitHub ends the walk at the first commit
 // older than since, like git log --since, so history with out-of-order
 // commit dates (merged or imported branches) loses newer commits behind an
-// old one. FetchProductive filters by date and stops paging itself.
+// old one. FetchProductive filters by date and stops paging itself. Both
+// dates come back so the caller can pick either without another query.
 const commitHistoryQuery = `
 query($owner: String!, $repo: String!, $userId: ID!, $after: String) {
   repository(owner: $owner, name: $repo) {
@@ -76,7 +77,7 @@ query($owner: String!, $repo: String!, $userId: ID!, $after: String) {
         ... on Commit {
           history(first: 100, after: $after, author: { id: $userId }) {
             pageInfo { hasNextPage endCursor }
-            nodes { committedDate }
+            nodes { committedDate authoredDate }
           }
         }
       }

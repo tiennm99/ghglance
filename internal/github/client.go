@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -27,11 +28,15 @@ type Client struct {
 	// warnf receives non-fatal notices (rate-limit sleeps, API ceilings).
 	// Nil discards them; Collect points it at CollectConfig.Warnf.
 	warnf func(format string, args ...any)
-	// sleep waits out a rate limit; nil means a real, ctx-aware wait.
+	// sleep waits out a rate limit or a transient-failure backoff; nil
+	// means a real, ctx-aware wait.
 	sleep func(ctx context.Context, d time.Duration) error
 	// now reads the clock that bounds the last-year window; nil means
 	// time.Now. Tests pin it so fixed fixture years stay inside the window.
 	now func() time.Time
+	// stats counts the requests sent; shared by copies of the client, so
+	// Collect's private copy still reports to the caller. Nil counts nothing.
+	stats *Stats
 }
 
 // clock returns the client's current time.
@@ -48,6 +53,7 @@ func NewClient(token string) *Client {
 	return &Client{
 		token: token,
 		http:  &http.Client{Timeout: 30 * time.Second},
+		stats: &Stats{},
 	}
 }
 
@@ -98,21 +104,16 @@ func (c *Client) queryHeader(ctx context.Context, q string, vars map[string]any,
 	}
 
 	for attempt := 0; attempt < 2; attempt++ {
-		req, err := c.newRequest(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+		resp, raw, err := c.do(ctx, func() (*http.Request, error) {
+			req, err := c.newRequest(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+			if err != nil {
+				return nil, err
+			}
+			req.Header.Set("Content-Type", "application/json")
+			return req, nil
+		})
 		if err != nil {
 			return nil, err
-		}
-		req.Header.Set("Content-Type", "application/json")
-
-		resp, err := c.http.Do(req)
-		if err != nil {
-			return nil, fmt.Errorf("http: %w", err)
-		}
-
-		raw, err := io.ReadAll(resp.Body)
-		_ = resp.Body.Close() // fully read already; a close error loses nothing
-		if err != nil {
-			return nil, fmt.Errorf("read body: %w", err)
 		}
 
 		if rateLimited(resp, raw) && attempt == 0 {
@@ -136,11 +137,7 @@ func (c *Client) queryHeader(ctx context.Context, q string, vars map[string]any,
 				}
 				continue
 			}
-			msgs := make([]string, 0, len(r.Errors))
-			for _, e := range r.Errors {
-				msgs = append(msgs, e.Message)
-			}
-			return nil, fmt.Errorf("graphql: %s", strings.Join(msgs, "; "))
+			return nil, &GraphQLError{Errors: r.Errors}
 		}
 		if out != nil {
 			if err := json.Unmarshal(r.Data, out); err != nil {
@@ -150,6 +147,103 @@ func (c *Client) queryHeader(ctx context.Context, q string, vars map[string]any,
 		return resp.Header, nil
 	}
 	return nil, fmt.Errorf("http: exceeded retry attempts")
+}
+
+// GraphQLError is a response whose errors list was not empty. It keeps each
+// error's type and path so callers can tell a missing repository from a
+// failure that should stop the run.
+type GraphQLError struct {
+	Errors []gqlError
+}
+
+func (e *GraphQLError) Error() string {
+	msgs := make([]string, 0, len(e.Errors))
+	for _, x := range e.Errors {
+		msgs = append(msgs, x.Message)
+	}
+	return "graphql: " + strings.Join(msgs, "; ")
+}
+
+// repositoryNotFound reports whether err is a GraphQL error made only of
+// NOT_FOUND errors on the top-level repository field: the repo was deleted,
+// renamed away or never existed, so skipping it loses nothing.
+func repositoryNotFound(err error) bool {
+	var gerr *GraphQLError
+	if !errors.As(err, &gerr) || len(gerr.Errors) == 0 {
+		return false
+	}
+	for _, e := range gerr.Errors {
+		if e.Type != "NOT_FOUND" || len(e.Path) == 0 || e.Path[0] != "repository" {
+			return false
+		}
+	}
+	return true
+}
+
+// maxTransientAttempts bounds how often one request is sent when GitHub
+// answers 502, 503 or 504 (it returns these for queries that run past its
+// time limit) or the connection fails. Queries only read, so a resend is safe.
+const maxTransientAttempts = 3
+
+// transientBackoff is the wait before the nth resend (n from 1).
+func transientBackoff(n int) time.Duration {
+	return time.Duration(n) * 2 * time.Second
+}
+
+// do sends the request that build makes and reads its body, resending it
+// after a transient failure up to maxTransientAttempts times in all. Rate
+// limits are not transient here: the callers wait those out themselves.
+func (c *Client) do(ctx context.Context, build func() (*http.Request, error)) (*http.Response, []byte, error) {
+	var lastErr error
+	for attempt := 1; ; attempt++ {
+		req, err := build()
+		if err != nil {
+			return nil, nil, err
+		}
+		c.stats.request()
+		resp, err := c.http.Do(req)
+		if err == nil {
+			raw, rerr := io.ReadAll(resp.Body)
+			_ = resp.Body.Close() // fully read already; a close error loses nothing
+			switch {
+			case rerr != nil:
+				err = fmt.Errorf("read body: %w", rerr)
+			case transientStatus(resp.StatusCode):
+				err = fmt.Errorf("http %d: %s", resp.StatusCode, truncate(raw, 200))
+			default:
+				c.stats.observe(resp.Header)
+				return resp, raw, nil
+			}
+		} else {
+			err = fmt.Errorf("http: %w", err)
+		}
+		lastErr = err
+		if ctx.Err() != nil {
+			return nil, nil, ctx.Err()
+		}
+		if attempt >= maxTransientAttempts {
+			return nil, nil, lastErr
+		}
+		wait := transientBackoff(attempt)
+		c.warn("transient failure (%v), retrying in %s", lastErr, wait)
+		if err := c.sleepFor(ctx, wait); err != nil {
+			return nil, nil, err
+		}
+	}
+}
+
+// transientStatus reports whether a status is one GitHub may clear on a
+// resend: a gateway error or a timeout on its side.
+func transientStatus(code int) bool {
+	return code == http.StatusBadGateway || code == http.StatusServiceUnavailable || code == http.StatusGatewayTimeout
+}
+
+// sleepFor waits d through the client's sleep hook, or for real.
+func (c *Client) sleepFor(ctx context.Context, d time.Duration) error {
+	if c.sleep != nil {
+		return c.sleep(ctx, d)
+	}
+	return sleepCtx(ctx, d)
 }
 
 // newRequest builds an API request carrying the client's User-Agent and token.
@@ -170,20 +264,16 @@ func (c *Client) newRequest(ctx context.Context, method, url string, body io.Rea
 // in query: one wait within maxRateLimitSleep, then one retry.
 func (c *Client) restGet(ctx context.Context, path string, out any) error {
 	for attempt := 0; attempt < 2; attempt++ {
-		req, err := c.newRequest(ctx, http.MethodGet, apiBase+path, nil)
+		resp, raw, err := c.do(ctx, func() (*http.Request, error) {
+			req, err := c.newRequest(ctx, http.MethodGet, apiBase+path, nil)
+			if err != nil {
+				return nil, err
+			}
+			req.Header.Set("Accept", "application/vnd.github+json")
+			return req, nil
+		})
 		if err != nil {
 			return err
-		}
-		req.Header.Set("Accept", "application/vnd.github+json")
-
-		resp, err := c.http.Do(req)
-		if err != nil {
-			return fmt.Errorf("http: %w", err)
-		}
-		raw, err := io.ReadAll(resp.Body)
-		_ = resp.Body.Close() // fully read already; a close error loses nothing
-		if err != nil {
-			return fmt.Errorf("read body: %w", err)
 		}
 
 		if rateLimited(resp, raw) && attempt == 0 {
@@ -212,11 +302,7 @@ func (c *Client) waitRateLimit(ctx context.Context, resp *http.Response, source 
 		return fmt.Errorf("%s: rate limit resets in %s (>%s max wait)", source, wait.Round(time.Second), maxRateLimitSleep)
 	}
 	c.warn("rate-limited, sleeping %s before retry", wait.Round(time.Second))
-	sleep := c.sleep
-	if sleep == nil {
-		sleep = sleepCtx
-	}
-	return sleep(ctx, wait)
+	return c.sleepFor(ctx, wait)
 }
 
 // sleepCtx waits for d or until ctx ends, whichever comes first.

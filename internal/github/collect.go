@@ -28,6 +28,13 @@ type CollectConfig struct {
 	// Strict turns those stage failures into an error, for callers that
 	// would rather keep an older complete result than publish a partial one.
 	Strict bool
+	// StrictCardStages extends Strict to the stages that feed one card each
+	// (top commit repos, outside PRs), which otherwise only warn. The CLI
+	// sets it with Strict, so a run never publishes any partial card; the
+	// web UI leaves it off.
+	StrictCardStages bool
+	// DateBy picks the commit timestamp the commit-based cards use.
+	DateBy CommitDate
 	// OwnOwners decides which owners the outside-PRs card leaves out besides
 	// the login. The zero value leaves out the login alone.
 	OwnOwners OwnOwners
@@ -69,11 +76,17 @@ func Collect(ctx context.Context, c *Client, login string, cfg CollectConfig) (*
 	// The two cheap card-only stages run before the long commit probing, so a
 	// run that hits the deadline there still has them. They warn even under
 	// Strict: each feeds one card, and a search hiccup should not fail a
-	// whole generation.
+	// whole generation, unless StrictCardStages asks for that too.
 	if err := c.FetchTopCommitRepos(ctx, profile, cfg.Options); err != nil {
+		if cfg.Strict && cfg.StrictCardStages {
+			return nil, fmt.Errorf("fetch top commit repos: %w", err)
+		}
 		warnf("top-commit-repos fetch: %v", err)
 	}
 	if err := c.FetchOutsidePRs(ctx, profile, cfg.OwnOwners, c.clock()); err != nil {
+		if cfg.Strict && cfg.StrictCardStages {
+			return nil, fmt.Errorf("fetch outside PRs: %w", err)
+		}
 		warnf("outside-PRs fetch: %v", err)
 	}
 
@@ -95,7 +108,7 @@ func Collect(ctx context.Context, c *Client, login string, cfg CollectConfig) (*
 		if cfg.TopRepos > 0 && len(repos) > cfg.TopRepos {
 			repos = repos[:cfg.TopRepos]
 		}
-		if err := c.FetchProductive(ctx, profile, repos, loc, cfg.CommitsPerRepo); err != nil {
+		if err := c.FetchProductive(ctx, profile, repos, loc, cfg.CommitsPerRepo, cfg.DateBy); err != nil {
 			if cfg.Strict {
 				return nil, fmt.Errorf("fetch commit history: %w", err)
 			}

@@ -25,7 +25,10 @@ the two paths cannot drift. Only the profile fetch is fatal; later stages
 report through `CollectConfig.Warnf` and leave partial data. `Strict` makes
 the all-time and commit-history stages fatal too, but not the org lookup or
 the two one-card stages (top commit repos, outside PRs), which run first so a run that hits the
-deadline during commit probing still has them.
+deadline during commit probing still has them. `StrictCardStages` makes those
+two fatal as well; the CLI's `-strict` (Action `strict`) sets both, so a
+strict run writes no partial card, while web jobs set `Strict` alone. The org
+lookup never fails a run: it only masks more repo names.
 
 ```
 github.Collect(ctx, client, login, cfg)
@@ -96,7 +99,7 @@ FetchProductive(ctx, profile, seeds, loc, commitsPerRepo)  // commitsPerRepo 0 =
   │    first page with no last-year commit. No since argument: GitHub
   │    ends the walk at the first older commit, which loses newer
   │    commits behind it in merged or imported history
-  │  per commit: t = committedDate in loc; skipped if before yearAgo
+  │  per commit: t = committedDate (authoredDate with -author-date) in loc; skipped if before yearAgo
   │              PunchCard[t.Weekday][t.Hour]++  + language votes
   │  yields: PunchCard, CommitsByLanguage
   │
@@ -125,6 +128,12 @@ last-year commits each):
 - commit history: 30 × 1 = 30 calls
 - org lookup, top commit repos and outside PRs: 3-4 calls
 - **≈ 67 GraphQL calls, 1 REST call**
+
+Heavy run (9 active years, 100+ repos active in the last year, about 15,000
+last-year commits, `commits_per_repo: 0`): about 39 calls in the quarter loop
+and about 230 in commit history, **≈ 275 calls in about 2 m 40 s**, still about
+5% of the hourly budget. The CLI prints the real request count, the fetch time
+and GitHub's rate-limit reading on one line after every fetch.
 
 `commits_per_repo` caps last-year commits only; at `0`, a repo's cost still
 ends one page past the year boundary rather than at its first commit.
@@ -173,13 +182,16 @@ Light themes (`default`, `github`, `nord_bright`, etc.) use `StrokeOpacity: 1` w
 | --- | --- |
 | Empty `-user` | Exit 2, usage printed |
 | Unknown theme | Exit 2, suggests `-list-themes` |
+| HTTP 502, 503, 504 or a network error | Resent up to twice (2 s, then 4 s apart) with a warning each time; a third failure is the stage's error |
 | GraphQL 4xx/5xx | Error wrapped with HTTP status and truncated (UTF-8-safe) body |
 | Rate limit (429, primary or secondary 403, GraphQL `RATE_LIMITED`) | Wait once for `Retry-After`, else `X-RateLimit-Reset` when remaining=0, else 60 s, then retry; a wait over 5 min fails at once |
 | Contribution window (quarter or month) returns nil user | Skipped; other windows still contribute, and after the loop an "all-time totals are partial" error names the missing windows: a warning in the CLI and Action, fatal for web jobs (`Strict`) |
-| `FetchProductive` network error | Warn to stderr; partial data rendered |
+| `FetchProductive`: a seed repo is `NOT_FOUND` (deleted or renamed since it was listed) | Skipped; the walk goes on and one warning gives the count, without names, since run logs may be public |
+| `FetchProductive`: any other error | Warn to stderr and render the repos walked so far; fatal under `Strict` |
 | Org membership lookup fails | Warn, even under `Strict`; the list cards name only repos of the login and its public orgs (others print "(hidden repo)"), and the outside-PRs exclusions retry the lookup once, then fall back to the login and explicit `own_owners`, so that card may overcount |
 | Public org lookup (REST) fails | Warn, even under `Strict`; repos of every org the user belongs to print "(hidden repo)" |
-| Outside-PR search or top-commit-repos fetch fails | Warn, even under `Strict`; that card renders its empty state |
+| Outside-PR search or top-commit-repos fetch fails | Warn, even under `Strict`; that card renders its empty state. Fatal under `StrictCardStages` (the CLI's `-strict`) |
+| Any warning in a GitHub Actions run | Also printed as a `::warning::` annotation; a fatal error as `::error::`. Under `-strict` the step exits 1 before `entrypoint.sh` commits, so the last complete cards stay |
 | Unknown timezone | Warn to stderr; fall back to UTC. The binary embeds Go's IANA database (`time/tzdata`), so names the host lacks, such as the legacy `Asia/Saigon` on GitHub runners, still resolve |
 | Overall timeout (`-timeout`) or Ctrl-C | `ctx` cancels in-flight requests; partial data may render |
 | User with 0 commits | Card renders "No data available" |

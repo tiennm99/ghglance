@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"testing"
 	"time"
+
+	"github.com/tiennm99/ghglance/v2/internal/github"
 )
 
 // TestEmbedsTZData guards the blank import of time/tzdata. A host's zoneinfo
@@ -32,5 +34,22 @@ func TestEmbedsTZData(t *testing.T) {
 		if _, err := time.LoadLocation(name); err != nil {
 			t.Errorf("LoadLocation(%q): %v", name, err)
 		}
+	}
+}
+
+func TestFetchSummary(t *testing.T) {
+	got := fetchSummary(github.StatsSnapshot{Requests: 275, HaveRateLimit: true, RateLimitResource: "graphql", RateLimitUsed: 300, RateLimit: 5000}, 161400*time.Millisecond)
+	want := "fetched in 2m41s with 275 API requests; graphql rate limit used 300 of 5000 this hour"
+	if got != want {
+		t.Errorf("fetchSummary = %q, want %q", got, want)
+	}
+	if got := fetchSummary(github.StatsSnapshot{Requests: 3}, time.Second); got != "fetched in 1s with 3 API requests" {
+		t.Errorf("fetchSummary without rate limit = %q", got)
+	}
+}
+
+func TestEscapeWorkflowData(t *testing.T) {
+	if got := escapeWorkflowData("50% done\n::error::x\r"); got != "50%25 done%0A::error::x%0D" {
+		t.Errorf("escapeWorkflowData = %q", got)
 	}
 }
