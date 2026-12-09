@@ -108,4 +108,4 @@ inputs:
 
 runs:
   using: docker
-  image: Dockerfile
+  image: docker://ghcr.io/tiennm99/ghglance:2.4.0
