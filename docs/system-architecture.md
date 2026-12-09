@@ -84,6 +84,16 @@ FetchContributionsAllTime(ctx, profile, opts)
   │    year-wide window silently truncates at; a quarter that still
   │    saturates is re-queried per month for repos only (its days and
   │    totals are already folded in)
+  │  shortcut when -top-repos is 0: years that end before now − 1y are
+  │    read calendar-only (totals + days, no repo lists) through the same
+  │    quarter windows, up to 8 years (32 windows) aliased in one request.
+  │    The windows stay quarters because GitHub's day counts depend on the
+  │    window asked: a whole-year window moves a few contributions
+  │    between days. Their repo lists could only add seeds the
+  │    cutoff drops; with a seed cap they would also break ties, so a cap
+  │    turns the shortcut off. A year whose days are not exactly
+  │    1 Jan–31 Dec, or whose request fails even alone, falls back to its
+  │    quarters
   │  yields: SeedRepos (deduped, most recently active first, and only
   │            repos whose latest window ends within the last year:
   │            older ones cannot hold a last-year commit, so they are
@@ -95,8 +105,12 @@ FetchContributionsAllTime(ctx, profile, opts)
 FetchProductive(ctx, profile, seeds, loc, commitsPerRepo)  // commitsPerRepo 0 = no cap
   │  seeds = SeedRepos, or with -top-repos N (cfg.TopRepos; 0 = no cap)
   │    the N most recently active seed repos
-  │  commitHistoryQuery × (#seeds × pages); a repo stops paging at the
-  │    first page with no last-year commit. No since argument: GitHub
+  │  one page per repo per round, up to 10 repos aliased in one request
+  │    (historyBatchQuery); a repo stops paging at the first page with no
+  │    last-year commit. A failed batch is resent in halves down to one
+  │    repo per request (commitHistoryQuery); NOT_FOUND on an alias skips
+  │    the repo; any other alias error re-asks that repo alone. Language
+  │    votes are folded at the end in seed order. No since argument: GitHub
   │    ends the walk at the first older commit, which loses newer
   │    commits behind it in merged or imported history
   │  per commit: t = committedDate (authoredDate with -author-date) in loc; skipped if before yearAgo
@@ -114,8 +128,9 @@ All queries live in `internal/github/queries.go`.
 | Query | Purpose | Cost estimate |
 | --- | --- | --- |
 | `profileQuery` | Profile identity + totals + owned repos + last-year calendar | 1–10 calls (100 repos/page × ≤10 pages safety cap) |
-| `contributionYearQuery` | Per-quarter calendar + seed list | 4 calls per active year, +3 per saturated quarter |
-| `commitHistoryQuery` | Authored commits on default branch, read back to the last-year boundary | 1 call per 100 last-year commits per seed repo, plus one boundary page for a repo with older history; repos idle for a year are not seeds |
+| `contributionYearQuery` | Per-quarter calendar + seed list | 4 calls per year that ends within the last year (every year with `-top-repos`), +3 per saturated quarter |
+| `oldYearCalendarQuery` | Calendar and commit total of the quarters of years before the cutoff | 1 call per 8 old years |
+| `historyBatchQuery` / `commitHistoryQuery` | Authored commits on default branch, read back to the last-year boundary | per round, 1 call per 10 repos still paging; one page is 100 commits, plus one boundary page for a repo with older history; repos idle for a year are not seeds |
 | `topCommitReposQuery` | Last-year commits per repo for the top-commit-repos card | 1 call |
 | `orgsQuery` | Orgs the user belongs to, for the hidden-membership mask and the outside-PRs exclusions | 1 call (a 2nd only if the first failed and `own_owners` includes `@orgs`) |
 | REST `GET /users/{login}/orgs` | The user's public org memberships, for the hidden-membership mask | 1 REST call (core rate limit, not GraphQL points) |
@@ -124,15 +139,14 @@ All queries live in `internal/github/queries.go`.
 Typical run (8 active years, 30 repos active in the last year, avg 50
 last-year commits each):
 - profile: 1 call
-- quarter loop: 8 × 4 = 32 calls
-- commit history: 30 × 1 = 30 calls
+- all-time: 1 call for the 6 old years + 2 × 4 quarters = 9 calls
+- commit history: 3 calls (30 repos, 10 per request)
 - org lookup, top commit repos and outside PRs: 3-4 calls
-- **≈ 67 GraphQL calls, 1 REST call**
+- **≈ 17 GraphQL calls, 1 REST call**
 
 Heavy run (9 active years, 100+ repos active in the last year, about 15,000
-last-year commits, `commits_per_repo: 0`): about 39 calls in the quarter loop
-and about 230 in commit history, **≈ 275 calls in about 2 m 40 s**, still about
-5% of the hourly budget. The CLI prints the real request count, the fetch time
+last-year commits, `commits_per_repo: 0`): **41 calls in about 1 m 30 s**,
+measured, against 225 calls in about 3 m 10 s with one page per request. The CLI prints the real request count, the fetch time
 and GitHub's rate-limit reading on one line after every fetch.
 
 `commits_per_repo` caps last-year commits only; at `0`, a repo's cost still

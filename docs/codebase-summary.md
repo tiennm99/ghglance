@@ -15,6 +15,8 @@ ghglance/
 │   ├── github/                          # GraphQL client + fetchers + models
 │   │   ├── client.go                    # HTTP POST to /graphql, error decoding, retries
 │   │   ├── stats.go                     # request count and rate-limit reading for the run summary
+│   │   ├── history_batch.go             # commit history read 10 repos per request, halving on failure
+│   │   ├── old_year_calendar.go         # calendar-only quarters of years before the last-year cutoff
 │   │   ├── queries.go                   # profileQuery, commitHistoryQuery, contributionYearQuery, topCommitReposQuery, orgsQuery, outsidePRsQuery
 │   │   ├── model.go                     # Profile, RepoInfo, LangStat, LangEdge, DailyContribution
 │   │   ├── collect.go                   # Collect (fetch sequence for CLI + web), TokenInfo, UTCOffsetLabel, ParseWeekday
@@ -140,7 +142,10 @@ commitHistoryQuery (paged to the year boundary) ──► PunchCard + CommitsByL
 - `internal/github/productive_fetch_test.go` — commit attribution, `FetchProductive` pagination and commit cap, out-of-order commit dates and the stop at the first page with no last-year commit, and language totals kept when a later repo fails.
 - `internal/github/contributions_fetch_test.go` — `FetchContributionsAllTime` month fallback for a saturated quarter, the month ceiling warning, windows without user data, and dropping seed repos with no window in the last year. These tests pin `Client.now` so their fixed years stay inside the window.
 - `internal/github/collect_fetch_test.go` — `Collect` top-repos cap, strict stage failures, and partial profiles with warnings.
-- `internal/github/reliability_test.go` — resends after 502/503/504 (GraphQL and REST) and giving up after three tries, request and rate-limit stats shared by client copies, skipping a `NOT_FOUND` seed repo without naming it, stopping on other GraphQL errors, author-date versus commit-date bucketing, and `StrictCardStages`.
+- `internal/github/history_batch_test.go` — batched history against the one-repo-per-request walk on random accounts (caps, both date modes, missing repos, failed and odd batches), the same fatal error, request counts and halving.
+- `internal/github/old_year_calendar_test.go` — calendar-only old years against the quarter loop (totals, days, seed set, fallbacks after a short answer or a failed request), request counts and the whole-year check.
+- `internal/github/live_equivalence_test.go` (`-tags live`, needs a token) — old/new/old on a real account, comparing the Profile and every rendered SVG.
+- `internal/github/reliability_test.go` — resends after 502/503/504 and cut-short replies (GraphQL and REST) and giving up after three tries, request and rate-limit stats shared by client copies, skipping a `NOT_FOUND` seed repo without naming it, stopping on other GraphQL errors, author-date versus commit-date bucketing, and `StrictCardStages`.
 - `internal/theme/theme_test.go` — theme data.
 - `internal/web/web_test.go` — validation, form parsing, store publish/sweep/expiry and path safety, queue dedup and token-owner rules, handlers, rate limiter and client keys. A fake `Fetcher` stands in for GitHub.
 - `internal/web/oauth_test.go` — the sign-in flow against a fake GitHub OAuth server (`httptest.NewServer`): scopes, state and cookie checks, expiry, the pending-sign-in caps, scope downgrades and wider grants, and token revocation.

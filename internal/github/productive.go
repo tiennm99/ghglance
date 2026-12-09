@@ -7,22 +7,38 @@ import (
 
 // productiveGQL is the response shape for commitHistoryQuery.
 type productiveGQL struct {
-	Repository *struct {
-		DefaultBranchRef *struct {
-			Target *struct {
-				History struct {
-					PageInfo struct {
-						HasNextPage bool   `json:"hasNextPage"`
-						EndCursor   string `json:"endCursor"`
-					} `json:"pageInfo"`
-					Nodes []struct {
-						CommittedDate string `json:"committedDate"`
-						AuthoredDate  string `json:"authoredDate"`
-					} `json:"nodes"`
-				} `json:"history"`
-			} `json:"target"`
-		} `json:"defaultBranchRef"`
-	} `json:"repository"`
+	Repository *historyRepoGQL `json:"repository"`
+}
+
+// historyRepoGQL is one repository's history page, in commitHistoryQuery
+// and under each alias of a batched history query.
+type historyRepoGQL struct {
+	DefaultBranchRef *struct {
+		Target *struct {
+			History historyPage `json:"history"`
+		} `json:"target"`
+	} `json:"defaultBranchRef"`
+}
+
+// historyPage is one page of a repository's commit history.
+type historyPage struct {
+	PageInfo struct {
+		HasNextPage bool   `json:"hasNextPage"`
+		EndCursor   string `json:"endCursor"`
+	} `json:"pageInfo"`
+	Nodes []struct {
+		CommittedDate string `json:"committedDate"`
+		AuthoredDate  string `json:"authoredDate"`
+	} `json:"nodes"`
+}
+
+// page returns the history page, or false when the repository has no
+// default branch or no commit at its tip.
+func (r *historyRepoGQL) page() (historyPage, bool) {
+	if r == nil || r.DefaultBranchRef == nil || r.DefaultBranchRef.Target == nil {
+		return historyPage{}, false
+	}
+	return r.DefaultBranchRef.Target.History, true
 }
 
 // scaleFactor is the fixed-point multiplier used when distributing a single
@@ -71,10 +87,23 @@ const (
 // A repo the API reports as not found (deleted or renamed since it was
 // listed) is skipped and the walk goes on; the skips are reported as one
 // count, without names, since run logs may be public while the repos are not.
+//
+// Pages of several repos travel in one request (see fetchProductiveBatched);
+// the cards come out the same as when every page is its own request
+// (fetchProductiveSerial), which is what a batch size of 1 runs.
 func (c *Client) FetchProductive(ctx context.Context, p *Profile, repos []RepoInfo, loc *time.Location, maxPerRepo int, dateBy CommitDate) error {
 	if loc == nil {
 		loc = time.UTC
 	}
+	if c.historyBatchSize() > 1 {
+		return c.fetchProductiveBatched(ctx, p, repos, loc, maxPerRepo, dateBy)
+	}
+	return c.fetchProductiveSerial(ctx, p, repos, loc, maxPerRepo, dateBy)
+}
+
+// fetchProductiveSerial walks one repo after another, one page per request.
+// It is the reference the batched walk must match.
+func (c *Client) fetchProductiveSerial(ctx context.Context, p *Profile, repos []RepoInfo, loc *time.Location, maxPerRepo int, dateBy CommitDate) error {
 	yearAgo := c.clock().AddDate(-1, 0, 0)
 
 	langTotals := map[string]int64{}
@@ -124,11 +153,10 @@ repoLoop:
 				}
 				return err
 			}
-			if resp.Repository == nil || resp.Repository.DefaultBranchRef == nil ||
-				resp.Repository.DefaultBranchRef.Target == nil {
+			h, ok := resp.Repository.page()
+			if !ok {
 				break
 			}
-			h := resp.Repository.DefaultBranchRef.Target.History
 			inWindow := false
 			for _, n := range h.Nodes {
 				date := n.CommittedDate

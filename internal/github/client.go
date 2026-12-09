@@ -34,6 +34,13 @@ type Client struct {
 	// now reads the clock that bounds the last-year window; nil means
 	// time.Now. Tests pin it so fixed fixture years stay inside the window.
 	now func() time.Time
+	// serialFetch turns off both request-saving paths (batched history and
+	// calendar-only old years), so a test can compare them with the
+	// one-page-per-request fetch on live data.
+	serialFetch bool
+	// historyBatch is how many repos' history pages one request carries;
+	// 0 means defaultHistoryBatch and 1 the one-repo-per-request walk.
+	historyBatch int
 	// stats counts the requests sent; shared by copies of the client, so
 	// Collect's private copy still reports to the caller. Nil counts nothing.
 	stats *Stats
@@ -98,13 +105,41 @@ func (c *Client) query(ctx context.Context, q string, vars map[string]any, out a
 
 // queryHeader is query that also returns the successful response's headers.
 func (c *Client) queryHeader(ctx context.Context, q string, vars map[string]any, out any) (http.Header, error) {
+	h, data, errs, err := c.exchange(ctx, q, vars, maxTransientAttempts)
+	if err != nil {
+		return nil, err
+	}
+	if len(errs) > 0 {
+		return nil, &GraphQLError{Errors: errs}
+	}
+	if out != nil {
+		if err := json.Unmarshal(data, out); err != nil {
+			return nil, fmt.Errorf("decode data: %w", err)
+		}
+	}
+	return h, nil
+}
+
+// queryPartial runs a query once, with no resend after a transient failure,
+// and returns its data together with any GraphQL errors, so a caller that
+// batched several lookups into one query can tell which of them failed.
+// Rate limits are still waited out as in query.
+func (c *Client) queryPartial(ctx context.Context, q string, vars map[string]any) (json.RawMessage, []gqlError, error) {
+	_, data, errs, err := c.exchange(ctx, q, vars, 1)
+	return data, errs, err
+}
+
+// exchange posts a GraphQL query, sending it up to attempts times after
+// transient failures and waiting out one rate limit, and returns the
+// response's headers, data and GraphQL errors.
+func (c *Client) exchange(ctx context.Context, q string, vars map[string]any, attempts int) (http.Header, json.RawMessage, []gqlError, error) {
 	body, err := json.Marshal(gqlRequest{Query: q, Variables: vars})
 	if err != nil {
-		return nil, fmt.Errorf("marshal request: %w", err)
+		return nil, nil, nil, fmt.Errorf("marshal request: %w", err)
 	}
 
 	for attempt := 0; attempt < 2; attempt++ {
-		resp, raw, err := c.do(ctx, func() (*http.Request, error) {
+		resp, raw, err := c.do(ctx, attempts, func() (*http.Request, error) {
 			req, err := c.newRequest(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 			if err != nil {
 				return nil, err
@@ -113,40 +148,32 @@ func (c *Client) queryHeader(ctx context.Context, q string, vars map[string]any,
 			return req, nil
 		})
 		if err != nil {
-			return nil, err
+			return nil, nil, nil, err
 		}
 
 		if rateLimited(resp, raw) && attempt == 0 {
 			if err := c.waitRateLimit(ctx, resp, fmt.Sprintf("http %d", resp.StatusCode)); err != nil {
-				return nil, err
+				return nil, nil, nil, err
 			}
 			continue
 		}
 		if resp.StatusCode >= 400 {
-			return nil, fmt.Errorf("http %d: %s", resp.StatusCode, truncate(raw, 500))
+			return nil, nil, nil, fmt.Errorf("http %d: %s", resp.StatusCode, truncate(raw, 500))
 		}
 
 		var r gqlResponse
 		if err := json.Unmarshal(raw, &r); err != nil {
-			return nil, fmt.Errorf("decode body: %w", err)
+			return nil, nil, nil, fmt.Errorf("decode body: %w", err)
 		}
-		if len(r.Errors) > 0 {
-			if graphQLRateLimited(r.Errors) && attempt == 0 {
-				if err := c.waitRateLimit(ctx, resp, "graphql"); err != nil {
-					return nil, err
-				}
-				continue
+		if graphQLRateLimited(r.Errors) && attempt == 0 {
+			if err := c.waitRateLimit(ctx, resp, "graphql"); err != nil {
+				return nil, nil, nil, err
 			}
-			return nil, &GraphQLError{Errors: r.Errors}
+			continue
 		}
-		if out != nil {
-			if err := json.Unmarshal(r.Data, out); err != nil {
-				return nil, fmt.Errorf("decode data: %w", err)
-			}
-		}
-		return resp.Header, nil
+		return resp.Header, r.Data, r.Errors, nil
 	}
-	return nil, fmt.Errorf("http: exceeded retry attempts")
+	return nil, nil, nil, fmt.Errorf("http: exceeded retry attempts")
 }
 
 // GraphQLError is a response whose errors list was not empty. It keeps each
@@ -182,7 +209,7 @@ func repositoryNotFound(err error) bool {
 
 // maxTransientAttempts bounds how often one request is sent when GitHub
 // answers 502, 503 or 504 (it returns these for queries that run past its
-// time limit) or the connection fails. Queries only read, so a resend is safe.
+// time limit), the connection fails, or a success arrives cut short. Queries only read, so a resend is safe.
 const maxTransientAttempts = 3
 
 // transientBackoff is the wait before the nth resend (n from 1).
@@ -191,9 +218,9 @@ func transientBackoff(n int) time.Duration {
 }
 
 // do sends the request that build makes and reads its body, resending it
-// after a transient failure up to maxTransientAttempts times in all. Rate
-// limits are not transient here: the callers wait those out themselves.
-func (c *Client) do(ctx context.Context, build func() (*http.Request, error)) (*http.Response, []byte, error) {
+// after a transient failure up to attempts times in all. Rate limits are not
+// transient here: the callers wait those out themselves.
+func (c *Client) do(ctx context.Context, attempts int, build func() (*http.Request, error)) (*http.Response, []byte, error) {
 	var lastErr error
 	for attempt := 1; ; attempt++ {
 		req, err := build()
@@ -210,6 +237,10 @@ func (c *Client) do(ctx context.Context, build func() (*http.Request, error)) (*
 				err = fmt.Errorf("read body: %w", rerr)
 			case transientStatus(resp.StatusCode):
 				err = fmt.Errorf("http %d: %s", resp.StatusCode, truncate(raw, 200))
+			case resp.StatusCode < 300 && !json.Valid(raw):
+				// A success whose body is cut short: the connection dropped
+				// mid-reply, so it is as transient as a dropped connection.
+				err = fmt.Errorf("http %d: body is not complete JSON (%d bytes)", resp.StatusCode, len(raw))
 			default:
 				c.stats.observe(resp.Header)
 				return resp, raw, nil
@@ -221,7 +252,7 @@ func (c *Client) do(ctx context.Context, build func() (*http.Request, error)) (*
 		if ctx.Err() != nil {
 			return nil, nil, ctx.Err()
 		}
-		if attempt >= maxTransientAttempts {
+		if attempt >= attempts {
 			return nil, nil, lastErr
 		}
 		wait := transientBackoff(attempt)
@@ -264,7 +295,7 @@ func (c *Client) newRequest(ctx context.Context, method, url string, body io.Rea
 // in query: one wait within maxRateLimitSleep, then one retry.
 func (c *Client) restGet(ctx context.Context, path string, out any) error {
 	for attempt := 0; attempt < 2; attempt++ {
-		resp, raw, err := c.do(ctx, func() (*http.Request, error) {
+		resp, raw, err := c.do(ctx, maxTransientAttempts, func() (*http.Request, error) {
 			req, err := c.newRequest(ctx, http.MethodGet, apiBase+path, nil)
 			if err != nil {
 				return nil, err

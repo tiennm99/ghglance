@@ -148,3 +148,13 @@ func TestCollectStrictCardStagesFailsOnCardStageFailure(t *testing.T) {
 		t.Fatalf("err = %v, want the outside-PRs failure to be fatal", err)
 	}
 }
+
+func TestQueryRetriesTruncatedBody(t *testing.T) {
+	c, f := newFakeClient(t, sequence(fakeReply{Body: `{"data":{"us`}, fakeReply{Body: okBody}))
+	if err := c.query(context.Background(), "q", nil, nil); err != nil {
+		t.Fatalf("query: %v, want success after resending the cut-short reply", err)
+	}
+	if len(f.calls) != 2 {
+		t.Errorf("requests = %d, want 2", len(f.calls))
+	}
+}

@@ -29,8 +29,11 @@ The Action is published to the Marketplace, so existing callers get whatever
 their floating major tag (`@v1`, `@v2`) points at. Default-off for anything
 that moves numbers on already-rendered cards, and say so in the input
 description. Releases are tag-driven:
-push `vX.Y.Z`, and `release.yml` tests, builds, and force-moves the floating
-major tag named after `X`. A breaking change waits for the next major.
+first set `image:` in `action.yml` to `docker://ghcr.io/tiennm99/ghglance:X.Y.Z`
+(the Action runs the image its release publishes, and `release.yml` refuses
+a tag whose `action.yml` names another version), then push `vX.Y.Z`;
+`release.yml` tests, builds and pushes the image, and force-moves the
+floating major tag named after `X`. A breaking change waits for the next major.
 
 ## Cards and the demo gallery
 
@@ -48,6 +51,11 @@ Per-theme pages mirror the borderless two-per-line layout in the author's profil
   is re-asked by month. Only widen windows with that ceiling in mind.
 - `contributionCalendar` is clipped to the exact `from`/`to`, with no
   week-boundary spillover, so disjoint windows never double-count days.
+- Request-saving paths (batched history pages, calendar-only old years) must
+  give byte-identical cards. Each keeps the one-page-per-request path as its
+  reference: the fake-based differential tests compare the two, and
+  `live_equivalence_test.go` (`-tags live`) compares them on a real account
+  before a release.
 - Test files named `*_windows_test.go` (or any GOOS/GOARCH suffix) are
   silently excluded from the build on other platforms — `go test` reports
   "ok" while running nothing.

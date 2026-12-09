@@ -76,6 +76,17 @@ func contributionWindows(year int, now time.Time) [][2]time.Time {
 // comes back without user data is skipped so the rest still fill in; the
 // skipped windows are reported together as one error once the loop ends.
 func (c *Client) FetchContributionsAllTime(ctx context.Context, p *Profile, opts FetchOptions) error {
+	return c.fetchContributionsAllTime(ctx, p, opts, false)
+}
+
+// fetchContributionsAllTime is FetchContributionsAllTime with one shortcut:
+// with calendarOnlyOld, the years that end before the last-year cutoff are
+// read calendar-only, several to a request (see fetchOldYearCalendars).
+// Their repo lists could only add seeds that the cutoff then drops, so the
+// kept seeds and every card stay the same; only the order of seeds that tie
+// on recency can change, which matters only when the caller caps the seed
+// list, so Collect asks for the shortcut only when it does not.
+func (c *Client) fetchContributionsAllTime(ctx context.Context, p *Profile, opts FetchOptions, calendarOnlyOld bool) error {
 	years := append([]int(nil), p.ContributionYears...)
 	sort.Ints(years) // ascending so the concatenated series is oldest→newest
 
@@ -105,7 +116,9 @@ func (c *Client) FetchContributionsAllTime(ctx context.Context, p *Profile, opts
 		return saturated, err
 	}
 
-	for _, y := range years {
+	// quarters folds one year through the quarter windows, re-asking a
+	// saturated quarter by month.
+	quarters := func(y int) error {
 		for _, w := range contributionWindows(y, now) {
 			saturated, err := fetch(w[0], w[1], true)
 			if err != nil {
@@ -124,6 +137,40 @@ func (c *Client) FetchContributionsAllTime(ctx context.Context, p *Profile, opts
 					return err
 				}
 			}
+		}
+		return nil
+	}
+
+	cutoff := now.AddDate(-1, 0, 0)
+	var old []int
+	if calendarOnlyOld && oldYearsCalendarOnly && !c.serialFetch {
+		for _, y := range years {
+			if !yearEnd(y).Before(cutoff) {
+				break
+			}
+			old = append(old, y)
+		}
+	}
+	// Old years first and in order, so the days append oldest first, as
+	// the quarter loop appends them.
+	cache := newYearCalendarCache(p.Login, old)
+	for _, y := range old {
+		yc, ok := cache.get(ctx, c, y)
+		if !ok {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if err := quarters(y); err != nil {
+				return err
+			}
+			continue
+		}
+		p.TotalCommitsAllTime += yc.total
+		p.DailyContributionsAllTime = append(p.DailyContributionsAllTime, yc.days...)
+	}
+	for _, y := range years[len(old):] {
+		if err := quarters(y); err != nil {
+			return err
 		}
 	}
 	complete = len(missing) == 0

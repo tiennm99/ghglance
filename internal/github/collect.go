@@ -95,7 +95,10 @@ func Collect(ctx context.Context, c *Client, login string, cfg CollectConfig) (*
 	// commit-history probes land on repos where the user committed in the
 	// last year.
 	if len(profile.ContributionYears) > 0 {
-		if err := c.FetchContributionsAllTime(ctx, profile, cfg.Options); err != nil {
+		// Old years go calendar-only unless the seed list is capped: there
+		// the order of tied seeds, which their repo lists set, decides which
+		// repos the cap keeps.
+		if err := c.fetchContributionsAllTime(ctx, profile, cfg.Options, cfg.TopRepos <= 0); err != nil {
 			if cfg.Strict {
 				return nil, fmt.Errorf("fetch all-time contributions: %w", err)
 			}
