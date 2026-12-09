@@ -137,23 +137,20 @@ format-stable, so no data migration is involved.
 
 Published to `ghcr.io/tiennm99/ghglance:<tag>` on each plain `vX.Y.Z` release (prerelease tags publish nothing) via `.github/workflows/release.yml` (buildx, multi-tag: exact version, major.minor, major, latest).
 
-The Action itself uses a runner-built image by default (`image: Dockerfile` in `action.yml`). To switch to the pre-built image for faster cold starts, edit `action.yml`:
-
-```yaml
-runs:
-  using: docker
-  image: docker://ghcr.io/tiennm99/ghglance:2
-```
-
-Image tags drop the `v` (`2.0.0`, `2.0`, `2`, `latest`), so `:v2` does not
-exist. Prefer the exact version (`:2.0.0`) over `:2`: with `:2`, callers
-pinned to an older `@v2.x.y` Action tag would still pull the newest image.
+The Action runs the image its own release published: `action.yml` names it
+by exact version (`image: docker://ghcr.io/tiennm99/ghglance:X.Y.Z`), so a
+run pulls a finished image instead of building the Dockerfile, and a caller
+pinned to `@vX.Y.Z` runs exactly that release. Image tags drop the `v`
+(`2.4.0`, `2.4`, `2`, `latest`).
 
 ## Release process
 
-1. Tag: `git tag -a v1.2.0 -m "..." && git push origin v1.2.0`.
-2. `release.yml` runs `go vet` + `go test` as a gate before the docker and
-   binaries jobs. If tests fail, no artifacts ship.
+1. Set `image:` in `action.yml` to `docker://ghcr.io/tiennm99/ghglance:1.2.0`
+   (the version about to be tagged) and commit it.
+2. Tag: `git tag -a v1.2.0 -m "..." && git push origin v1.2.0`.
+   `release.yml` runs `go vet` + `go test`, and checks that `action.yml`
+   names this version's image, as a gate before the docker and binaries
+   jobs. If either fails, no artifacts ship.
 3. On green, GHCR push + cross-platform binary artifacts happen automatically.
 4. The `update-major-tag` job force-moves the floating major tag (e.g. `v2`)
    to this release's commit after test + docker + binaries all pass.
@@ -178,8 +175,8 @@ re-pointed.
 
 1. Re-point the floating tag at the last good release:
    `git tag -f v1 v1.1.0 && git push -f origin v1`. This fully restores
-   Action callers, because `action.yml` builds from the Dockerfile at the
-   tagged commit.
+   Action callers, because the `action.yml` at that commit names that
+   release's exact image.
 2. Delete the bad tag and its release: `git push --delete origin v1.2.0`,
    then delete the GitHub release.
 3. Fix GHCR. The bad release also moved `1`, `1.<minor>` and `latest`.
@@ -193,9 +190,9 @@ re-pointed.
 
 | Scenario | GraphQL calls per run | Notes |
 | --- | --- | --- |
-| Typical user, defaults | 15–40 | Well under 5000 pts/hr |
-| Active user (8 years, 30+ seed repos) | 40–80 | Still comfortable |
-| `-include-private=true` with 100+ work repos | 80–200 | Fine for daily cron |
+| Small account (`octocat`, measured) | 15 | Well under 5000 pts/hr |
+| Active user (17 years, about 30 seed repos; `yyx990803`, measured) | 34 | Still comfortable |
+| Heavy account (9 years, 100+ seed repos, `commits_per_repo: 0`, private repos; measured) | 41 | About 1.5 min; 225 with one page per request |
 | Adversarial user with 500+ committed repos/year | Capped by `maxRepositories: 100` per year query | Long tail drops silently |
 
 One REST call per run (the public org list behind the hidden-membership mask), counted against the separate 5000/hr core limit. Future `-accurate-languages` mode will push toward 1000+ REST per run; schedule that mode less frequently (weekly, not daily).

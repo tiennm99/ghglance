@@ -21,6 +21,18 @@ jobs:
           cache: true
       - run: go vet ./...
       - run: go test ./...
+      # The Action runs the image this release publishes; a tag whose
+      # action.yml names another version would run the wrong code.
+      - name: Check the Action's image matches the tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          want="docker://ghcr.io/${GITHUB_REPOSITORY}:${TAG#v}"
+          got=$(sed -n 's/^  image: *//p' action.yml | tr -d '"')
+          if [ "$got" != "$want" ]; then
+            echo "::error file=action.yml::image is $got, want $want"
+            exit 1
+          fi
 
   docker:
     needs: [test]
