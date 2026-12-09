@@ -154,7 +154,7 @@
   <rect x="219" y="52" width="8" height="8" rx="1.5" fill="#da7885"><title>2026-04-27 — 105</title></rect>
   <rect x="219" y="61" width="8" height="8" rx="1.5" fill="#a95d66"><title>2026-04-28 — 45</title></rect>
   <rect x="219" y="70" width="8" height="8" rx="1.5" fill="#da7885"><title>2026-04-29 — 82</title></rect>
-  <rect x="219" y="79" width="8" height="8" rx="1.5" fill="#da7885"><title>2026-04-30 — 53</title></rect>
+  <rect x="219" y="79" width="8" height="8" rx="1.5" fill="#a95d66"><title>2026-04-30 — 53</title></rect>
   <rect x="219" y="88" width="8" height="8" rx="1.5" fill="#a95d66"><title>2026-05-01 — 35</title></rect>
   <rect x="219" y="97" width="8" height="8" rx="1.5" fill="#47292a"><title>2026-05-02 — 2</title></rect>
   <rect x="219" y="106" width="8" height="8" rx="1.5" fill="#da7885"><title>2026-05-03 — 56</title></rect>
@@ -352,7 +352,7 @@
   <rect x="219" y="127" width="8" height="8" rx="1.5" fill="#da7885"><title>2026-11-02 — 323</title></rect>
   <rect x="219" y="136" width="8" height="8" rx="1.5" fill="#da7885"><title>2026-11-03 — 115</title></rect>
   <rect x="219" y="145" width="8" height="8" rx="1.5" fill="#a95d66"><title>2026-11-04 — 38</title></rect>
-  <rect x="219" y="154" width="8" height="8" rx="1.5" fill="#da7885"><title>2026-11-05 — 53</title></rect>
+  <rect x="219" y="154" width="8" height="8" rx="1.5" fill="#a95d66"><title>2026-11-05 — 53</title></rect>
   <rect x="219" y="163" width="8" height="8" rx="1.5" fill="#a95d66"><title>2026-11-06 — 28</title></rect>
   <rect x="219" y="172" width="8" height="8" rx="1.5" fill="#da7885"><title>2026-11-07 — 100</title></rect>
   <rect x="219" y="181" width="8" height="8" rx="1.5" fill="#a95d66"><title>2026-11-08 — 29</title></rect>
@@ -386,7 +386,7 @@
   <rect x="255" y="181" width="8" height="8" rx="1.5" fill="#784348"><title>2026-12-06 — 15</title></rect>
   <rect x="264" y="127" width="8" height="8" rx="1.5" fill="#da7885"><title>2026-12-07 — 91</title></rect>
   <rect x="264" y="136" width="8" height="8" rx="1.5" fill="#da7885"><title>2026-12-08 — 104</title></rect>
-  <rect x="264" y="145" width="8" height="8" rx="1.5" fill="#a95d66"><title>2026-12-09 — 49</title></rect>
+  <rect x="264" y="145" width="8" height="8" rx="1.5" fill="#da7885"><title>2026-12-09 — 65</title></rect>
   <text x="330" y="100" font-size="20" font-weight="700" fill="#da7885" text-anchor="end">13k</text>
   <text x="330" y="114" font-size="10" fill="#e1b2a2" text-anchor="end">total</text>
 </svg>
