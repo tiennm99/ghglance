@@ -6,8 +6,8 @@
   <text x="320" y="78" text-anchor="end"><tspan font-size="10" fill="#ffb86c">Nov 17, 2026</tspan><tspan dx="6" font-size="12" font-weight="600" fill="#bd93f9">445</tspan></text>
   <g transform="translate(20,108.00) scale(0.750)" fill="#6272a4"><path d="M1.643 3.143L.427 1.927A.25.25 0 000 2.104V5.75c0 .138.112.25.25.25h3.646a.25.25 0 00.177-.427L2.715 4.215a6.5 6.5 0 11-1.18 4.456.75.75 0 10-1.493.154 8.001 8.001 0 101.6-5.682zM7.75 4a.75.75 0 01.75.75v2.992l2.028.812a.75.75 0 01-.557 1.392l-2.5-1A.75.75 0 017 8.25v-3.5A.75.75 0 017.75 4z"/></g>
   <text x="40" y="118" font-size="12" fill="#ffb86c">Best week</text>
-  <text x="320" y="118" text-anchor="end"><tspan font-size="10" fill="#ffb86c">week of Nov 16, 2026</tspan><tspan dx="6" font-size="12" font-weight="600" fill="#bd93f9">995</tspan></text>
+  <text x="320" y="118" text-anchor="end"><tspan font-size="10" fill="#ffb86c">week of Nov 16, 2026</tspan><tspan dx="6" font-size="12" font-weight="600" fill="#bd93f9">994</tspan></text>
   <g transform="translate(20,148.00) scale(0.750)" fill="#6272a4"><path fill-rule="evenodd" d="M4.75 0a.75.75 0 01.75.75V2h5V.75a.75.75 0 011.5 0V2h1.25c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0113.25 16H2.75A1.75 1.75 0 011 14.25V3.75C1 2.784 1.784 2 2.75 2H4V.75A.75.75 0 014.75 0zm0 3.5h8.5a.25.25 0 01.25.25V6h-11V3.75a.25.25 0 01.25-.25h2zM2.5 7.5v6.75c0 .138.112.25.25.25h10.5a.25.25 0 00.25-.25V7.5h-11z"/></g>
   <text x="40" y="158" font-size="12" fill="#ffb86c">Best month</text>
-  <text x="320" y="158" text-anchor="end"><tspan font-size="10" fill="#ffb86c">Nov 2026</tspan><tspan dx="6" font-size="12" font-weight="600" fill="#bd93f9">2,970</tspan></text>
+  <text x="320" y="158" text-anchor="end"><tspan font-size="10" fill="#ffb86c">Nov 2026</tspan><tspan dx="6" font-size="12" font-weight="600" fill="#bd93f9">2,969</tspan></text>
 </svg>
