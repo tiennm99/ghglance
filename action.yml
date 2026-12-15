@@ -122,4 +122,4 @@ inputs:
 
 runs:
   using: docker
-  image: docker://ghcr.io/tiennm99/ghglance:2.4.0
+  image: docker://ghcr.io/tiennm99/ghglance:2.5.0
