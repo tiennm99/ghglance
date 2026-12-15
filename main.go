@@ -35,6 +35,8 @@ func main() {
 		includePrivate = flag.Bool("include-private", true, "include private repos in repo lists, stars, languages and commit sampling (requires PAT with repo scope; silently no-op otherwise); contribution totals reflect whatever the token can read")
 		includeOrgs    = flag.Bool("include-org-repos", false, "count org-owned repos you administer toward stars, repo count, languages-by-size and top-starred")
 		ownOwners      = flag.String("own-owners", github.DefaultOwnOwners, "owners whose repos are not outside for the outside-PRs card, comma-separated; @orgs = every org you belong to that the token can see (empty = only -user)")
+		publicCommits  = flag.Bool("public-commit-repos", false, "list only public repos on the top-repos-by-commits card, titled Top Public Repos by Commits; repos of orgs whose membership you keep private are left out too")
+		outsideForks   = flag.Bool("outside-prs-from-forks", false, "count only outside PRs opened from a fork in your own profile; PRs from branches elsewhere, or from forks since deleted, are left out")
 		strict         = flag.Bool("strict", false, "exit with an error instead of writing cards when any fetch stage fails, so cards from an earlier complete run stay")
 		authorDate     = flag.Bool("author-date", false, "date commits on the punch card and most-commit-language card by author date (when the change was written) instead of commit date (when it last landed, moved by rebases)")
 		timeout        = flag.Duration("timeout", 30*time.Minute, "overall deadline for fetch phase; per generation job under -serve (0 = no limit)")
@@ -119,9 +121,10 @@ func main() {
 	}
 
 	opts := github.FetchOptions{
-		IncludeForks:    *includeForks,
-		IncludePrivate:  *includePrivate,
-		IncludeOrgRepos: *includeOrgs,
+		IncludeForks:      *includeForks,
+		IncludePrivate:    *includePrivate,
+		IncludeOrgRepos:   *includeOrgs,
+		PublicCommitRepos: *publicCommits,
 	}
 
 	// Overall fetch budget. Ctrl-C cancels in-flight HTTP requests cleanly.
@@ -155,6 +158,7 @@ func main() {
 		TopRepos:         *topRepos,
 		CommitsPerRepo:   *perRepo,
 		OwnOwners:        own,
+		OutsideFromForks: *outsideForks,
 		Strict:           *strict,
 		StrictCardStages: *strict,
 		DateBy:           dateBy,

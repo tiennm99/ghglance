@@ -61,6 +61,10 @@ type FetchOptions struct {
 	// to org-owned repos they administer. Off by default: turning it on
 	// changes every one of those numbers, so it stays an explicit opt-in.
 	IncludeOrgRepos bool
+	// PublicCommitRepos keeps only public repos on the top-repos-by-commits
+	// card, which then says so in its title. Off by default: it changes
+	// which repos the card lists.
+	PublicCommitRepos bool
 }
 
 // adminPermission is the viewerPermission value that marks an org repo as
@@ -249,11 +253,25 @@ func (c *Client) FetchTopCommitRepos(ctx context.Context, p *Profile, opts Fetch
 	}
 	for _, cr := range resp.User.ContributionsCollection.CommitContributionsByRepository {
 		r := cr.Repository
-		if (r.IsFork && !opts.IncludeForks) || (r.IsPrivate && !opts.IncludePrivate) {
+		if (r.IsFork && !opts.IncludeForks) || (r.IsPrivate && (!opts.IncludePrivate || opts.PublicCommitRepos)) {
 			continue
 		}
 		p.TopCommitRepos = append(p.TopCommitRepos, RepoCommits{Repo: r.toRepoInfo(p.Login), Commits: cr.Contributions.TotalCount})
 	}
 	sortRepoCommits(p.TopCommitRepos)
+	p.PublicCommitReposOnly = opts.PublicCommitRepos
+	if opts.PublicCommitRepos && len(p.TopCommitRepos) < publicCommitRepoRows &&
+		len(resp.User.ContributionsCollection.CommitContributionsByRepository) == maxCommitRepos {
+		c.warn("top repos by commits: GitHub returned its cap of %d repos, so public repos ranked behind private ones may be missing", maxCommitRepos)
+	}
 	return nil
 }
+
+// maxCommitRepos is the maxRepositories topCommitReposQuery asks for, the
+// most commitContributionsByRepository returns.
+const maxCommitRepos = 100
+
+// publicCommitRepoRows is how many rows the top-repos-by-commits card shows.
+// With fewer public repos than that left from a capped reply, public repos
+// past the cap could have filled the rest.
+const publicCommitRepoRows = 7

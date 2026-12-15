@@ -935,3 +935,41 @@ func TestBarRowGeometry(t *testing.T) {
 		}
 	}
 }
+
+// TestTopCommitReposPublicOnly checks that the public-only card drops private
+// and hidden-org repos instead of masking them, and names itself for it.
+func TestTopCommitReposPublicOnly(t *testing.T) {
+	th, _ := theme.Lookup("dracula")
+	p := &github.Profile{
+		Login:                 "me",
+		PublicCommitReposOnly: true,
+		HiddenOwners:          map[string]bool{"hidden-org": true},
+		TopCommitRepos: []github.RepoCommits{
+			{Repo: github.RepoInfo{Owner: "me", Name: "secret-work", IsPrivate: true}, Commits: 50},
+			{Repo: github.RepoInfo{Owner: "hidden-org", Name: "novel"}, Commits: 40},
+			{Repo: github.RepoInfo{Owner: "golang", Name: "go"}, Commits: 9},
+			{Repo: github.RepoInfo{Owner: "me", Name: "ghglance"}, Commits: 3},
+		},
+	}
+	svg, err := topCommitReposCard{}.SVG(p, th)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(svg)
+	for _, gone := range []string{"secret-work", "novel", "(private repo)", "(hidden repo)", ">50<", ">40<"} {
+		if strings.Contains(out, gone) {
+			t.Errorf("public-only card still shows %q", gone)
+		}
+	}
+	for _, want := range []string{"Top Public Repos by Commits", ">golang/go<", ">ghglance<"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+
+	p.TopCommitRepos = p.TopCommitRepos[:2]
+	svg, _ = topCommitReposCard{}.SVG(p, th)
+	if !strings.Contains(string(svg), "No public commits in the last year.") {
+		t.Errorf("card with only private and hidden repos should say so; got:\n%s", svg)
+	}
+}

@@ -23,9 +23,9 @@ Cards rendered:
 | 4 | Languages by commits (last year) | Donut + legend: last-year commits byte-weighted across each repo's language breakdown |
 | 5 | Contributions heatmap | The last year's calendar as two stacked half-years of 7-row weeks, with the calendar's total beside it; shades split at the quartiles of your active days, as GitHub's calendar does |
 | 6 | Contributions by year | One bar per active year with its total printed above it, peak year highlighted |
-| 7 | Top repos by commits (last year) | The 7 repos you committed to most, with counts; other people's repos show their owner, private repos show as "(private repo)", and repos of orgs whose membership you keep private show as "(hidden repo)" |
+| 7 | Top repos by commits (last year) | The 7 repos you committed to most, with counts; other people's repos show their owner, private repos show as "(private repo)", and repos of orgs whose membership you keep private show as "(hidden repo)". With `public_commit_repos`, titled "Top Public Repos by Commits" and lists public repos only |
 | 8 | Top starred repos | Top 7 owned non-fork repos by ⭐, language dot + proportional bar; lists private repo names when `include_private` is on and the token can read them; with `include_org_repos`, repos of orgs whose membership you keep private show as "(hidden repo)" |
-| 9 | Outside PRs (last year) | Your PRs to public repos you don't own: merged and merge rate, then the closed-unmerged and still-open counts and how many repos merged them, and the repos that merged the most (an org whose membership you keep private shows as "(hidden repo)"). See [`own_owners`](#outside-prs) |
+| 9 | Outside PRs (last year) | Your PRs to public repos you don't own: merged and merge rate, then the closed-unmerged and still-open counts and how many repos merged them, and the repos that merged the most (an org whose membership you keep private shows as "(hidden repo)"). See [`own_owners`](#outside-prs); `outside_prs_from_forks` counts only PRs opened from a fork in your profile |
 | 10 | Streak | Current streak, longest streak, and active days out of the days since your first contribution, with date ranges |
 | 11 | Punch card (last year) | Weekday × hour grid of commits, dot area proportional to count, with the busiest slot named under it |
 | 12 | Contribution records | Personal bests: best day, best week and best month |
@@ -102,6 +102,8 @@ jobs:
           include_private: "true"
           include_org_repos: "false"  # "true" also counts org repos you administer (token needs read:org)
           own_owners: "@orgs"  # outside-PRs card: your orgs' repos are not outside (token needs read:org to see private memberships)
+          public_commit_repos: "false"  # "true" lists only public repos on the top-repos-by-commits card
+          outside_prs_from_forks: "false"  # "true" counts only outside PRs opened from a fork in your profile
           timeout: "30m"  # fetch deadline; raise it for very large accounts with commits_per_repo: "0"
           strict: "true"  # a failed fetch fails the step and keeps the last complete cards
           author_date: "false"  # "true" dates commits by when they were written, not when they last landed
@@ -186,6 +188,8 @@ To keep a long page short, fold the later lines under `<details>`:
 | `include_private`  | `true`                           | Include private repos in repo lists, stars, languages and commit sampling (requires PAT with `repo` scope; silently no-op otherwise). Contribution totals reflect whatever the token can read; see [Tokens & permissions](#tokens--permissions) |
 | `include_org_repos`| `false`                          | Count org-owned repos you administer toward stars, repo count, languages, top-starred (needs `read:org`) |
 | `own_owners`       | `@orgs`                          | Owners whose repos are not outside on the outside-PRs card, comma-separated; `@orgs` = your orgs the token can see, empty = only `user`. See [Outside PRs](#outside-prs) |
+| `public_commit_repos` | `false`                       | List only public repos on the top-repos-by-commits card, titled "Top Public Repos by Commits"; repos of orgs whose membership you keep private are left out too |
+| `outside_prs_from_forks` | `false`                    | Count only outside PRs opened from a fork in your profile; PRs from other branches or deleted forks are left out. See [Outside PRs](#outside-prs) |
 | `commit_changes`   | `false`                          | Commit generated cards back to the repo                                 |
 | `commit_message`   | `chore: update ghglance cards`    | Commit message                                                          |
 | `commit_branch`    | *(current ref)*                  | Target branch for auto-commit                                           |
@@ -226,6 +230,14 @@ not count, such as a second account:
 ghglance -user tiennm99 -themes dracula -own-owners "@orgs,my-alt-account" -out output
 ```
 
+Add `-public-commit-repos` to list only public repos on the top-repos-by-commits
+card, and `-outside-prs-from-forks` to count only outside PRs opened from a fork
+in your profile:
+
+```sh
+ghglance -user tiennm99 -themes dracula -public-commit-repos -outside-prs-from-forks -out output
+```
+
 Add `-strict` to get no cards rather than partial ones when a fetch stage
 fails, and `-author-date` to place commits on the punch card by when they were
 written rather than when they last landed (a rebase or squash merge moves the
@@ -249,6 +261,8 @@ ghglance -user tiennm99 -themes dracula -strict -author-date -out output
 | `-include-private`  | `true`          | Include private repos in repo lists, stars, languages and commit sampling (requires `repo` PAT scope; silently no-op otherwise). Contribution totals reflect whatever the token can read |
 | `-include-org-repos`| `false`         | Count org-owned repos you administer toward stars, repo count, languages, top-starred |
 | `-own-owners`       | `@orgs`         | Owners whose repos are not outside on the outside-PRs card, comma-separated; `@orgs` = your orgs the token can see, empty = only `-user` |
+| `-public-commit-repos` | `false`      | List only public repos on the top-repos-by-commits card, titled "Top Public Repos by Commits" |
+| `-outside-prs-from-forks` | `false`   | Count only outside PRs opened from a fork in your profile |
 | `-timeout`          | `30m`           | Overall fetch deadline (per generation job under `-serve`), `0` = no limit |
 | `-strict`           | `false`         | Exit with an error instead of writing cards when any fetch stage fails |
 | `-author-date`      | `false`         | Date commits on the punch card and most-commit-language card by author date instead of commit date |
@@ -423,7 +437,7 @@ the Action still runs `entrypoint.sh`.
 
 **Which repos count where.** The commit-driven cards (most-commit-language, punch card, top repos by commits, and everything derived from the contribution calendar) cover repos in *any* namespace you committed to — your own, your orgs', and upstream repos you sent PRs to. The repo-driven cards (stars, repo count, languages by code size, top-starred) look only at repos you own. Set `include_org_repos` / `-include-org-repos` to also count org-owned repos where your permission is `ADMIN`; org repos you merely have read or write access to are never counted.
 
-<a id="outside-prs"></a>**Outside PRs** counts your PRs to public repos owned by neither you nor an owner in `own_owners` (default `@orgs`: every org you belong to). It runs three GitHub searches in one request (`type:pr is:public author:<you> -user:<owner>…`), so the totals are exact, while the per-repo list reads at most the first 1,000 merged PRs. Merged counts PRs by merge date, closed unmerged (withdrawn ones included) by close date, and open is every PR still open, whatever its age. The merge rate is merged ÷ (merged + closed). Only public repos are ever counted, whatever the token can read. `@orgs` sees every membership only with a PAT that has `read:org`; with the default `github.token` it sees public memberships only, so PRs to orgs where your membership is private count as outside. List such orgs in `own_owners`, keeping in mind that the workflow file is public.
+<a id="outside-prs"></a>**Outside PRs** counts your PRs to public repos owned by neither you nor an owner in `own_owners` (default `@orgs`: every org you belong to). It runs three GitHub searches in one request (`type:pr is:public author:<you> -user:<owner>…`), so the totals are exact, while the per-repo list reads at most the first 1,000 merged PRs. Merged counts PRs by merge date, closed unmerged (withdrawn ones included) by close date, and open is every PR still open, whatever its age. The merge rate is merged ÷ (merged + closed). Only public repos are ever counted, whatever the token can read. `@orgs` sees every membership only with a PAT that has `read:org`; with the default `github.token` it sees public memberships only, so PRs to orgs where your membership is private count as outside. List such orgs in `own_owners`, keeping in mind that the workflow file is public. With `outside_prs_from_forks`, a PR counts only when its head branch lives in a fork in your own profile, so PRs pushed from a branch of the upstream itself, or from a fork you have since deleted, are left out. The totals then come from reading each PR, not from the search counts, so each count stops at the 1,000 PRs search returns and costs one call per 100 PRs.
 
 <a id="hidden-orgs"></a>**Hidden org memberships.** A repo owned by an org you belong to without showing it on your profile prints as "(hidden repo)" on the top-commit, top-starred and outside-PRs lists, so the cards never reveal a membership GitHub keeps private; the counts still show. ghglance compares the orgs the token can see with your public memberships (one extra REST call). That needs a PAT with `read:org`: with the default `github.token` only public memberships are visible, so nothing can be told apart and such repos print by name. If either lookup fails, the run warns and masks more, not less, until the next run.
 

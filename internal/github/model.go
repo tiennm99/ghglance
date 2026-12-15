@@ -82,6 +82,9 @@ type Profile struct {
 	// year, sorted desc by commits, from the profile query's own
 	// contributionsCollection window.
 	TopCommitRepos []RepoCommits
+	// PublicCommitReposOnly says TopCommitRepos was limited to public repos,
+	// so the card also drops repos of hidden orgs and names itself for it.
+	PublicCommitReposOnly bool
 
 	// Outside summarizes the user's PRs to repos they don't own. Nil means
 	// the fetch did not run or failed.
@@ -122,6 +125,9 @@ type OutsidePRs struct {
 	TopRepos []OutsideRepo
 	// MergedRepoCount is how many distinct repos received the merged PRs.
 	MergedRepoCount int
+	// FromForks says only PRs opened from a fork in the user's own profile
+	// were counted.
+	FromForks bool
 }
 
 // OutsideRepo is one outside repo and how many of the user's PRs it merged.

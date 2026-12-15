@@ -38,6 +38,9 @@ type CollectConfig struct {
 	// OwnOwners decides which owners the outside-PRs card leaves out besides
 	// the login. The zero value leaves out the login alone.
 	OwnOwners OwnOwners
+	// OutsideFromForks limits the outside-PRs card to PRs opened from a fork
+	// in the user's own profile (FetchOutsideForkPRs).
+	OutsideFromForks bool
 }
 
 // Collect runs the full fetch sequence every card needs: FetchProfile, then
@@ -83,7 +86,11 @@ func Collect(ctx context.Context, c *Client, login string, cfg CollectConfig) (*
 		}
 		warnf("top-commit-repos fetch: %v", err)
 	}
-	if err := c.FetchOutsidePRs(ctx, profile, cfg.OwnOwners, c.clock()); err != nil {
+	fetchOutside := c.FetchOutsidePRs
+	if cfg.OutsideFromForks {
+		fetchOutside = c.FetchOutsideForkPRs
+	}
+	if err := fetchOutside(ctx, profile, cfg.OwnOwners, c.clock()); err != nil {
 		if cfg.Strict && cfg.StrictCardStages {
 			return nil, fmt.Errorf("fetch outside PRs: %w", err)
 		}

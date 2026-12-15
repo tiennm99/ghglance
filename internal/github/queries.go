@@ -184,3 +184,20 @@ query($merged: String!, $closed: String!, $open: String!, $after: String, $count
     }
   }
 }`
+
+// outsideForkPRsQuery pages one of the outside-PR searches with each PR's
+// head owner, for FetchOutsideForkPRs: issueCount no longer gives the total
+// once PRs are filtered by where they were opened from, so every node is read.
+const outsideForkPRsQuery = `
+query($q: String!, $after: String) {
+  search(type: ISSUE, first: 100, after: $after, query: $q) {
+    issueCount
+    pageInfo { hasNextPage endCursor }
+    nodes {
+      ... on PullRequest {
+        repository { nameWithOwner }
+        headRepositoryOwner { login }
+      }
+    }
+  }
+}`

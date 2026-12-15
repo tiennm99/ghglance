@@ -15,17 +15,29 @@ func (topCommitReposCard) Filename() string { return "top-commit-repos.svg" }
 // outside the user's namespace shows its owner, so "golang/go" reads as a
 // contribution rather than the user's own "go"; a private one, or one owned
 // by an org the user belongs to without showing it, shows only that it is
-// masked.
+// masked. With PublicCommitReposOnly the card lists only repos whose name it
+// can print: private repos were left out by the fetch, and repos of hidden
+// orgs are left out here.
 func (topCommitReposCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	repos := p.TopCommitRepos
+	title, empty := "Top Repos by Commits (last year)", "No commits in the last year."
+	if p.PublicCommitReposOnly {
+		title, empty = "Top Public Repos by Commits (last year)", "No public commits in the last year."
+		repos = nil
+		for _, rc := range p.TopCommitRepos {
+			if !rc.Repo.IsPrivate && !p.HidesOwner(rc.Repo.Owner) {
+				repos = append(repos, rc)
+			}
+		}
+	}
 	if len(repos) > maxTopRepoRows {
 		repos = repos[:maxTopRepoRows]
 	}
 
 	var b strings.Builder
-	b.WriteString(header(340, 200, t.Background, t.Stroke, t.StrokeOpacity, t.Title, "Top Repos by Commits (last year)"))
+	b.WriteString(header(340, 200, t.Background, t.Stroke, t.StrokeOpacity, t.Title, title))
 	if len(repos) == 0 {
-		writeEmpty(&b, "No commits in the last year.", t)
+		writeEmpty(&b, empty, t)
 		b.WriteString(footer)
 		return []byte(b.String()), nil
 	}

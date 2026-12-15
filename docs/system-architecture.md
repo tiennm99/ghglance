@@ -59,8 +59,9 @@ FetchOrgVisibility(ctx, profile)
   ▼
 FetchTopCommitRepos(ctx, profile, opts)
   │  topCommitReposQuery × 1 (last-year commitContributionsByRepository,
-  │    100 repos, filtered like the seed list)
-  │  yields: TopCommitRepos
+  │    100 repos, filtered like the seed list; PublicCommitRepos also
+  │    drops private repos, and the card drops hidden-org repos)
+  │  yields: TopCommitRepos, PublicCommitReposOnly
   │
   ▼
 FetchOutsidePRs(ctx, profile, cfg.OwnOwners, now)
@@ -73,6 +74,10 @@ FetchOutsidePRs(ctx, profile, cfg.OwnOwners, now)
   │    100 at a time, ≤10 pages, for the per-repo list (the two
   │    count searches run on the first page only)
   │  yields: Outside.{Merged, Closed, Open, TopRepos}
+  │  with cfg.OutsideFromForks, FetchOutsideForkPRs instead: the same
+  │    three searches run one at a time through outsideForkPRsQuery,
+  │    every page read (≤10 each), and only PRs whose head repository
+  │    owner is the login are counted, so the totals come from nodes
   │
   ▼
 FetchContributionsAllTime(ctx, profile, opts)
@@ -135,6 +140,7 @@ All queries live in `internal/github/queries.go`.
 | `orgsQuery` | Orgs the user belongs to, for the hidden-membership mask and the outside-PRs exclusions | 1 call (a 2nd only if the first failed and `own_owners` includes `@orgs`) |
 | REST `GET /users/{login}/orgs` | The user's public org memberships, for the hidden-membership mask | 1 REST call (core rate limit, not GraphQL points) |
 | `outsidePRsQuery` | Three PR searches outside the user's own owners | 1 call per 100 merged outside PRs in the last year (usually 1); pages after the first run only the merged search |
+| `outsideForkPRsQuery` | One outside-PR search with each PR's head owner, with `outside_prs_from_forks` (replaces `outsidePRsQuery`) | 1 call per 100 PRs in each of the merged, closed-unmerged and open searches (at least 3) |
 
 Typical run (8 active years, 30 repos active in the last year, avg 50
 last-year commits each):

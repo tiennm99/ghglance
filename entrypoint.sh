@@ -22,6 +22,8 @@ include_private="${INPUT_INCLUDE_PRIVATE:-true}"
 include_org_repos="${INPUT_INCLUDE_ORG_REPOS:-false}"
 # No colon: an explicitly empty input means "only the user", not the default.
 own_owners="${INPUT_OWN_OWNERS-@orgs}"
+public_commit_repos="${INPUT_PUBLIC_COMMIT_REPOS:-false}"
+outside_prs_from_forks="${INPUT_OUTSIDE_PRS_FROM_FORKS:-false}"
 commit_changes="${INPUT_COMMIT_CHANGES:-false}"
 commit_message="${INPUT_COMMIT_MESSAGE:-chore: update ghglance cards}"
 commit_branch="${INPUT_COMMIT_BRANCH:-}"
@@ -51,7 +53,9 @@ ghglance \
   -include-forks="$include_forks" \
   -include-private="$include_private" \
   -include-org-repos="$include_org_repos" \
-  -own-owners "$own_owners"
+  -own-owners "$own_owners" \
+  -public-commit-repos="$public_commit_repos" \
+  -outside-prs-from-forks="$outside_prs_from_forks"
 
 if [ "$commit_changes" = "true" ]; then
   workspace="${GITHUB_WORKSPACE:-/github/workspace}"
