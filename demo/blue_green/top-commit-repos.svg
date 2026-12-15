@@ -9,31 +9,31 @@
   <circle cx="24" cy="71" r="4" fill="#f1e05a"/>
   <text x="34" y="75" font-size="12" fill="#0cf574">(private repo)</text>
   <rect x="210" y="67" width="52" height="10" rx="3" fill="#2f97c1" fill-opacity="0.15"/>
-  <rect x="210" y="67" width="35.51" height="10" rx="3" fill="#2f97c1"/>
-  <text x="320" y="75" font-size="12" font-weight="600" fill="#2f97c1" text-anchor="end">1,152</text>
+  <rect x="210" y="67" width="37.08" height="10" rx="3" fill="#2f97c1"/>
+  <text x="320" y="75" font-size="12" font-weight="600" fill="#2f97c1" text-anchor="end">1,203</text>
   <circle cx="24" cy="91" r="4" fill="#f1e05a"/>
   <text x="34" y="95" font-size="12" fill="#0cf574">blog</text>
   <rect x="210" y="87" width="52" height="10" rx="3" fill="#2f97c1" fill-opacity="0.15"/>
-  <rect x="210" y="87" width="20.87" height="10" rx="3" fill="#2f97c1"/>
-  <text x="320" y="95" font-size="12" font-weight="600" fill="#2f97c1" text-anchor="end">677</text>
+  <rect x="210" y="87" width="20.50" height="10" rx="3" fill="#2f97c1"/>
+  <text x="320" y="95" font-size="12" font-weight="600" fill="#2f97c1" text-anchor="end">665</text>
   <circle cx="24" cy="111" r="4" fill="#f1e05a"/>
-  <text x="34" y="115" font-size="12" fill="#0cf574">tiennm99/toantot</text>
+  <text x="34" y="115" font-size="12" fill="#0cf574">(hidden repo)</text>
   <rect x="210" y="107" width="52" height="10" rx="3" fill="#2f97c1" fill-opacity="0.15"/>
-  <rect x="210" y="107" width="18.68" height="10" rx="3" fill="#2f97c1"/>
-  <text x="320" y="115" font-size="12" font-weight="600" fill="#2f97c1" text-anchor="end">606</text>
+  <rect x="210" y="107" width="18.77" height="10" rx="3" fill="#2f97c1"/>
+  <text x="320" y="115" font-size="12" font-weight="600" fill="#2f97c1" text-anchor="end">609</text>
   <circle cx="24" cy="131" r="4" fill="#f1e05a"/>
   <text x="34" y="135" font-size="12" fill="#0cf574">ai-labs</text>
   <rect x="210" y="127" width="52" height="10" rx="3" fill="#2f97c1" fill-opacity="0.15"/>
   <rect x="210" y="127" width="17.26" height="10" rx="3" fill="#2f97c1"/>
   <text x="320" y="135" font-size="12" font-weight="600" fill="#2f97c1" text-anchor="end">560</text>
   <circle cx="24" cy="151" r="4" fill="#f1e05a"/>
-  <text x="34" y="155" font-size="12" fill="#0cf574">tiennm99/tintuong</text>
+  <text x="34" y="155" font-size="12" fill="#0cf574">(hidden repo)</text>
   <rect x="210" y="147" width="52" height="10" rx="3" fill="#2f97c1" fill-opacity="0.15"/>
-  <rect x="210" y="147" width="11.62" height="10" rx="3" fill="#2f97c1"/>
-  <text x="320" y="155" font-size="12" font-weight="600" fill="#2f97c1" text-anchor="end">377</text>
+  <rect x="210" y="147" width="11.68" height="10" rx="3" fill="#2f97c1"/>
+  <text x="320" y="155" font-size="12" font-weight="600" fill="#2f97c1" text-anchor="end">379</text>
   <circle cx="24" cy="171" r="4" fill="#f1e05a"/>
   <text x="34" y="175" font-size="12" fill="#0cf574">composes</text>
   <rect x="210" y="167" width="52" height="10" rx="3" fill="#2f97c1" fill-opacity="0.15"/>
-  <rect x="210" y="167" width="9.46" height="10" rx="3" fill="#2f97c1"/>
-  <text x="320" y="175" font-size="12" font-weight="600" fill="#2f97c1" text-anchor="end">307</text>
+  <rect x="210" y="167" width="9.59" height="10" rx="3" fill="#2f97c1"/>
+  <text x="320" y="175" font-size="12" font-weight="600" fill="#2f97c1" text-anchor="end">311</text>
 </svg>
