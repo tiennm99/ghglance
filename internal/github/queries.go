@@ -3,11 +3,9 @@ package github
 // profileQuery pulls everything needed for the profile, stats and languages
 // cards in one round trip. Fork/private filtering is done client-side so one
 // query handles all combinations of -include-forks / -include-private.
-// $affiliations decides whether org-owned repos are in scope at all; repos the
-// user only has read/write access to are dropped client-side via
-// viewerPermission.
+// Only repos in the user's own namespace are listed.
 const profileQuery = `
-query($login: String!, $after: String, $affiliations: [RepositoryAffiliation]) {
+query($login: String!, $after: String) {
   user(login: $login) {
     id
     login
@@ -35,7 +33,7 @@ query($login: String!, $after: String, $affiliations: [RepositoryAffiliation]) {
     repositories(
       first: 100
       after: $after
-      ownerAffiliations: $affiliations
+      ownerAffiliations: [OWNER]
       orderBy: { field: STARGAZERS, direction: DESC }
     ) {
       totalCount
@@ -43,7 +41,6 @@ query($login: String!, $after: String, $affiliations: [RepositoryAffiliation]) {
       nodes {
         name
         owner { login }
-        viewerPermission
         isPrivate
         isFork
         stargazerCount
@@ -121,18 +118,6 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
   }
 }`
 
-// viewerQuery names the account behind the token and probes whether the
-// token can read any private repository, so the web server can refuse to
-// publish data a token sees beyond the public view.
-const viewerQuery = `query {
-  viewer {
-    login
-    repositories(privacy: PRIVATE, ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER], first: 1) {
-      totalCount
-    }
-  }
-}`
-
 // topCommitReposQuery ranks the repos the user committed to over the default
 // contributionsCollection window, the last year. Kept out of profileQuery:
 // the field is slow, and only the profile fetch is fatal.
@@ -180,23 +165,6 @@ query($merged: String!, $closed: String!, $open: String!, $after: String, $count
     nodes {
       ... on PullRequest {
         repository { nameWithOwner }
-      }
-    }
-  }
-}`
-
-// outsideForkPRsQuery pages one of the outside-PR searches with each PR's
-// head owner, for FetchOutsideForkPRs: issueCount no longer gives the total
-// once PRs are filtered by where they were opened from, so every node is read.
-const outsideForkPRsQuery = `
-query($q: String!, $after: String) {
-  search(type: ISSUE, first: 100, after: $after, query: $q) {
-    issueCount
-    pageInfo { hasNextPage endCursor }
-    nodes {
-      ... on PullRequest {
-        repository { nameWithOwner }
-        headRepositoryOwner { login }
       }
     }
   }

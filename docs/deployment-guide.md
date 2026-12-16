@@ -157,7 +157,7 @@ re-pointed.
 | Active user (17 years, about 30 seed repos; `yyx990803`, measured) | 34 | Still comfortable |
 | Adversarial user with 500+ committed repos/year | Capped by `maxRepositories: 100` per quarter query, re-asked by month when saturated | Long tail past the month ceiling drops with a warning |
 
-One REST call per run (the public org list behind the hidden-membership mask), counted against the separate 5000/hr core limit. Future `-accurate-languages` mode will push toward 1000+ REST per run; schedule that mode less frequently (weekly, not daily).
+One REST call per run (the public org list behind the hidden-membership mask), counted against the separate 5000/hr core limit.
 
 The client auto-handles rate-limit responses: a 429, a primary-limit 403 (`X-RateLimit-Remaining: 0`), a secondary-limit 403 (`Retry-After` or a "secondary rate limit" body), or a GraphQL `RATE_LIMITED` error inside a 200. It waits once and retries: for `Retry-After` when sent, else until `X-RateLimit-Reset` when the primary quota is spent, else 60 s. A wait longer than 5 min fails at once so CI can reschedule instead of burning runner time. The whole fetch is capped at 30 minutes; `SIGINT`/`SIGTERM` cancels in-flight requests cleanly.
 

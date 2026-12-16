@@ -122,9 +122,6 @@ type OutsidePRs struct {
 	TopRepos []OutsideRepo
 	// MergedRepoCount is how many distinct repos received the merged PRs.
 	MergedRepoCount int
-	// FromForks says only PRs opened from a fork in the user's own profile
-	// were counted.
-	FromForks bool
 }
 
 // OutsideRepo is one outside repo and how many of the user's PRs it merged.
@@ -177,10 +174,7 @@ type repoNode struct {
 	IsPrivate      bool   `json:"isPrivate"`
 	IsFork         bool   `json:"isFork"`
 	StargazerCount int    `json:"stargazerCount"`
-	// ViewerPermission is only requested by profileQuery, where it separates
-	// org repos the user administers from ones they merely have access to.
-	ViewerPermission string `json:"viewerPermission"`
-	Owner            *struct {
+	Owner          *struct {
 		Login string `json:"login"`
 	} `json:"owner"`
 	PrimaryLanguage *struct {

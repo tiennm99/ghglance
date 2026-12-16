@@ -12,7 +12,7 @@ A GitHub Action, backed by a single-binary Go CLI, that renders 12 themed SVG ca
 ## Non-goals
 
 - WakaTime-style editor telemetry.
-- Cloning repos or running linguist locally (lowlighter/metrics territory). A future `-accurate-languages` mode may add per-commit REST classification; clone mode stays out of scope.
+- Cloning repos or running linguist locally (lowlighter/metrics territory).
 - Hosting cards at stable URLs, a web UI, or an embeddable image API. Cards are files the Action commits.
 - Tuning knobs for every fetch setting. The Action exposes the inputs in `action.yml`; everything else is one fixed value in `main.go`.
 
@@ -63,4 +63,4 @@ Distinguishing traits:
 
 ## Open questions
 
-Planned follow-on work lives in [`project-roadmap.md`](./project-roadmap.md).
+What is planned and what stays out of scope lives in [`project-roadmap.md`](./project-roadmap.md).

@@ -83,9 +83,9 @@ func (c *Client) FetchContributionsAllTime(ctx context.Context, p *Profile, opts
 // with calendarOnlyOld, the years that end before the last-year cutoff are
 // read calendar-only, several to a request (see fetchOldYearCalendars).
 // Their repo lists could only add seeds that the cutoff then drops, so the
-// kept seeds and every card stay the same; only the order of seeds that tie
-// on recency can change, which matters only when the caller caps the seed
-// list, so Collect asks for the shortcut only when it does not.
+// kept seeds and every card stay the same. Collect always takes it; the
+// exported FetchContributionsAllTime keeps the one-request-per-window path as
+// the reference the differential tests compare against.
 func (c *Client) fetchContributionsAllTime(ctx context.Context, p *Profile, opts FetchOptions, calendarOnlyOld bool) error {
 	years := append([]int(nil), p.ContributionYears...)
 	sort.Ints(years) // ascending so the concatenated series is oldest→newest

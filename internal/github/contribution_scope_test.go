@@ -50,46 +50,19 @@ func TestContributionWindowsFutureYearIsEmpty(t *testing.T) {
 	}
 }
 
-func TestRepoAffiliationsAndOwnership(t *testing.T) {
-	orgAdmin := repoNode{Name: "chambai", ViewerPermission: "ADMIN"}
-	orgAdmin.Owner = &struct {
-		Login string `json:"login"`
-	}{Login: "miti99dev"}
-
-	orgWrite := orgAdmin
-	orgWrite.ViewerPermission = "WRITE"
-
-	own := repoNode{Name: "ghglance"}
-	own.Owner = &struct {
-		Login string `json:"login"`
-	}{Login: "tiennm99"}
-
-	off := FetchOptions{}
-	on := FetchOptions{IncludeOrgRepos: true}
-
-	if got := repoAffiliations(off); len(got) != 1 || got[0] != "OWNER" {
-		t.Errorf("affiliations with org repos off = %v, want [OWNER]", got)
+func TestOwnedByUserKeepsOnlyOwnNamespace(t *testing.T) {
+	repo := func(owner string) repoNode {
+		r := repoNode{Name: "x"}
+		r.Owner = &struct {
+			Login string `json:"login"`
+		}{Login: owner}
+		return r
 	}
-	if got := repoAffiliations(on); len(got) != 2 {
-		t.Errorf("affiliations with org repos on = %v, want OWNER + ORGANIZATION_MEMBER", got)
+	if !ownedByUser(repo("tiennm99"), "tiennm99") {
+		t.Error("own repo dropped")
 	}
-
-	cases := []struct {
-		name string
-		node repoNode
-		opts FetchOptions
-		want bool
-	}{
-		{"own repo, org off", own, off, true},
-		{"own repo, org on", own, on, true},
-		{"org admin repo, org off", orgAdmin, off, false},
-		{"org admin repo, org on", orgAdmin, on, true},
-		{"org write-only repo, org on", orgWrite, on, false},
-	}
-	for _, tc := range cases {
-		if got := ownedByUser(tc.node, "tiennm99", tc.opts); got != tc.want {
-			t.Errorf("%s: ownedByUser = %v, want %v", tc.name, got, tc.want)
-		}
+	if ownedByUser(repo("some-org"), "tiennm99") {
+		t.Error("org repo kept")
 	}
 }
 

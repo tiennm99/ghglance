@@ -13,7 +13,6 @@
 **Commit-to-language** is byte-weighted: each commit credits every language in the repo, proportional to linguist's byte share. A commit to a 60% Go / 40% Python repo adds 0.6 to Go and 0.4 to Python, regardless of which file was touched. Caveats:
 
 - Linguist excludes prose (Markdown, AsciiDoc, reST) from byte counts, so heavily-Markdown repos skew toward whatever small code fraction linguist did detect.
-- For per-file accuracy, a future `-accurate-languages` mode is planned (per-commit REST + go-enry).
 
 **Cost per run** (current defaults, typical user):
 - ~1 profile query + 1 query for every 8 years older than a year + 4 queries per recent year (+3 for any quarter that saturates) + commit history read 10 repos per query, one 100-commit page per repo per round, plus one boundary page for a repo with older history, + 4 for the org lookup, top commit repos and outside PRs. A few years of history and a few dozen active repos come to **about 15-25 GraphQL calls**; a heavy account (9 years, 100+ repos active in the last year) makes about 40 and takes about a minute and a half. Each run prints its real count, time and rate-limit use on one line after the fetch.

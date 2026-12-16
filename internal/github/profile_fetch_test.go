@@ -47,8 +47,7 @@ func TestFetchProfileAggregatesFilteredReposAcrossPages(t *testing.T) {
 		withRepoFields(repoJSON("tiennm99", "own", "Go", 100), "stargazerCount", 5),
 		withRepoFields(repoJSON("tiennm99", "fork", "Go", 100), "isFork", true, "stargazerCount", 100),
 		withRepoFields(repoJSON("tiennm99", "secret", "Go", 100), "isPrivate", true, "stargazerCount", 7),
-		withRepoFields(repoJSON("miti99dev", "org-admin", "Go", 100), "viewerPermission", "ADMIN", "stargazerCount", 3),
-		withRepoFields(repoJSON("miti99dev", "org-write", "Go", 100), "viewerPermission", "WRITE", "stargazerCount", 50),
+		withRepoFields(repoJSON("some-org", "org-repo", "Go", 100), "stargazerCount", 3),
 	}
 	page1 := []any{
 		withRepoFields(repoJSON("tiennm99", "second", "Python", 100), "stargazerCount", 2),
@@ -61,7 +60,7 @@ func TestFetchProfileAggregatesFilteredReposAcrossPages(t *testing.T) {
 	})
 
 	// The login is typed with different casing than the account's own.
-	p, err := c.FetchProfile(context.Background(), "TienNM99", FetchOptions{IncludeOrgRepos: true})
+	p, err := c.FetchProfile(context.Background(), "TienNM99", FetchOptions{})
 	if err != nil {
 		t.Fatalf("FetchProfile: %v", err)
 	}
@@ -75,13 +74,13 @@ func TestFetchProfileAggregatesFilteredReposAcrossPages(t *testing.T) {
 	if len(p.DailyContributions) != 2 || len(p.ContributionYears) != 2 {
 		t.Errorf("daily = %d, years = %d; want 2 and 2", len(p.DailyContributions), len(p.ContributionYears))
 	}
-	// Kept: own, org-admin, second. Dropped: fork, private, org-write.
-	if p.RepoCount != 3 || p.TotalStars != 10 {
-		t.Errorf("repos/stars = %d/%d, want 3/10", p.RepoCount, p.TotalStars)
+	// Kept: own, second. Dropped: fork, private, org-repo.
+	if p.RepoCount != 2 || p.TotalStars != 7 {
+		t.Errorf("repos/stars = %d/%d, want 2/7", p.RepoCount, p.TotalStars)
 	}
-	// Bytes from the kept repos: own and org-admin Go, second Python.
-	if len(p.LanguagesBySize) != 2 || p.LanguagesBySize[0].Name != "Go" || p.LanguagesBySize[0].Value != 200 {
-		t.Errorf("LanguagesBySize = %+v, want Go 200 then Python 100", p.LanguagesBySize)
+	// Bytes from the kept repos: own Go, second Python.
+	if len(p.LanguagesBySize) != 2 || p.LanguagesBySize[0].Name != "Go" || p.LanguagesBySize[0].Value != 100 {
+		t.Errorf("LanguagesBySize = %+v, want Go 100 then Python 100", p.LanguagesBySize)
 	}
 
 	calls := f.callsFor(profileQuery)

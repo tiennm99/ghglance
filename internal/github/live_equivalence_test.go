@@ -46,7 +46,6 @@ func TestLiveEquivalence(t *testing.T) {
 		},
 		Location:       loc,
 		WeekStart:      time.Monday,
-		TopRepos:       envInt(t, "GHGLANCE_LIVE_TOP_REPOS", 0),
 		CommitsPerRepo: envInt(t, "GHGLANCE_LIVE_COMMITS_PER_REPO", 0),
 		OwnOwners:      github.OwnOwners{Orgs: true},
 		Strict:         true,

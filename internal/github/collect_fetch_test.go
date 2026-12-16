@@ -67,21 +67,6 @@ func collectFake(t *testing.T, aprilNoUser bool, historyStatus int) func(fakeCal
 	}
 }
 
-func TestCollectTopReposKeepsMostRecentlyActive(t *testing.T) {
-	c, f := newFixtureClient(t, collectFake(t, false, 0))
-	p, err := Collect(context.Background(), c, "tiennm99", CollectConfig{TopRepos: 1})
-	if err != nil {
-		t.Fatalf("Collect: %v", err)
-	}
-	calls := f.callsFor(commitHistoryQuery)
-	if len(calls) != 1 || calls[0].str("repo") != "new" {
-		t.Errorf("probed repos = %v, want only the recently active \"new\"", calls)
-	}
-	if len(p.SeedRepos) != 2 {
-		t.Errorf("seeds = %d, want both repos listed before the cap", len(p.SeedRepos))
-	}
-}
-
 func TestCollectStrictTurnsStageFailuresIntoErrors(t *testing.T) {
 	cases := map[string]struct {
 		aprilNoUser   bool

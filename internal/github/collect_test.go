@@ -58,23 +58,3 @@ func TestUTCOffsetLabel(t *testing.T) {
 		}
 	}
 }
-
-// TestScopesIncludeRepo checks that only the full "repo" scope marks a
-// classic token as private-capable.
-func TestScopesIncludeRepo(t *testing.T) {
-	cases := map[string]bool{
-		"":                          false,
-		"read:user":                 false,
-		"read:user, public_repo":    false,
-		"repo:status, read:user":    false,
-		"read:user, repo":           true,
-		"repo":                      true,
-		"gist,repo,workflow":        true,
-		"read:org, read:user, repo": true,
-	}
-	for in, want := range cases {
-		if got := scopesIncludeRepo(in); got != want {
-			t.Errorf("scopesIncludeRepo(%q) = %v, want %v", in, got, want)
-		}
-	}
-}

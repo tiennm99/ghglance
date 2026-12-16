@@ -16,9 +16,6 @@ type CollectConfig struct {
 	// WeekStart is the first heatmap and punch-card row, and the first day
 	// of a week for the best-week record.
 	WeekStart time.Weekday
-	// TopRepos caps the seed repos probed for last-year commit history,
-	// keeping the most recently active ones (0 = unlimited).
-	TopRepos int
 	// CommitsPerRepo caps last-year commits sampled per seed repo (0 = every
 	// commit).
 	CommitsPerRepo int
@@ -37,9 +34,6 @@ type CollectConfig struct {
 	// OwnOwners decides which owners the outside-PRs card leaves out besides
 	// the login. The zero value leaves out the login alone.
 	OwnOwners OwnOwners
-	// OutsideFromForks limits the outside-PRs card to PRs opened from a fork
-	// in the user's own profile (FetchOutsideForkPRs).
-	OutsideFromForks bool
 }
 
 // Collect runs the full fetch sequence every card needs: FetchProfile, then
@@ -85,11 +79,7 @@ func Collect(ctx context.Context, c *Client, login string, cfg CollectConfig) (*
 		}
 		warnf("top-commit-repos fetch: %v", err)
 	}
-	fetchOutside := c.FetchOutsidePRs
-	if cfg.OutsideFromForks {
-		fetchOutside = c.FetchOutsideForkPRs
-	}
-	if err := fetchOutside(ctx, profile, cfg.OwnOwners, c.clock()); err != nil {
+	if err := c.FetchOutsidePRs(ctx, profile, cfg.OwnOwners, c.clock()); err != nil {
 		if cfg.Strict && cfg.StrictCardStages {
 			return nil, fmt.Errorf("fetch outside PRs: %w", err)
 		}
@@ -101,10 +91,9 @@ func Collect(ctx context.Context, c *Client, login string, cfg CollectConfig) (*
 	// commit-history probes land on repos where the user committed in the
 	// last year.
 	if len(profile.ContributionYears) > 0 {
-		// Old years go calendar-only unless the seed list is capped: there
-		// the order of tied seeds, which their repo lists set, decides which
-		// repos the cap keeps.
-		if err := c.fetchContributionsAllTime(ctx, profile, cfg.Options, cfg.TopRepos <= 0); err != nil {
+		// Old years go calendar-only: their repo lists could only add seeds
+		// that the last-year cutoff then drops.
+		if err := c.fetchContributionsAllTime(ctx, profile, cfg.Options, true); err != nil {
 			if cfg.Strict {
 				return nil, fmt.Errorf("fetch all-time contributions: %w", err)
 			}
@@ -113,11 +102,7 @@ func Collect(ctx context.Context, c *Client, login string, cfg CollectConfig) (*
 	}
 
 	if profile.ID != "" && len(profile.SeedRepos) > 0 {
-		repos := profile.SeedRepos
-		if cfg.TopRepos > 0 && len(repos) > cfg.TopRepos {
-			repos = repos[:cfg.TopRepos]
-		}
-		if err := c.FetchProductive(ctx, profile, repos, loc, cfg.CommitsPerRepo, cfg.DateBy); err != nil {
+		if err := c.FetchProductive(ctx, profile, profile.SeedRepos, loc, cfg.CommitsPerRepo, cfg.DateBy); err != nil {
 			if cfg.Strict {
 				return nil, fmt.Errorf("fetch commit history: %w", err)
 			}
@@ -126,49 +111,6 @@ func Collect(ctx context.Context, c *Client, login string, cfg CollectConfig) (*
 	}
 
 	return profile, nil
-}
-
-// TokenInfo describes the account behind a token and how far it reaches.
-type TokenInfo struct {
-	Login string
-	// CanReadPrivate is true when the token can read private repositories.
-	// GitHub then counts contributions to those repos in every total and
-	// calendar it returns, not only in the repo lists.
-	CanReadPrivate bool
-}
-
-// TokenInfo identifies the client's token. A classic token is private-capable
-// when its X-OAuth-Scopes include "repo"; any token is when it can list a
-// private repository the viewer owns, collaborates on or reaches through an
-// org (the only signal a fine-grained token gives).
-func (c *Client) TokenInfo(ctx context.Context) (TokenInfo, error) {
-	var resp struct {
-		Viewer struct {
-			Login        string `json:"login"`
-			Repositories struct {
-				TotalCount int `json:"totalCount"`
-			} `json:"repositories"`
-		} `json:"viewer"`
-	}
-	h, err := c.queryHeader(ctx, viewerQuery, nil, &resp)
-	if err != nil {
-		return TokenInfo{}, err
-	}
-	return TokenInfo{
-		Login:          resp.Viewer.Login,
-		CanReadPrivate: resp.Viewer.Repositories.TotalCount > 0 || scopesIncludeRepo(h.Get("X-OAuth-Scopes")),
-	}, nil
-}
-
-// scopesIncludeRepo reports whether a classic token's scope list grants
-// full repo access, which covers every private repo its owner can see.
-func scopesIncludeRepo(scopes string) bool {
-	for _, s := range strings.Split(scopes, ",") {
-		if strings.TrimSpace(s) == "repo" {
-			return true
-		}
-	}
-	return false
 }
 
 // UTCOffsetLabel formats the location's current offset from UTC compactly:
