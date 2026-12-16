@@ -1,39 +1,41 @@
 # ghglance
 
-Single-binary Go CLI that renders GitHub profile cards as SVG, wrapped by a
-published GitHub Action. `main.go` parses flags → `internal/github` fetches →
+A GitHub Action that renders GitHub profile cards as SVG, backed by a
+single-binary Go CLI. The Action is the product. `main.go` parses flags and
+fixes every other fetch setting → `internal/github` fetches →
 `internal/card` renders → `internal/theme` supplies palettes.
 
-## Adding or changing a config knob
+## Adding or changing a knob
 
-A new flag, input, or default is not done when the code compiles. Every knob
-has a surface in five places, and a change that lands in some but not all of
-them ships a half-wired feature or a README that lies:
+Keep the knob count small: a setting with one good value is a constant in
+`main.go`, not an input. A new input or flag, or a changed default, is not
+done when the code compiles. Every knob has a surface in five places, and a
+change that lands in some but not all of them ships a half-wired feature or
+a README that lies:
 
 1. `main.go` — the CLI flag
 2. `action.yml` — the matching Action input and its default
 3. `entrypoint.sh` — the `INPUT_*` → flag translation
-4. `README.md` — **both** reference tables (Action inputs, CLI flags) **and
-   the runnable examples**: the workflow YAML under "Use as a GitHub Action"
-   and the `ghglance …` command under "Use as a CLI"
+4. `README.md` — the Inputs table **and** the example workflow in the quick
+   start
 5. `docs/system-architecture.md` — when the knob changes the fetch pipeline
    or its query cost
 
-The examples are the step most often missed, and they are what people copy.
-Grep the flag name across the repo before calling the change complete; every
-hit that is a reference table or example should mention it.
+The example workflow is the step most often missed, and it is what people
+copy. Grep the input name across the repo before calling the change
+complete; every hit that is a reference table or example should mention it.
 
 ## Behavior changes are user-visible
 
 The Action is published to the Marketplace, so existing callers get whatever
-their floating major tag (`@v1`, `@v2`) points at. Default-off for anything
-that moves numbers on already-rendered cards, and say so in the input
-description. Releases are tag-driven:
+their floating major tag (`@v3`) points at. A change that moves numbers on
+already-rendered cards, or removes or renames an input, waits for the next
+major. Releases are tag-driven:
 first set `image:` in `action.yml` to `docker://ghcr.io/tiennm99/ghglance:X.Y.Z`
 (the Action runs the image its release publishes, and `release.yml` refuses
 a tag whose `action.yml` names another version), then push `vX.Y.Z`;
-`release.yml` tests, builds and pushes the image, and force-moves the
-floating major tag named after `X`. A breaking change waits for the next major.
+`release.yml` tests, builds and pushes the image, creates the GitHub release,
+and force-moves the floating major tag named after `X`.
 
 ## Cards and the demo gallery
 
@@ -43,6 +45,11 @@ generator embeds a hardcoded list of SVGs, so a new card renders into every
 theme directory but stays invisible in the gallery until it is added there.
 Per-theme pages mirror the borderless two-per-line layout in the author's profile README at
 `tiennm99/tiennm99`.
+
+New text on a card uses one of the four font sizes in `internal/card/svg.go`
+(`fontTitle`, `fontBody`, `fontNote`, `fontHero`); `TestOnlyFourFontSizes`
+fails on any other. Build on the shared helpers there and in `bar_rows.go`,
+and follow `docs/design-guidelines.md`.
 
 ## GitHub API constraints worth remembering
 

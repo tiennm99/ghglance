@@ -20,7 +20,7 @@ Applied in order: **YAGNI → KISS → DRY**.
 
 - `main.go` at repo root — the CLI wrapper only.
 - All reusable code under `internal/` so it can't accidentally become an API.
-- Each package owns one concern: `github` = network, `card` = render, `theme` = palette data, `web` = optional HTTP UI (sign-in, job queue, card store).
+- Each package owns one concern: `github` = network, `card` = render, `theme` = palette data.
 
 ### Error handling
 
@@ -60,14 +60,13 @@ Never write comments that describe what well-named code does (`// increment coun
 - Long user-controlled strings (names, company, repo slugs) go through `truncate` in `svg.go` before rendering — never print raw multi-line input that could push a later element off-screen.
 - Body numbers formatted via `formatInt` (thousands separators). Space-tight numbers (by-year bar values, outside-PRs counts) go through `compactInt`, which abbreviates ≥ 1000 to `k` / `M`.
 - Stable viewbox per card (`340×200`) matching github-profile-summary-cards.
-- Titles render through `header()` which auto-shrinks font-size (15 → 11 px) when the string wouldn't fit in `width − 20 − 4`.
+- Text uses only the four font sizes in `svg.go` (`fontTitle`, `fontBody`, `fontNote`, `fontHero`); `TestOnlyFourFontSizes` enforces it. Titles render through `header()`, which truncates a title that would run into its note instead of shrinking it.
 - No `<script>` tags, no event handlers. Cards are pure markup.
 
 ## Testing
 
 - Unit tests live in the same package. No test calls the real GitHub API.
 - `internal/card`, `internal/theme` and the pure helpers in `internal/github` are tested directly; the github fetchers and client retry logic are tested against a fake GitHub transport, and only live API behaviour is checked by hand (`./ghglance -token ...`).
-- `internal/web` is tested over HTTP with `net/http/httptest`: handlers through recorders, a fake `Fetcher` in place of GitHub, and a fake GitHub OAuth server for sign-in.
 - `go vet ./...` clean before every commit.
 
 ## Commit conventions

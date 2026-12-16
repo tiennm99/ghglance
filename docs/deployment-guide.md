@@ -1,9 +1,9 @@
 # Deployment Guide
 
-Three consumption paths: **GitHub Action**, **prebuilt binaries**, **go install**.
-The same binary also runs as a self-hosted **web UI** (section 4).
+The GitHub Action is the product. The same binary can also run locally,
+through `go install` or the published Docker image.
 
-## 1. GitHub Action (recommended for README auto-updates)
+## 1. GitHub Action
 
 ### Workflow template
 
@@ -18,37 +18,45 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write              # needed for commit_changes
+  contents: write              # the Action commits the cards
 
 jobs:
   cards:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: tiennm99/ghglance@v2
+      - uses: tiennm99/ghglance@v3
         with:
-          user: ${{ github.repository_owner }}
           token: ${{ secrets.GHGLANCE_TOKEN }}
           themes: dracula,github_dark,tokyonight
           tz: Asia/Ho_Chi_Minh
-          # start_of_week: monday   # optional; default sunday — rotates heatmap and punch-card rows
-          include_forks: "false"
-          include_private: "false"
-          commit_changes: "true"
+          # start_of_week: monday   # optional; default sunday
 ```
 
-### Required secrets
+The inputs and their defaults are declared in `action.yml`: `user` defaults
+to the repository owner, `out` to `output`, and `commit_changes` is on, so
+the cards are committed to the checked-out branch as `github-actions[bot]`
+with the message `chore: update ghglance cards`. Set `commit_changes: "false"`
+to handle the files yourself in a later step.
 
-`GHGLANCE_TOKEN`: a **classic** personal access token with at minimum:
+### Token
+
+`GHGLANCE_TOKEN`: a **classic** personal access token (the README's quick start has the short version) with:
 
 | Scope | Needed for |
 | --- | --- |
 | `read:user` | Basic profile fields, contribution calendar |
-| `repo` | Only if `include_private: "true"` |
+| `repo` | Private repos and contributions; without it the cards show public data only |
+| `read:org` | Seeing private org memberships, so repos of those orgs are masked and their PRs are not counted as outside PRs |
 
-Fine-grained PATs and the default `${{ github.token }}` lack the introspection scope for contribution calendars in many orgs, so a classic PAT is recommended.
+The default `${{ github.token }}` sees public data only. Create the token at
+<https://github.com/settings/tokens> → "Generate new token (classic)", then
+save it as the repo secret `GHGLANCE_TOKEN`.
 
-Create one at <https://github.com/settings/tokens> → "Generate new token (classic)" → select `read:user` (+ `repo` if needed) → save as repo secret `GHGLANCE_TOKEN`.
+Private repo names never appear on a card: the top-repos lists show public
+repos only, and repos of orgs whose membership the user keeps private (as far
+as the token can see) are left out or masked. Private activity still counts toward totals, calendars and language
+shares.
 
 ### Embedding in README
 
@@ -67,71 +75,25 @@ Create one at <https://github.com/settings/tokens> → "Generate new token (clas
 ![records](./output/dracula/records.svg)
 ```
 
-These are all 12 cards; the README card table describes each one.
+These are all 12 cards, in the order of `allCards` in `internal/card/card.go`.
 
-The Action commits SVGs to `output/<theme>/` on the default branch. GitHub serves them from the raw URL the README references.
-
-## 2. Prebuilt binaries
-
-Each plain `vX.Y.Z` tag publishes (prerelease tags such as `v1.3.0-rc1` do not trigger `release.yml`):
-- Linux `amd64`, `arm64`
-- macOS `amd64`, `arm64`
-- Windows `amd64`
-
-Released via `.github/workflows/release.yml` which matrixes `GOOS` × `GOARCH`, strips symbols (`-ldflags="-s -w"`), and uploads tar.gz / zip to the GitHub Release.
-
-Install:
+## 2. Local runs
 
 ```sh
-# Linux x86_64 example
-curl -L https://github.com/tiennm99/ghglance/releases/latest/download/ghglance_linux_amd64.tar.gz \
-  | tar xz
-./ghglance -user YOUR_USERNAME
+go install github.com/tiennm99/ghglance/v3@latest
+ghglance -user YOUR_USERNAME -token "$GITHUB_TOKEN" -themes dracula
 ```
 
-## 3. go install
+Requires Go 1.26+. Puts the binary in `$(go env GOPATH)/bin`. The flags are
+declared in `main.go`; `ghglance -h` lists them.
+
+The image's entrypoint is the Action's `entrypoint.sh`, so run the binary
+directly:
 
 ```sh
-go install github.com/tiennm99/ghglance/v2@latest
+docker run --rm -v "$PWD/output:/output" --entrypoint ghglance \
+  ghcr.io/tiennm99/ghglance -user YOUR_USERNAME -token "$GITHUB_TOKEN" -out /output
 ```
-
-Requires Go 1.26+. Puts the binary in `$(go env GOPATH)/bin`.
-
-## 4. Web UI (Docker Compose / Coolify)
-
-`compose.yml` at the repo root builds the `Dockerfile`, overrides its
-entrypoint to run `ghglance -serve :8080 -data-dir /data`, stores cards in
-the `ghglance-data` volume, and health-checks `/healthz` with busybox
-`wget`. It publishes no host port; Coolify routes the domain generated for
-`SERVICE_FQDN_GHGLANCE_8080` to container port 8080.
-
-| Variable | Needed for |
-| --- | --- |
-| `GHGLANCE_OAUTH_CLIENT_ID` | Required. Client ID of the GitHub OAuth App behind "Sign in with GitHub" (`-oauth-client-id`). |
-| `GHGLANCE_OAUTH_CLIENT_SECRET` | Required. That OAuth App's client secret (`-oauth-client-secret`). Never logged or printed. |
-| `GHGLANCE_PUBLIC_URL` | Required. The site's external origin, e.g. `https://ghglance.example.com` (`-public-url`). The OAuth App's callback URL must be exactly `<public-url>/auth/callback`. |
-
-The server holds no GitHub token: every generation runs on the visitor's
-token, either from Sign in with GitHub (revoked when the job ends) or one
-they paste into the form (used once, never stored, not revoked). The
-OAuth App is still required. No token variable exists. The site is for
-quick viewing only: cards are inlined into `/u/<user>` and have no URL of
-their own.
-`compose.yml` refuses to start while any of the three variables is empty,
-and `-serve` exits with an error naming the missing settings.
-
-Coolify: register an OAuth App (GitHub **Settings > Developer settings >
-OAuth Apps > New OAuth App**; homepage URL = the domain, authorization
-callback URL = `<domain>/auth/callback`) and generate a client secret.
-Then create a Docker Compose resource from this repo, compose file
-`/compose.yml`, set the three variables, assign the domain, and deploy;
-the startup log prints the callback URL it uses. Server flags
-(`-cooldown`, `-retention`, `-workers`, `-timeout`) are changed by editing `command:` in
-`compose.yml`. Steps for a plain Docker host and the request-handling rules
-are in the README's "Run the web UI" section.
-
-Rollback: redeploy the previous commit. Card sets on the volume are
-format-stable, so no data migration is involved.
 
 ## Docker image
 
@@ -141,23 +103,24 @@ The Action runs the image its own release published: `action.yml` names it
 by exact version (`image: docker://ghcr.io/tiennm99/ghglance:X.Y.Z`), so a
 run pulls a finished image instead of building the Dockerfile, and a caller
 pinned to `@vX.Y.Z` runs exactly that release. Image tags drop the `v`
-(`2.4.0`, `2.4`, `2`, `latest`).
+(`3.0.0`, `3.0`, `3`, `latest`).
 
 ## Release process
 
-1. Set `image:` in `action.yml` to `docker://ghcr.io/tiennm99/ghglance:1.2.0`
+1. Set `image:` in `action.yml` to `docker://ghcr.io/tiennm99/ghglance:3.1.0`
    (the version about to be tagged) and commit it.
-2. Tag: `git tag -a v1.2.0 -m "..." && git push origin v1.2.0`.
+2. Tag: `git tag -a v3.1.0 -m "..." && git push origin v3.1.0`.
    `release.yml` runs `go vet` + `go test`, and checks that `action.yml`
-   names this version's image, as a gate before the docker and binaries
-   jobs. If either fails, no artifacts ship.
-3. On green, GHCR push + cross-platform binary artifacts happen automatically.
-4. The `update-major-tag` job force-moves the floating major tag (e.g. `v2`)
-   to this release's commit after test + docker + binaries all pass.
-   Consumers pinned to `tiennm99/ghglance@v2` pick up the release on their
+   names this version's image, as a gate before the other jobs. If either
+   fails, nothing ships.
+3. On green, the `docker` job pushes the image to GHCR, then the
+   `github-release` job creates the GitHub release with generated notes.
+4. The `update-major-tag` job force-moves the floating major tag (e.g. `v3`)
+   to this release's commit after test, docker and github-release pass.
+   Consumers pinned to `tiennm99/ghglance@v3` pick up the release on their
    next Action run without a workflow edit. The tag is named after the
-   pushed tag's major, so the first `v2.0.0` creates `v2` and leaves `v1`
-   on the last v1 release.
+   pushed tag's major, so the first release of a new major creates its tag
+   and leaves the previous major's tag on its last release.
 5. Docker base images and third-party actions are SHA-pinned (with version
    comments) so mutable-tag changes upstream can't rewrite a released image.
 6. **Marketplace:** the action is listed on the GitHub Marketplace as
@@ -169,22 +132,22 @@ pinned to `@vX.Y.Z` runs exactly that release. Image tags drop the `v`
 ## Rollback
 
 By the time a release is found broken, `update-major-tag` has already
-force-moved `v1` to it, and deleting the patch tag does not move `v1` back.
-Every caller on `@v1` keeps running the broken release until `v1` is
+force-moved `v3` to it, and deleting the patch tag does not move `v3` back.
+Every caller on `@v3` keeps running the broken release until `v3` is
 re-pointed.
 
 1. Re-point the floating tag at the last good release:
-   `git tag -f v1 v1.1.0 && git push -f origin v1`. This fully restores
+   `git tag -f v3 v3.0.0 && git push -f origin v3`. This fully restores
    Action callers, because the `action.yml` at that commit names that
    release's exact image.
-2. Delete the bad tag and its release: `git push --delete origin v1.2.0`,
+2. Delete the bad tag and its release: `git push --delete origin v3.1.0`,
    then delete the GitHub release.
-3. Fix GHCR. The bad release also moved `1`, `1.<minor>` and `latest`.
+3. Fix GHCR. The bad release also moved `3`, `3.<minor>` and `latest`.
    Re-point each to the last good image, for example
-   `docker buildx imagetools create -t ghcr.io/tiennm99/ghglance:1 ghcr.io/tiennm99/ghglance:1.1.0`
-   (repeat for `1.<minor>` and `latest`), then delete the bad `1.2.0` image
+   `docker buildx imagetools create -t ghcr.io/tiennm99/ghglance:3 ghcr.io/tiennm99/ghglance:3.0.0`
+   (repeat for `3.<minor>` and `latest`), then delete the bad `3.1.0` image
    version. If the bad release was the first in its minor line, delete its
-   `1.<minor>` tag instead of re-pointing it.
+   `3.<minor>` tag instead of re-pointing it.
 
 ## Rate limit considerations
 
@@ -192,21 +155,22 @@ re-pointed.
 | --- | --- | --- |
 | Small account (`octocat`, measured) | 15 | Well under 5000 pts/hr |
 | Active user (17 years, about 30 seed repos; `yyx990803`, measured) | 34 | Still comfortable |
-| Heavy account (9 years, 100+ seed repos, `commits_per_repo: 0`, private repos; measured) | 41 | About 1.5 min; 225 with one page per request |
-| Adversarial user with 500+ committed repos/year | Capped by `maxRepositories: 100` per year query | Long tail drops silently |
+| Adversarial user with 500+ committed repos/year | Capped by `maxRepositories: 100` per quarter query, re-asked by month when saturated | Long tail past the month ceiling drops with a warning |
 
 One REST call per run (the public org list behind the hidden-membership mask), counted against the separate 5000/hr core limit. Future `-accurate-languages` mode will push toward 1000+ REST per run; schedule that mode less frequently (weekly, not daily).
 
-The client auto-handles rate-limit responses: a 429, a primary-limit 403 (`X-RateLimit-Remaining: 0`), a secondary-limit 403 (`Retry-After` or a "secondary rate limit" body), or a GraphQL `RATE_LIMITED` error inside a 200. It waits once and retries: for `Retry-After` when sent, else until `X-RateLimit-Reset` when the primary quota is spent, else 60 s. A wait longer than 5 min fails at once so CI can reschedule instead of burning runner time. Use the `-timeout` flag (default 30m) to cap total fetch duration; `SIGINT`/`SIGTERM` cancels in-flight requests cleanly.
+The client auto-handles rate-limit responses: a 429, a primary-limit 403 (`X-RateLimit-Remaining: 0`), a secondary-limit 403 (`Retry-After` or a "secondary rate limit" body), or a GraphQL `RATE_LIMITED` error inside a 200. It waits once and retries: for `Retry-After` when sent, else until `X-RateLimit-Reset` when the primary quota is spent, else 60 s. A wait longer than 5 min fails at once so CI can reschedule instead of burning runner time. The whole fetch is capped at 30 minutes; `SIGINT`/`SIGTERM` cancels in-flight requests cleanly.
 
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
 | "error: fetch profile: graphql: Could not resolve to a User" | Username typo |
+| "error: unknown timezone" | `tz` is not an IANA name, e.g. `Asia/Ho_Chi_Minh` |
 | "http 401" | Token expired or lacks `read:user` |
 | "rate limit resets in 42m (>5m0s max wait)" | Client refused to sleep through a long window; reschedule the Action |
 | "http 403" on non-rate-limit path | PAT scope too narrow |
+| Run fails with a fetch-stage error | No cards were written and the previous ones stay; rerun the workflow |
 | Blank contribution chart | User has 0 contributions in their window; expected |
-| Private repo data missing | `-include-private=true` not set, or PAT lacks `repo` |
-| Nothing committed by the Action | Check `permissions: contents: write` in the workflow |
+| Private activity missing | The token is the default `GITHUB_TOKEN` or lacks `repo` |
+| Nothing committed by the Action | Check `permissions: contents: write` in the workflow, and that `commit_changes` is not `"false"` |

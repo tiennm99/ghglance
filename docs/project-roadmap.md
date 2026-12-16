@@ -23,7 +23,7 @@ Lifetime language stats across every repo a user has committed in, without the 5
 
 ### User-configurable repo exclusion (`-exclude-repo`)
 
-Drop throwaway repos (experiments, stashed forks) from stats without turning off `include_forks` globally.
+Drop throwaway repos (experiments, stashed forks) from stats while forks still count.
 
 - **Approach**: `-exclude-repo owner1/name1,owner2/name2` flag. Client-side filter on the seed list before probing.
 - **Status**: pending user demand.
@@ -41,6 +41,6 @@ Catch work in org repos where the user is a collaborator rather than owner.
 | Limitation | Reason |
 | --- | --- |
 | Markdown/prose excluded from byte counts | Linguist's default — we defer to it |
-| No hosted service, no card-by-URL or embeddable image API | Cards are committed by the Action or written by the CLI; the optional `-serve` web UI is for viewing only and inlines cards as `data:` URIs, so no route serves a card to link or embed |
+| No hosted service, web UI, or card-by-URL / embeddable image API | Cards are committed by the Action or written by the CLI |
 | No WakaTime integration | Other tools already cover this (`athul/waka-readme`, `anmol098/waka-readme-stats`) |
 | Hard 340 px card width | Matches github-profile-summary-cards; customising would cascade through every chart's geometry |
