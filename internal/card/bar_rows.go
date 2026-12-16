@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/tiennm99/ghglance/v2/internal/theme"
+	"github.com/tiennm99/ghglance/v3/internal/theme"
 )
 
 // barRow is one line of a ranked list: an optional colored dot, a name, a bar
@@ -72,5 +72,6 @@ func writeBarRows(b *strings.Builder, rows []barRow, y0 int, withDots bool, t th
 // writeEmpty prints the muted placeholder a card shows when it has no data.
 func writeEmpty(b *strings.Builder, msg string, t theme.Theme) {
 	fmt.Fprintf(b, `
-  <text x="25" y="100" font-size="13" fill="%s">%s</text>`, t.Muted, escapeXML(msg))
+  <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
+		cardW/2, (titleY+cardH)/2+4, fontBody, t.Muted, escapeXML(msg))
 }

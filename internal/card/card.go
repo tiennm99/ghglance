@@ -6,8 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/tiennm99/ghglance/v2/internal/github"
-	"github.com/tiennm99/ghglance/v2/internal/theme"
+	"github.com/tiennm99/ghglance/v3/internal/github"
+	"github.com/tiennm99/ghglance/v3/internal/theme"
 )
 
 // Card renders one SVG for a Profile under the given theme.

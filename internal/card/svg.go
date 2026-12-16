@@ -5,6 +5,8 @@ import (
 	"math"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/tiennm99/ghglance/v3/internal/theme"
 )
 
 // escapeXML replaces the five XML-significant characters so user-controlled
@@ -67,70 +69,130 @@ func formatInt(n int) string {
 	return out
 }
 
-// header returns the opening <svg> tag + background rect + title text. The
-// title font-size is auto-shrunk if the string wouldn't fit on one line at
-// the default 15 px — the punch card appends the timezone label
-// ("UTC+5:45") and long display names lengthen the profile title. Floor at
-// 11 px so long titles stay readable.
-func header(width, height int, bg, stroke string, strokeOpacity float64, titleColor, title string) string {
-	fontSize := fitTitleFontSize(title, width)
-	return fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" font-family="'Segoe UI', Ubuntu, Sans-Serif">
+// Card frame. Every card is the same size so any two sit side by side.
+const (
+	cardW      = 340
+	cardH      = 200
+	cardInset  = 20 // left and right margin of every element
+	titleY     = 30 // baseline of the title and its note
+	charWidth  = 0.6
+	maxRowsBox = 6 // rows that fill a row-style card's body
+)
+
+// The four font sizes. Every text element uses one of them, so titles,
+// content and notes read the same on every card:
+//   - fontTitle: the card title
+//   - fontBody: content (row labels and values, legends, list names, captions
+//     under a big number)
+//   - fontNote: notes (the title note, axis ticks, dates, chart captions)
+//   - fontHero: a card's headline numbers
+const (
+	fontTitle = 15
+	fontBody  = 12
+	fontNote  = 10
+	fontHero  = 28
+)
+
+// textWidth estimates the rendered width of s at size px.
+func textWidth(s string, size int) float64 {
+	return float64(utf8.RuneCountInString(s)) * float64(size) * charWidth
+}
+
+// header opens the SVG, draws the frame, the title on the left and an
+// optional note (the period, a timezone, a total) right-aligned on the same
+// baseline. Notes use the text color: muted is too faint for data at 10 px
+// on several light themes. A title too long for the space left by the
+// note is truncated, never shrunk, so every title has the same size.
+func header(t theme.Theme, title, note string) string {
+	budget := float64(cardW - 2*cardInset)
+	if note != "" {
+		budget -= textWidth(note, fontNote) + 12
+	}
+	maxChars := int(math.Floor(budget / (fontTitle * charWidth)))
+	var b strings.Builder
+	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" font-family="'Segoe UI', Ubuntu, Sans-Serif">
   <rect x="0.5" y="0.5" width="%d" height="%d" rx="6" fill="%s" stroke="%s" stroke-opacity="%.2f"/>
-  <text x="20" y="30" font-size="%d" font-weight="600" fill="%s">%s</text>`,
-		width, height, width, height,
-		width-1, height-1, bg, stroke, strokeOpacity,
-		fontSize, titleColor, escapeXML(title))
+  <text x="%d" y="%d" font-size="%d" font-weight="600" fill="%s">%s</text>`,
+		cardW, cardH, cardW, cardH,
+		cardW-1, cardH-1, t.Background, t.Stroke, t.StrokeOpacity,
+		cardInset, titleY, fontTitle, t.Title, escapeXML(truncate(title, maxChars)))
+	if note != "" {
+		fmt.Fprintf(&b, `
+  <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="end">%s</text>`,
+			cardW-cardInset, titleY, fontNote, t.Text, escapeXML(note))
+	}
+	return b.String()
 }
 
-// fitTitleFontSize returns the largest integer font size in
-// [titleMinFont, titleMaxFont] at which the title still fits in
-// width − titleLeftInset − titleRightSafety, using the same 0.6 × fontSize
-// char-width estimate as the fit-the-frame test. Computed directly from
-// the budget: ideal = budget / (chars × 0.6), floored to an int, clamped
-// to the allowed range.
-//
-// Utilization for realistic dracula titles (width=340, budget=316):
-//
-//	"Stats" (5)                                        → 15 px (14 %)
-//	"Top Starred Repos" (17)                           → 15 px (48 %)
-//	"Punch Card (last year, UTC+12:45)" (33)           → 15 px (94 %)
-//	"Languages by Commits (last year)" (32)            → 15 px (91 %)
-func fitTitleFontSize(title string, width int) int {
-	chars := utf8.RuneCountInString(title)
-	if chars == 0 {
-		return titleMaxFont
-	}
-	budget := float64(width - titleLeftInset - titleRightSafety)
-	ideal := int(math.Floor(budget / (float64(chars) * titleCharRatio)))
-	if ideal > titleMaxFont {
-		return titleMaxFont
-	}
-	if ideal < titleMinFont {
-		return titleMinFont
-	}
-	return ideal
+// iconRow is one line of a row-style card: an Octicon, a label and an
+// optional value right-aligned in the accent color.
+type iconRow struct {
+	icon  string // raw SVG path(s) from icons.go
+	label string
+	value string
 }
 
-// Title-sizing constants are exported to package-private so the unit test
-// can reference them without duplicating magic numbers.
+// Row geometry shared by the profile and stats cards.
 const (
-	titleLeftInset   = 20
-	titleRightSafety = 4
-	titleMinFont     = 11
-	titleMaxFont     = 15
-	titleCharRatio   = 0.6
+	rowY0      = 68 // first baseline when all maxRowsBox rows are present
+	rowDY      = 20
+	rowIconSz  = 12
+	rowMaxText = 40 // label characters before truncation
 )
 
-// Shared body / label / axis font sizes. Any card adding a new text element
-// should pick one of these rather than invent a new size — the dracula demo
-// gallery looks noticeably more unified when every card uses the same
-// vocabulary of sizes.
-const (
-	fontBody   = 12 // primary row text: stats labels, names, stat labels
-	fontLabel  = 11 // legends, chart captions
-	fontAxis   = 10 // tick labels, small secondary text
-	fontBigNum = 28 // streak column hero numbers
-)
+// writeIconRows draws rows centred vertically in the card body.
+func writeIconRows(b *strings.Builder, rows []iconRow, t theme.Theme) {
+	y0 := rowY0 + (maxRowsBox-len(rows))*rowDY/2
+	scale := float64(rowIconSz) / 16.0
+	for i, r := range rows {
+		y := y0 + i*rowDY
+		fmt.Fprintf(b, `
+  <g transform="translate(%d,%d) scale(%.3f)" fill="%s">%s</g>
+  <text x="%d" y="%d" font-size="%d" fill="%s">%s</text>`,
+			cardInset, y-rowIconSz+2, scale, t.Muted, r.icon,
+			cardInset+rowIconSz+8, y, fontBody, t.Text, escapeXML(truncate(r.label, rowMaxText)))
+		if r.value != "" {
+			fmt.Fprintf(b, `
+  <text x="%d" y="%d" font-size="%d" font-weight="600" fill="%s" text-anchor="end">%s</text>`,
+				cardW-cardInset, y, fontBody, t.Accent, escapeXML(r.value))
+		}
+	}
+}
+
+// hero is one headline number with its label and an optional detail line.
+type hero struct {
+	value  string
+	label  string
+	detail string
+}
+
+// heroInt formats a headline number so it fits its third of the card: in
+// full below 100,000 ("12,345"), compact from there ("123k", "1.2M").
+func heroInt(n int) string {
+	if n < 100_000 {
+		return formatInt(n)
+	}
+	return compactInt(n)
+}
+
+// writeHeroes draws headline numbers in equal columns across the card, the
+// number's baseline at y.
+func writeHeroes(b *strings.Builder, cols []hero, y int, t theme.Theme) {
+	colW := cardW / len(cols)
+	for i, c := range cols {
+		cx := colW*i + colW/2
+		fmt.Fprintf(b, `
+  <text x="%d" y="%d" font-size="%d" font-weight="700" fill="%s" text-anchor="middle">%s</text>
+  <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
+			cx, y, fontHero, t.Accent, escapeXML(c.value),
+			cx, y+22, fontBody, t.Text, escapeXML(c.label))
+		if c.detail != "" {
+			fmt.Fprintf(b, `
+  <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
+				cx, y+40, fontNote, t.Text, escapeXML(c.detail))
+		}
+	}
+}
 
 const footer = `
 </svg>`

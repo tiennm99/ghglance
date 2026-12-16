@@ -1,5 +1,5 @@
 name: ghglance
-description: Generate GitHub profile summary SVG cards (profile, languages, stats, punch card, contributions, outside PRs)
+description: Generate 12 themed SVG cards for your GitHub profile README
 author: tiennm99
 branding:
   icon: bar-chart-2
@@ -8,17 +8,14 @@ branding:
 inputs:
   user:
     description: GitHub username to summarize
-    required: true
+    required: false
+    default: ${{ github.repository_owner }}
   token:
     description: |
-      Personal access token (classic PAT) with at least `read:user` and `repo` scopes.
-      The default GITHUB_TOKEN works for public repos but has no access to private stats.
+      Classic personal access token with `read:user` and `repo` scopes, so private
+      contributions and repos count. The default GITHUB_TOKEN sees public data only.
     required: false
     default: ${{ github.token }}
-  out:
-    description: Output directory for the generated SVG cards
-    required: false
-    default: output
   themes:
     description: Comma-separated theme ids, or `all` to render every theme
     required: false
@@ -28,98 +25,18 @@ inputs:
     required: false
     default: UTC
   start_of_week:
-    description: First day of week for heatmap and punch-card rows and the best-week record (sunday|monday|tuesday|…)
+    description: First day of week for the heatmap, punch card and best-week record (sunday|monday|…)
     required: false
     default: sunday
-  top_repos:
-    description: Optional cap on seed repos probed for last-year commit history, keeping the most recently active ones (0 = unlimited)
+  out:
+    description: Output directory for the generated SVG cards
     required: false
-    default: "0"
-  commits_per_repo:
-    description: Max last-year commits sampled per repo, `0` for every commit from the last year
-    required: false
-    default: "500"
-  strict:
-    description: |
-      Fail the step instead of writing cards when any fetch stage fails, so a partial fetch
-      never replaces the cards of an earlier complete run (with commit_changes, nothing is
-      committed). Off by default: a partial fetch then writes the cards it has and warns.
-    required: false
-    default: "false"
-  author_date:
-    description: |
-      Date commits on the punch card and most-commit-language card by author date (when the
-      change was written) instead of commit date (when it last landed; rebases, amends and
-      squash merges move it). Off by default because it changes both cards' numbers.
-    required: false
-    default: "false"
-  timeout:
-    description: |
-      Overall deadline for fetching data, as a Go duration (e.g. 45m, 1h30m); 0 = no limit.
-      The job's own timeout-minutes still caps the run.
-    required: false
-    default: 30m
-  include_forks:
-    description: Include forked repos in stats and commit probing
-    required: false
-    default: "true"
-  include_private:
-    description: |
-      Include private repos in repo-derived data: repo lists, stars, languages and the repos
-      sampled for commit-based cards (requires PAT with repo scope; silently no-op otherwise).
-      Contribution totals and calendar cards reflect whatever the token can read either way.
-    required: false
-    default: "true"
-  include_org_repos:
-    description: |
-      Count org-owned repos you administer toward stars, repo count, languages-by-size
-      and top-starred. Off by default because it changes those totals; commit-based cards
-      already include org repos either way. Needs a PAT with `read:org`.
-    required: false
-    default: "false"
-  own_owners:
-    description: |
-      Owners whose repos do not count as outside on the outside-PRs card, comma-separated.
-      `@orgs` stands for every org you belong to that the token can see: all of them with a
-      PAT that has `read:org`, public memberships only otherwise. Your own login is always
-      excluded; an empty value excludes only it. Only public repos are ever counted.
-    required: false
-    default: "@orgs"
-  public_commit_repos:
-    description: |
-      List only public repos on the top-repos-by-commits card, retitled "Top Public Repos by
-      Commits"; repos of orgs whose membership you keep private are left out too. Off by
-      default because it changes which repos the card lists.
-    required: false
-    default: "false"
-  outside_prs_from_forks:
-    description: |
-      Count only outside PRs opened from a fork in your own profile; PRs from branches
-      elsewhere, or from forks since deleted, are left out. Off by default because it changes
-      the outside-PRs numbers, and it reads every PR instead of the search totals.
-    required: false
-    default: "false"
+    default: output
   commit_changes:
-    description: Whether to commit the generated cards back to the repo
+    description: Commit the generated cards back to the checked-out branch
     required: false
-    default: "false"
-  commit_message:
-    description: Commit message used when commit_changes is true
-    required: false
-    default: "chore: update ghglance cards"
-  commit_branch:
-    description: Branch to commit to (defaults to the current ref)
-    required: false
-    default: ""
-  author_name:
-    description: Git author name for auto-commit
-    required: false
-    default: "github-actions[bot]"
-  author_email:
-    description: Git author email for auto-commit
-    required: false
-    default: "41898282+github-actions[bot]@users.noreply.github.com"
+    default: "true"
 
 runs:
   using: docker
-  image: docker://ghcr.io/tiennm99/ghglance:2.5.0
+  image: docker://ghcr.io/tiennm99/ghglance:3.0.0

@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tiennm99/ghglance/v2/internal/github"
-	"github.com/tiennm99/ghglance/v2/internal/theme"
+	"github.com/tiennm99/ghglance/v3/internal/github"
+	"github.com/tiennm99/ghglance/v3/internal/theme"
 )
 
 // series builds consecutive days from start with the given counts.

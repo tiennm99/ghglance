@@ -5,98 +5,57 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tiennm99/ghglance/v2/internal/github"
-	"github.com/tiennm99/ghglance/v2/internal/theme"
+	"github.com/tiennm99/ghglance/v3/internal/github"
+	"github.com/tiennm99/ghglance/v3/internal/theme"
 )
 
 type profileCard struct{}
 
 func (profileCard) Filename() string { return "profile-details.svg" }
 
-// profileRow is one labeled-by-icon line in the profile card.
-type profileRow struct {
-	icon  string // raw SVG path(s) from icons.go
-	value string
-}
-
+// SVG renders the display name as the title, the login as its note, and one
+// Octicon row per profile field the user filled in.
 func (profileCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
-	const (
-		width    = 340
-		height   = 200
-		rowX     = 20
-		rowY0    = 68 // centres the full six rows under the title; fewer rows stay top-aligned
-		rowDY    = 20
-		iconSize = 12
-		maxRows  = 7
-	)
-
 	var b strings.Builder
-	b.WriteString(header(width, height, t.Background, t.Stroke, t.StrokeOpacity, t.Title, cardTitle(p)))
-
-	rows := buildProfileRows(p)
-	if len(rows) > maxRows {
-		rows = rows[:maxRows]
-	}
-
-	// scale factor to fit 16x16 octicon into iconSize box
-	scale := float64(iconSize) / 16.0
-
-	// Row text starts at rowX+iconSize+8 = 40; the right edge safety margin
-	// is width-10 = 330. Space = 290 px; at 12 px font × 0.6 char width =
-	// 7.2 px/char, so ~40 characters fit. Clamping here means a 200-char
-	// company name can't push the frame open.
-	const rowMaxChars = 40
-	for i, r := range rows {
-		y := rowY0 + i*rowDY
-		// icon glyph: translate to row position, scale down, fill with muted.
-		fmt.Fprintf(&b, `
-  <g transform="translate(%d,%.2f) scale(%.3f)" fill="%s">%s</g>
-  <text x="%d" y="%d" font-size="%d" fill="%s">%s</text>`,
-			rowX, float64(y-iconSize+2), scale, t.Muted, r.icon,
-			rowX+iconSize+8, y, fontBody, t.Text, escapeXML(truncate(r.value, rowMaxChars)))
-	}
-
+	title, note := cardTitle(p)
+	b.WriteString(header(t, title, note))
+	writeIconRows(&b, buildProfileRows(p), t)
 	b.WriteString(footer)
 	return []byte(b.String()), nil
 }
 
-// cardTitle mirrors github-profile-summary-cards: "login (Name)" when name is
-// set, "login" otherwise. Clamped to 34 runes — the title renders at 15 px
-// weight 600, so ~35 chars is the max that reliably fits in 340−20−10=310
-// px of title row.
-func cardTitle(p *github.Profile) string {
-	raw := p.Login
-	if p.Name != "" {
-		raw = p.Login + " (" + p.Name + ")"
+// cardTitle is the display name with "@login" as the note, or the login
+// alone when the profile has no name.
+func cardTitle(p *github.Profile) (title, note string) {
+	if p.Name == "" {
+		return p.Login, ""
 	}
-	return truncate(raw, 34)
+	return p.Name, "@" + p.Login
 }
 
-func buildProfileRows(p *github.Profile) []profileRow {
-	var rows []profileRow
+// buildProfileRows lists the filled-in profile fields, then the join date,
+// followers and repo count, which every profile has.
+func buildProfileRows(p *github.Profile) []iconRow {
+	var rows []iconRow
 	if p.Company != "" {
-		rows = append(rows, profileRow{icon: iconCompany, value: p.Company})
+		rows = append(rows, iconRow{icon: iconCompany, label: p.Company})
 	}
 	if p.Location != "" {
-		rows = append(rows, profileRow{icon: iconLocation, value: p.Location})
+		rows = append(rows, iconRow{icon: iconLocation, label: p.Location})
 	}
 	if p.Website != "" {
-		rows = append(rows, profileRow{icon: iconLink, value: p.Website})
+		rows = append(rows, iconRow{icon: iconLink, label: p.Website})
 	}
 	if !p.CreatedAt.IsZero() {
-		rows = append(rows, profileRow{
+		rows = append(rows, iconRow{
 			icon:  iconClock,
-			value: fmt.Sprintf("Joined %s (%s)", p.CreatedAt.Format("Jan 2, 2006"), ageAgo(p.CreatedAt)),
+			label: fmt.Sprintf("Joined %s (%s)", p.CreatedAt.Format("Jan 2, 2006"), ageAgo(p.CreatedAt)),
 		})
 	}
-	rows = append(rows, profileRow{
-		icon:  iconPeople,
-		value: fmt.Sprintf("%s followers", formatInt(p.Followers)),
-	})
-	rows = append(rows, profileRow{
-		icon:  iconRepos,
-		value: fmt.Sprintf("%s repos", formatInt(p.RepoCount)),
-	})
+	rows = append(rows,
+		iconRow{icon: iconPeople, label: fmt.Sprintf("%s followers", formatInt(p.Followers))},
+		iconRow{icon: iconRepos, label: fmt.Sprintf("%s repos", formatInt(p.RepoCount))},
+	)
 	return rows
 }
 

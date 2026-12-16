@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tiennm99/ghglance/v2/internal/github"
-	"github.com/tiennm99/ghglance/v2/internal/theme"
+	"github.com/tiennm99/ghglance/v3/internal/github"
+	"github.com/tiennm99/ghglance/v3/internal/theme"
 )
 
 func TestRenderAll(t *testing.T) {
@@ -124,7 +124,7 @@ func TestRenderAll(t *testing.T) {
 func TestDonutSingleSlice(t *testing.T) {
 	th, _ := theme.Lookup("dracula")
 	stats := []github.LangStat{{Name: "Go", Color: "#00ADD8", Value: 100}}
-	svg := string(renderDonutCard("Test", stats, th))
+	svg := string(renderDonutCard("Test", "", stats, th))
 
 	if !strings.Contains(svg, "<circle") {
 		t.Errorf("single-slice donut should use <circle> primitives; got:\n%s", svg)
@@ -137,7 +137,7 @@ func TestDonutSingleSlice(t *testing.T) {
 // TestDonutEmpty verifies the zero-stats fallback path.
 func TestDonutEmpty(t *testing.T) {
 	th, _ := theme.Lookup("dracula")
-	svg := string(renderDonutCard("Test", nil, th))
+	svg := string(renderDonutCard("Test", "", nil, th))
 	if !strings.Contains(svg, "No data available") {
 		t.Errorf("empty donut should render the no-data fallback; got:\n%s", svg)
 	}
@@ -159,14 +159,14 @@ func TestDonutMaxSevenRows(t *testing.T) {
 		{Name: "Kotlin", Color: "#A97BFF", Value: 30},
 		{Name: "Java", Color: "#b07219", Value: 20},
 	}
-	svg := string(renderDonutCard("Test", stats, th))
+	svg := string(renderDonutCard("Test", "", stats, th))
 	for _, want := range []string{"Go", "TypeScript", "Python", "Rust", "JavaScript", "HTML", "Other"} {
-		if !strings.Contains(svg, ">"+want+" ") {
+		if !strings.Contains(svg, ">"+want+"<") {
 			t.Errorf("expected legend row for %q; not found in:\n%s", want, svg)
 		}
 	}
 	// Shell, Kotlin, Java are outside the top 6 and roll into Other.
-	for _, dropped := range []string{">Shell ", ">Kotlin ", ">Java "} {
+	for _, dropped := range []string{">Shell<", ">Kotlin<", ">Java<"} {
 		if strings.Contains(svg, dropped) {
 			t.Errorf("expected %q to be collapsed into Other, but it renders:\n%s", dropped, svg)
 		}
@@ -190,32 +190,44 @@ func TestFormatInt(t *testing.T) {
 	}
 }
 
-// TestFitTitleFontSize locks in the title-sizing behavior for the set of
-// realistic titles the renderers actually emit. Any regression that shrinks
-// a short title below 15 px, or lets a 40-char title stay at 15 px when it
-// would overflow, will fail this test.
-func TestFitTitleFontSize(t *testing.T) {
-	const width = 340
-	cases := []struct {
-		title string
-		want  int
-	}{
-		{"", 15},
-		{"Stats", 15},
-		{"Streak", 15},
-		{"Top Starred Repos", 15},
-		{"Languages by Commits (last year)", 15}, // 32 chars
-		{"Contribution Records", 15},
-		{"Contributions by Year", 15},
-		{"Punch Card (last year, UTC+7)", 15},     // 29 chars, common integer-zone case
-		{"Punch Card (last year, UTC+12:45)", 15}, // 33 chars, longest realistic zone
-		{strings.Repeat("x", 200), 11},            // pathological
+// TestOnlyFourFontSizes holds every card to the shared type scale: title,
+// content, note and headline number, nothing else.
+func TestOnlyFourFontSizes(t *testing.T) {
+	allowed := map[string]bool{
+		strconv.Itoa(fontTitle): true, strconv.Itoa(fontBody): true,
+		strconv.Itoa(fontNote): true, strconv.Itoa(fontHero): true,
 	}
-	for _, c := range cases {
-		got := fitTitleFontSize(c.title, width)
-		if got != c.want {
-			t.Errorf("fitTitleFontSize(%q)=%d want %d", c.title, got, c.want)
+	re := regexp.MustCompile(`font-size="([^"]+)"`)
+	th, _ := theme.Lookup("dracula")
+	for _, p := range []*github.Profile{adversarialProfile(), {}} {
+		for _, c := range allCards {
+			svg, err := c.SVG(p, th)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, m := range re.FindAllStringSubmatch(string(svg), -1) {
+				if !allowed[m[1]] {
+					t.Errorf("%s: font-size %s is outside the type scale", c.Filename(), m[1])
+				}
+			}
 		}
+	}
+}
+
+// TestHeaderTruncatesBesideNote keeps a long title clear of its note at the
+// fixed title size.
+func TestHeaderTruncatesBesideNote(t *testing.T) {
+	th, _ := theme.Lookup("dracula")
+	note := "@" + strings.Repeat("n", 39)
+	out := header(th, strings.Repeat("x", 200), note)
+	m := regexp.MustCompile(`font-weight="600" fill="[^"]+">([^<]+)<`).FindStringSubmatch(out)
+	if m == nil {
+		t.Fatal("no title")
+	}
+	titleEnd := cardInset + textWidth(m[1], fontTitle)
+	noteStart := float64(cardW-cardInset) - textWidth(note, fontNote)
+	if titleEnd > noteStart {
+		t.Errorf("title ends at %.0f, past the note at %.0f", titleEnd, noteStart)
 	}
 }
 
@@ -546,10 +558,9 @@ func TestYearLabelsDoNotOverlap(t *testing.T) {
 	}
 }
 
-// TestTopStarredReposListsPrivateRepos pins the current behavior: with
-// include_private on, a starred private repo appears on the card like any
-// other owned repo.
-func TestTopStarredReposListsPrivateRepos(t *testing.T) {
+// TestTopStarredReposPublicOnly keeps private repo names off the card, which
+// usually lands on a public profile.
+func TestTopStarredReposPublicOnly(t *testing.T) {
 	th, _ := theme.Lookup("dracula")
 	p := &github.Profile{TopRepos: []github.RepoInfo{
 		{Owner: "u", Name: "public-one", Stars: 9},
@@ -559,10 +570,8 @@ func TestTopStarredReposListsPrivateRepos(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"public-one", "secret-one"} {
-		if !strings.Contains(string(data), ">"+name+"<") {
-			t.Errorf("expected %q on the card", name)
-		}
+	if !strings.Contains(string(data), ">public-one<") || strings.Contains(string(data), "secret-one") {
+		t.Errorf("want the public repo only; got:\n%s", data)
 	}
 }
 
@@ -592,16 +601,17 @@ func TestTopCommitReposHidesPrivateNames(t *testing.T) {
 	if strings.Contains(out, "secret-work") {
 		t.Error("private repo name leaked")
 	}
-	for _, want := range []string{"(private repo)", "golang/go", ">ghglance<"} {
+	for _, want := range []string{"golang/go", ">ghglance<"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q", want)
 		}
 	}
 }
 
-// TestListCardsMaskHiddenOrgRepos checks that every card naming repos prints
-// "(hidden repo)" for an org the user belongs to without showing it, keeps
-// public orgs and upstream owners, and still gives the counts.
+// TestListCardsMaskHiddenOrgRepos checks that no card names a repo of an org
+// the user belongs to without showing it: the top lists drop it, the
+// outside-PRs list prints "(hidden repo)", and public orgs and upstream owners
+// stay.
 func TestListCardsMaskHiddenOrgRepos(t *testing.T) {
 	th, _ := theme.Lookup("dracula")
 	p := &github.Profile{
@@ -627,8 +637,8 @@ func TestListCardsMaskHiddenOrgRepos(t *testing.T) {
 		card Card
 		want []string
 	}{
-		{topCommitReposCard{}, []string{">(hidden repo)<", ">(private repo)<", ">public-org/site<", ">ghglance<", ">40<"}},
-		{topStarredReposCard{}, []string{">(hidden repo)<", ">site<", ">ghglance<", ">9 ★<"}},
+		{topCommitReposCard{}, []string{">public-org/site<", ">ghglance<", ">20<"}},
+		{topStarredReposCard{}, []string{">site<", ">ghglance<", ">5 ★<"}},
 		{outsidePRsCard{}, []string{">(hidden repo)<", ">golang/go<"}},
 	}
 	for _, tc := range cases {
@@ -662,18 +672,13 @@ func TestOutsidePRsLayout(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := string(data)
-	for _, want := range []string{">Merged<", ">Merge rate<", "8 closed unmerged · 33 open · merged in 11 repos", ">golang/go<", ">datafaker-net/datafaker<"} {
+	for _, want := range []string{">Merged<", ">Merge rate<", ">76%<", ">Repos<", ">11<", ">golang/go<", ">datafaker-net/datafaker<"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q", want)
 		}
 	}
 	if strings.Contains(out, "opened") || strings.Contains(out, "Open now") || strings.Contains(out, "<circle") {
 		t.Errorf("open count must leave the headline and the list must have no dots; got:\n%s", out)
-	}
-
-	huge := &github.OutsidePRs{Closed: 999_999_999, Open: 999_999_999, MergedRepoCount: 999_999}
-	if got := outsideCountsLine(huge); strings.Contains(got, "merged in") {
-		t.Errorf("counts too wide for the frame should use the short wording; got %q", got)
 	}
 
 	starred, err := topStarredReposCard{}.SVG(&github.Profile{TopRepos: []github.RepoInfo{{Owner: "u", Name: "r", Stars: 3, PrimaryColor: "#00ADD8"}}}, th)
@@ -710,14 +715,14 @@ func TestStatsLabels(t *testing.T) {
 func TestDonutLegendTinyShare(t *testing.T) {
 	th, _ := theme.Lookup("dracula")
 	stats := []github.LangStat{{Name: "Go", Value: 95_000}, {Name: "JS", Value: 4_700}, {Name: "Shell", Value: 300}}
-	svg := string(renderDonutCard("t", stats, th))
-	if !strings.Contains(svg, "Shell &lt;1%") {
+	svg := string(renderDonutCard("t", "", stats, th))
+	if !strings.Contains(svg, ">&lt;1%<") {
 		t.Errorf("legend should show a sub-1%% share as <1%%; got:\n%s", svg)
 	}
-	if strings.Contains(svg, "Shell 0%") {
+	if strings.Contains(svg, ">0%<") {
 		t.Errorf("legend shows a visible slice as 0%%")
 	}
-	if !strings.Contains(svg, "Go 95%") || !strings.Contains(svg, "JS 5%") {
+	if !strings.Contains(svg, ">95%<") || !strings.Contains(svg, ">5%<") {
 		t.Errorf("legend lost whole percentages; got:\n%s", svg)
 	}
 }
@@ -762,11 +767,11 @@ func TestHeatmapLayout(t *testing.T) {
 		t.Fatalf("found %d month labels, want a year's worth", len(labels))
 	}
 	for _, m := range labels {
-		if y, _ := strconv.Atoi(m[1]); y < 30+4+fontAxis {
+		if y, _ := strconv.Atoi(m[1]); y < 30+4+fontNote {
 			t.Errorf("month label baseline y=%d sits within 4 px of the title", y)
 		}
 	}
-	for _, want := range []string{`text-anchor="end">1.2k</text>`, `text-anchor="end">total</text>`} {
+	for _, want := range []string{`text-anchor="end">1,234 · last year</text>`} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("missing %q", want)
 		}
@@ -838,13 +843,13 @@ func TestDonutOtherUsesMuted(t *testing.T) {
 		stats = append(stats, github.LangStat{Name: n, Value: int64(100 - i)})
 	}
 	in := append([]github.LangStat(nil), stats...)
-	svg := string(renderDonutCard("t", stats, th))
-	if !strings.Contains(svg, `fill="`+th.Muted+`" stroke="`+th.Background+`" stroke-width="1"/>
-  <text x="36" y="175" font-size="11" fill="`+th.Text+`">Other `) {
+	svg := string(renderDonutCard("t", "", stats, th))
+	if !strings.Contains(svg, `<circle cx="24" cy="171" r="4" fill="`+th.Muted+`"/>
+  <text x="34" y="175" font-size="12" fill="`+th.Text+`">Other<`) {
 		t.Errorf("Other swatch should use Muted %s; got:\n%s", th.Muted, svg)
 	}
-	if !strings.Contains(svg, `fill="`+th.Accent+`" stroke="`+th.Background+`" stroke-width="1"/>
-  <text x="36" y="55" font-size="11" fill="`+th.Text+`">Go `) {
+	if !strings.Contains(svg, `<circle cx="24" cy="51" r="4" fill="`+th.Accent+`"/>
+  <text x="34" y="55" font-size="12" fill="`+th.Text+`">Go<`) {
 		t.Errorf("a colourless language should keep the accent; got:\n%s", svg)
 	}
 	for i := range in {
@@ -864,7 +869,7 @@ func TestEmptyStatesShareWriteEmpty(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(string(data), `<text x="25" y="100" font-size="13" fill="`+th.Muted+`">No `) {
+		if !strings.Contains(string(data), `<text x="170" y="119" font-size="12" fill="`+th.Muted+`" text-anchor="middle">No `) {
 			t.Errorf("%s: empty state does not use writeEmpty; got:\n%s", c.Filename(), data)
 		}
 	}
@@ -902,7 +907,7 @@ func TestProfileJoinDate(t *testing.T) {
 	var got string
 	for _, r := range buildProfileRows(p) {
 		if r.icon == iconClock {
-			got = r.value
+			got = r.label
 		}
 	}
 	want := "Joined May 7, 2018 (" + ageAgo(p.CreatedAt) + ")"
@@ -941,9 +946,8 @@ func TestBarRowGeometry(t *testing.T) {
 func TestTopCommitReposPublicOnly(t *testing.T) {
 	th, _ := theme.Lookup("dracula")
 	p := &github.Profile{
-		Login:                 "me",
-		PublicCommitReposOnly: true,
-		HiddenOwners:          map[string]bool{"hidden-org": true},
+		Login:        "me",
+		HiddenOwners: map[string]bool{"hidden-org": true},
 		TopCommitRepos: []github.RepoCommits{
 			{Repo: github.RepoInfo{Owner: "me", Name: "secret-work", IsPrivate: true}, Commits: 50},
 			{Repo: github.RepoInfo{Owner: "hidden-org", Name: "novel"}, Commits: 40},
@@ -961,7 +965,7 @@ func TestTopCommitReposPublicOnly(t *testing.T) {
 			t.Errorf("public-only card still shows %q", gone)
 		}
 	}
-	for _, want := range []string{"Top Public Repos by Commits", ">golang/go<", ">ghglance<"} {
+	for _, want := range []string{"Top Repos by Commits", "public · last year", ">golang/go<", ">ghglance<"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q", want)
 		}

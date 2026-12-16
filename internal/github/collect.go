@@ -30,8 +30,7 @@ type CollectConfig struct {
 	Strict bool
 	// StrictCardStages extends Strict to the stages that feed one card each
 	// (top commit repos, outside PRs), which otherwise only warn. The CLI
-	// sets it with Strict, so a run never publishes any partial card; the
-	// web UI leaves it off.
+	// sets it with Strict, so a run never publishes any partial card.
 	StrictCardStages bool
 	// DateBy picks the commit timestamp the commit-based cards use.
 	DateBy CommitDate

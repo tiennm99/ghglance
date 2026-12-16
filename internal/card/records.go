@@ -1,124 +1,46 @@
 package card
 
 import (
-	"fmt"
 	"strings"
 	"time"
-	"unicode/utf8"
 
-	"github.com/tiennm99/ghglance/v2/internal/github"
-	"github.com/tiennm99/ghglance/v2/internal/theme"
+	"github.com/tiennm99/ghglance/v3/internal/github"
+	"github.com/tiennm99/ghglance/v3/internal/theme"
 )
 
 type recordsCard struct{}
 
 func (recordsCard) Filename() string { return "records.svg" }
 
-// SVG renders three lifetime "personal-best" records (best day, week and
-// month) in the stats card's row style: the count alone in accent at the
-// right, as on Stats, with its date as a small note before it. Peaks that
-// other cards already show (the busiest year on by-year, the join date on
-// profile-details) stay off. With only three rows, they are spread evenly
-// over the body instead of packed under the title.
+// SVG renders the lifetime best day, week and month as headline numbers,
+// laid out like the streak card, with each record's date underneath.
 func (recordsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
-	const (
-		width    = 340
-		height   = 200
-		rowX     = 20
-		rowY0    = 78
-		rowDY    = 40
-		iconSize = 12
-		valueX   = recordValueX
-	)
-
-	rows := buildRecordRows(p)
-
 	var b strings.Builder
-	b.WriteString(header(width, height, t.Background, t.Stroke, t.StrokeOpacity, t.Title, "Contribution Records"))
-
-	scale := float64(iconSize) / 16.0
-	for i, r := range rows {
-		y := rowY0 + i*rowDY
-		fmt.Fprintf(&b, `
-  <g transform="translate(%d,%.2f) scale(%.3f)" fill="%s">%s</g>
-  <text x="%d" y="%d" font-size="%d" fill="%s">%s</text>
-  <text x="%d" y="%d" text-anchor="end">%s</text>`,
-			rowX, float64(y-iconSize+2), scale, t.Muted, r.icon,
-			rowX+iconSize+8, y, fontBody, t.Text, escapeXML(r.label),
-			valueX, y, recordValueSpans(r, t))
-	}
-
+	b.WriteString(header(t, "Records", "all time"))
+	writeHeroes(&b, buildRecords(p), heroY, t)
 	b.WriteString(footer)
 	return []byte(b.String()), nil
 }
 
-// recordRow mirrors statRow — icon + label + accent value rendered
-// right-aligned — plus an optional date note printed before the value.
-type recordRow struct {
-	icon  string
-	label string
-	value string
-	note  string
-}
-
-// Record row geometry: the value is end-anchored at recordValueX, and its
-// note must start right of the longest label ("Best month" from x=40).
-const (
-	recordValueX     = 320
-	recordNoteGap    = 6 // space between the date note and the value
-	recordLabelRight = 40 + 10*fontBody*0.6
-)
-
-// recordFits reports whether r's note and value, at the 0.6 em estimate,
-// start right of the labels.
-func recordFits(r recordRow) bool {
-	w := float64(utf8.RuneCountInString(r.value)) * fontBody * 0.6
-	if r.note != "" {
-		w += float64(utf8.RuneCountInString(r.note))*fontAxis*0.6 + recordNoteGap
-	}
-	return recordValueX-w >= recordLabelRight
-}
-
-// recordValueSpans renders the note and value as tspans of one end-anchored
-// <text>, so the note always ends right before the value whatever its width.
-func recordValueSpans(r recordRow, t theme.Theme) string {
-	value := fmt.Sprintf(`<tspan font-size="%d" font-weight="600" fill="%s">%s</tspan>`,
-		fontBody, t.Accent, escapeXML(r.value))
-	if r.note == "" {
-		return value
-	}
-	return fmt.Sprintf(`<tspan font-size="%d" fill="%s">%s</tspan><tspan dx="%d" font-size="%d" font-weight="600" fill="%s">%s</tspan>`,
-		fontAxis, t.Text, escapeXML(r.note), recordNoteGap, fontBody, t.Accent, escapeXML(r.value))
-}
-
-// buildRecordRows derives the three record values from the Profile. Empty
-// data yields an em-dash placeholder so the card always renders three rows.
-func buildRecordRows(p *github.Profile) []recordRow {
+// buildRecords returns the best day, week and month with their dates; with
+// no contributions each shows a dash.
+func buildRecords(p *github.Profile) []hero {
 	const dash = "—"
 	days := p.DailyContributionsAllTime
 
-	day := recordRow{icon: iconCommit, label: "Best day", value: dash}
+	day := hero{value: dash, label: "Best day"}
 	if n, d := peakDay(days); !d.IsZero() {
-		day.value, day.note = formatInt(n), d.Format("Jan 2, 2006")
+		day.value, day.detail = heroInt(n), d.Format("Jan 2, 2006")
 	}
-
-	week := recordRow{icon: iconHistory, label: "Best week", value: dash}
+	week := hero{value: dash, label: "Best week"}
 	if n, d := peakWeek(days, p.WeekStart); !d.IsZero() {
-		date := d.Format("Jan 2, 2006")
-		week.value, week.note = formatInt(n), "week of "+date
-		if !recordFits(week) {
-			// Only counts far beyond real accounts get here; the label
-			// already says "week".
-			week.note = date
-		}
+		week.value, week.detail = heroInt(n), "from "+d.Format("Jan 2, 2006")
 	}
-
-	month := recordRow{icon: iconCalendar, label: "Best month", value: dash}
+	month := hero{value: dash, label: "Best month"}
 	if n, d := peakMonth(days); !d.IsZero() {
-		month.value, month.note = formatInt(n), d.Format("Jan 2006")
+		month.value, month.detail = heroInt(n), d.Format("Jan 2006")
 	}
-
-	return []recordRow{day, week, month}
+	return []hero{day, week, month}
 }
 
 // peakDay returns the highest single-day count and its date. Ties resolve to

@@ -259,7 +259,6 @@ func (c *Client) FetchTopCommitRepos(ctx context.Context, p *Profile, opts Fetch
 		p.TopCommitRepos = append(p.TopCommitRepos, RepoCommits{Repo: r.toRepoInfo(p.Login), Commits: cr.Contributions.TotalCount})
 	}
 	sortRepoCommits(p.TopCommitRepos)
-	p.PublicCommitReposOnly = opts.PublicCommitRepos
 	if opts.PublicCommitRepos && len(p.TopCommitRepos) < publicCommitRepoRows &&
 		len(resp.User.ContributionsCollection.CommitContributionsByRepository) == maxCommitRepos {
 		c.warn("top repos by commits: GitHub returned its cap of %d repos, so public repos ranked behind private ones may be missing", maxCommitRepos)

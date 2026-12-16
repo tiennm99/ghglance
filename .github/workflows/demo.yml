@@ -41,7 +41,6 @@ jobs:
             -themes all \
             -tz Asia/Ho_Chi_Minh \
             -start-of-week monday \
-            -include-org-repos \
             -out demo
 
       - name: Write demo READMEs (index + per-theme)

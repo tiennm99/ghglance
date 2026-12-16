@@ -5,32 +5,30 @@ import (
 	"math"
 	"strings"
 
-	"github.com/tiennm99/ghglance/v2/internal/github"
-	"github.com/tiennm99/ghglance/v2/internal/theme"
+	"github.com/tiennm99/ghglance/v3/internal/github"
+	"github.com/tiennm99/ghglance/v3/internal/theme"
 )
 
 // renderDonutCard draws a donut chart with a left-side legend. Shared by the
 // languages-by-size and most-commit-language cards. Up to topN slices are
 // shown; smaller slices are grouped into "Other".
-func renderDonutCard(title string, stats []github.LangStat, t theme.Theme) []byte {
+func renderDonutCard(title, note string, stats []github.LangStat, t theme.Theme) []byte {
 	const (
-		width    = 340
-		height   = 200
-		topN     = 7
-		cx       = 250  // donut centre x
-		cy       = 110  // donut centre y
-		outerR   = 55.0 // donut outer radius
-		innerR   = 30.0 // donut hole
-		legendX  = 20
-		legendY0 = 55
-		legendDY = 20
-		swatchSz = 10
+		topN       = 7
+		cx         = 255  // donut centre x
+		cy         = 111  // donut centre y, level with the legend's middle
+		outerR     = 55.0 // donut outer radius
+		innerR     = 32.0 // donut hole
+		legendX    = cardInset
+		legendY0   = 55
+		legendDY   = 20
+		legendPctX = 175 // right edge of the percentage column
 	)
 
 	stats = collapseOther(stats, topN, t.Muted)
 
 	var b strings.Builder
-	b.WriteString(header(width, height, t.Background, t.Stroke, t.StrokeOpacity, t.Title, title))
+	b.WriteString(header(t, title, note))
 
 	if len(stats) == 0 {
 		writeEmpty(&b, "No data available.", t)
@@ -48,12 +46,12 @@ func renderDonutCard(title string, stats []github.LangStat, t theme.Theme) []byt
 		pct := 100 * float64(s.Value) / float64(total)
 		y := legendY0 + i*legendDY
 		fmt.Fprintf(&b, `
-  <rect x="%d" y="%d" width="%d" height="%d" fill="%s" stroke="%s" stroke-width="1"/>
-  <text x="%d" y="%d" font-size="%d" fill="%s">%s %s</text>`,
-			legendX, y-swatchSz+2, swatchSz, swatchSz,
-			colorOrAccent(s.Color, t.Accent), t.Background,
-			legendX+swatchSz+6, y, fontLabel, t.Text,
-			escapeXML(s.Name), pctLabel(pct))
+  <circle cx="%d" cy="%d" r="4" fill="%s"/>
+  <text x="%d" y="%d" font-size="%d" fill="%s">%s</text>
+  <text x="%d" y="%d" font-size="%d" font-weight="600" fill="%s" text-anchor="end">%s</text>`,
+			legendX+4, y-4, colorOrAccent(s.Color, t.Accent),
+			legendX+14, y, fontBody, t.Text, escapeXML(truncate(s.Name, 14)),
+			legendPctX, y, fontBody, t.Accent, pctLabel(pct))
 	}
 
 	// Donut slices. Single-slice case renders as concentric circles because

@@ -5,8 +5,8 @@ import (
 	"math"
 	"strings"
 
-	"github.com/tiennm99/ghglance/v2/internal/github"
-	"github.com/tiennm99/ghglance/v2/internal/theme"
+	"github.com/tiennm99/ghglance/v3/internal/github"
+	"github.com/tiennm99/ghglance/v3/internal/theme"
 )
 
 type punchCard struct{}
@@ -25,14 +25,13 @@ func (punchCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 		maxR    = 5.5
 	)
 
-	title := "Punch Card (last year"
+	note := "last year"
 	if p.UTCOffsetLabel != "" {
-		title += ", " + p.UTCOffsetLabel
+		note += " · " + p.UTCOffsetLabel
 	}
-	title += ")"
 
 	var b strings.Builder
-	b.WriteString(header(340, 200, t.Background, t.Stroke, t.StrokeOpacity, t.Title, title))
+	b.WriteString(header(t, "Punch Card", note))
 
 	maxCount := 0
 	for _, row := range p.PunchCard {
@@ -51,7 +50,7 @@ func (punchCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 		cy := topPad + i*pitchY
 		fmt.Fprintf(&b, `
   <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="end">%s</text>`,
-			leftPad-8, cy+4, fontAxis, t.Muted, weekdayShort[day])
+			leftPad-8, cy+4, fontNote, t.Muted, weekdayShort[day])
 		for h := 0; h < 24; h++ {
 			cx := leftPad + h*pitchX
 			n := p.PunchCard[day][h]
@@ -69,11 +68,11 @@ func (punchCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	for h := 0; h < 24; h += 3 {
 		fmt.Fprintf(&b, `
   <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="middle">%d</text>`,
-			leftPad+h*pitchX, topPad+7*pitchY+2, fontAxis, t.Muted, h)
+			leftPad+h*pitchX, topPad+7*pitchY+2, fontNote, t.Muted, h)
 	}
 	fmt.Fprintf(&b, `
   <text x="170" y="190" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
-		fontAxis, t.Text, escapeXML(punchPeakCaption(p, maxCount)))
+		fontNote, t.Text, escapeXML(punchPeakCaption(p, maxCount)))
 
 	b.WriteString(footer)
 	return []byte(b.String()), nil

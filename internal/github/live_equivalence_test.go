@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tiennm99/ghglance/v2/internal/card"
-	"github.com/tiennm99/ghglance/v2/internal/github"
-	"github.com/tiennm99/ghglance/v2/internal/theme"
+	"github.com/tiennm99/ghglance/v3/internal/card"
+	"github.com/tiennm99/ghglance/v3/internal/github"
+	"github.com/tiennm99/ghglance/v3/internal/theme"
 )
 
 // TestLiveEquivalence fetches one account three times at one pinned moment,

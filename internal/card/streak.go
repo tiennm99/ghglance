@@ -5,63 +5,33 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tiennm99/ghglance/v2/internal/github"
-	"github.com/tiennm99/ghglance/v2/internal/theme"
+	"github.com/tiennm99/ghglance/v3/internal/github"
+	"github.com/tiennm99/ghglance/v3/internal/theme"
 )
 
 type streakCard struct{}
 
 func (streakCard) Filename() string { return "streak.svg" }
 
-func (streakCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
-	const (
-		width  = 340
-		height = 200
-	)
+// heroY is the headline-number baseline on cards whose body is only heroes.
+const heroY = 100
 
+// SVG renders the current and longest streaks and the active days as
+// headline numbers, each with its dates or share underneath.
+func (streakCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	stats := computeStreak(p.DailyContributionsAllTime)
-	// Ranges carry a year only when it differs from the series' last day, so
-	// the card reads the same whatever day the test or the render runs.
 	var refYear int
 	if n := len(p.DailyContributionsAllTime); n > 0 {
 		refYear = p.DailyContributionsAllTime[n-1].Date.Year()
 	}
 
 	var b strings.Builder
-	b.WriteString(header(width, height, t.Background, t.Stroke, t.StrokeOpacity, t.Title, "Streak"))
-
-	// Three large stat columns (current / longest / active-days) side by side,
-	// each with a big number on top, a label underneath, and a small detail
-	// line. Keeping the big number to a single formatted integer per column
-	// means no column can overflow regardless of magnitude (formatInt adds
-	// thousands separators and even 10-digit counts fit ≤113 px at 28 px).
-	cols := []struct {
-		value  string
-		label  string
-		detail string
-	}{
-		{formatInt(stats.Current), "Current streak", streakRange(stats.CurrentStart, stats.CurrentEnd, refYear)},
-		{formatInt(stats.Longest), "Longest streak", streakRange(stats.LongestStart, stats.LongestEnd, refYear)},
-		{formatInt(stats.Active), "Active days", activeDaysDetail(stats.Active, stats.Total)},
-	}
-	// Baselines sit 10 px below the obvious 85/110/130 so the block is
-	// centred in the body under the title. The detail line is data, so it
-	// uses Text: Muted is too faint at 10 px on several light themes.
-	colW := width / len(cols)
-	for i, c := range cols {
-		cx := colW*i + colW/2
-		fmt.Fprintf(&b, `
-  <text x="%d" y="%d" font-size="%d" font-weight="700" fill="%s" text-anchor="middle">%s</text>
-  <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
-			cx, 105, fontBigNum, t.Accent, escapeXML(c.value),
-			cx, 130, fontBody, t.Text, escapeXML(c.label))
-		if c.detail != "" {
-			fmt.Fprintf(&b, `
-  <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
-				cx, 150, fontAxis, t.Text, escapeXML(c.detail))
-		}
-	}
-
+	b.WriteString(header(t, "Streak", "all time"))
+	writeHeroes(&b, []hero{
+		{heroInt(stats.Current), "Current streak", streakRange(stats.CurrentStart, stats.CurrentEnd, refYear)},
+		{heroInt(stats.Longest), "Longest streak", streakRange(stats.LongestStart, stats.LongestEnd, refYear)},
+		{heroInt(stats.Active), "Active days", activeDaysDetail(stats.Active, stats.Total)},
+	}, heroY, t)
 	b.WriteString(footer)
 	return []byte(b.String()), nil
 }

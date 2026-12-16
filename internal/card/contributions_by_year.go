@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/tiennm99/ghglance/v2/internal/github"
-	"github.com/tiennm99/ghglance/v2/internal/theme"
+	"github.com/tiennm99/ghglance/v3/internal/github"
+	"github.com/tiennm99/ghglance/v3/internal/theme"
 )
 
 type contributionsByYearCard struct{}
@@ -16,19 +16,22 @@ func (contributionsByYearCard) Filename() string { return "contributions-by-year
 
 func (contributionsByYearCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	const (
-		width    = 340
-		height   = 200
-		leftPad  = 20
-		rightPad = 20
-		topPad   = 45
-		chartH   = 110
+		width    = cardW
+		leftPad  = cardInset
+		rightPad = cardInset
+		topPad   = 54 // leaves room for the peak's label under the title
+		chartH   = 100
 		barGap   = 2
 	)
 
 	buckets := aggregateByYear(p.DailyContributionsAllTime)
 
 	var b strings.Builder
-	b.WriteString(header(width, height, t.Background, t.Stroke, t.StrokeOpacity, t.Title, "Contributions by Year"))
+	note := ""
+	if len(buckets) > 0 {
+		note = fmt.Sprintf("since %d", buckets[0].Year)
+	}
+	b.WriteString(header(t, "Contributions by Year", note))
 
 	if len(buckets) == 0 {
 		writeEmpty(&b, "No contribution data available.", t)
@@ -76,17 +79,17 @@ func (contributionsByYearCard) SVG(p *github.Profile, t theme.Theme) ([]byte, er
   <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="2" fill="%s"><title>%d — %d contributions</title></rect>`,
 			x, y, barW, barH, fill, bk.Year, bk.Count)
 
-		if v := compactInt(bk.Count); bk.Count > 0 && float64(len(v))*float64(fontAxis)*0.6 <= barW+float64(barGap) {
+		if v := compactInt(bk.Count); bk.Count > 0 && float64(len(v))*float64(fontNote)*0.6 <= barW+float64(barGap) {
 			fmt.Fprintf(&b, `
   <text x="%.2f" y="%.2f" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
-				x+barW/2, y-3, fontAxis, t.Text, v)
+				x+barW/2, y-3, fontNote, t.Text, v)
 		}
 
 		if yearLabelVisible(i, len(buckets), barW+float64(barGap)) {
 			cx := x + barW/2
 			fmt.Fprintf(&b, `
   <text x="%.2f" y="%d" font-size="%d" fill="%s" text-anchor="middle">%d</text>`,
-				cx, topPad+chartH+14, fontAxis, t.Muted, bk.Year)
+				cx, topPad+chartH+14, fontNote, t.Muted, bk.Year)
 		}
 	}
 

@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags:
-      # Plain vX.Y.Z only: a prerelease tag must not move v1 or latest.
+      # Plain vX.Y.Z only: a prerelease tag must not move v3 or latest.
       - "v[0-9]+.[0-9]+.[0-9]+"
 
 permissions:
@@ -62,56 +62,22 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
-  binaries:
-    needs: [test]
+  github-release:
+    needs: [test, docker]
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    strategy:
-      matrix:
-        include:
-          - goos: linux
-            goarch: amd64
-          - goos: linux
-            goarch: arm64
-          - goos: darwin
-            goarch: amd64
-          - goos: darwin
-            goarch: arm64
-          - goos: windows
-            goarch: amd64
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
-      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6
-        with:
-          go-version: "1.26"
-          cache: true
-      - name: Build
-        env:
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
-          CGO_ENABLED: "0"
-        run: |
-          bin=ghglance
-          [ "$GOOS" = windows ] && bin=ghglance.exe
-          mkdir -p dist
-          go build -trimpath -ldflags="-s -w" -o "dist/$bin" .
-          cd dist
-          if [ "$GOOS" = windows ]; then
-            zip "ghglance_${GOOS}_${GOARCH}.zip" "$bin"
-          else
-            tar -czf "ghglance_${GOOS}_${GOARCH}.tar.gz" "$bin"
-          fi
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          files: dist/ghglance_*.*
+          generate_release_notes: true
 
-  # Move the floating major-version tag (e.g. v1) to this release's commit so
-  # consumers using `uses: tiennm99/ghglance@v1` automatically pick up each new
+  # Move the floating major-version tag (e.g. v3) to this release's commit so
+  # consumers using `uses: tiennm99/ghglance@v3` automatically pick up each new
   # minor/patch release. Force-push is expected here — that's the point of a
   # floating tag.
   update-major-tag:
-    needs: [test, docker, binaries]
+    needs: [test, docker, github-release]
     runs-on: ubuntu-latest
     permissions:
       contents: write

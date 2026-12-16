@@ -1,8 +1,8 @@
 package card
 
 import (
-	"github.com/tiennm99/ghglance/v2/internal/github"
-	"github.com/tiennm99/ghglance/v2/internal/theme"
+	"github.com/tiennm99/ghglance/v3/internal/github"
+	"github.com/tiennm99/ghglance/v3/internal/theme"
 )
 
 type mostCommitLanguageCard struct{}
@@ -10,5 +10,5 @@ type mostCommitLanguageCard struct{}
 func (mostCommitLanguageCard) Filename() string { return "most-commit-language.svg" }
 
 func (mostCommitLanguageCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
-	return renderDonutCard("Languages by Commits (last year)", p.CommitsByLanguage, t), nil
+	return renderDonutCard("Languages by Commits", "last year", p.CommitsByLanguage, t), nil
 }

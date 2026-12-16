@@ -3,8 +3,8 @@ package card
 import (
 	"strings"
 
-	"github.com/tiennm99/ghglance/v2/internal/github"
-	"github.com/tiennm99/ghglance/v2/internal/theme"
+	"github.com/tiennm99/ghglance/v3/internal/github"
+	"github.com/tiennm99/ghglance/v3/internal/theme"
 )
 
 type topStarredReposCard struct{}
@@ -16,13 +16,19 @@ func (topStarredReposCard) Filename() string { return "top-starred-repos.svg" }
 const maxTopRepoRows = 7
 
 func (topStarredReposCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
-	repos := ownedNonForkRepos(p.TopRepos)
+	// Public repos only: a private name never lands on a public profile.
+	var repos []github.RepoInfo
+	for _, r := range ownedNonForkRepos(p.TopRepos) {
+		if !r.IsPrivate && !p.HidesOwner(r.Owner) {
+			repos = append(repos, r)
+		}
+	}
 	if len(repos) > maxTopRepoRows {
 		repos = repos[:maxTopRepoRows]
 	}
 
 	var b strings.Builder
-	b.WriteString(header(340, 200, t.Background, t.Stroke, t.StrokeOpacity, t.Title, "Top Starred Repos"))
+	b.WriteString(header(t, "Top Starred Repos", ""))
 	if len(repos) == 0 {
 		writeEmpty(&b, "No starred repos yet.", t)
 		b.WriteString(footer)
@@ -33,7 +39,7 @@ func (topStarredReposCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error)
 	// icon would just be noise; the value carries a small ★ instead.
 	rows := make([]barRow, len(repos))
 	for i, r := range repos {
-		rows[i] = barRow{color: r.PrimaryColor, name: ownedRepoName(r, p), value: r.Stars, label: starLabel(r.Stars)}
+		rows[i] = barRow{color: r.PrimaryColor, name: r.Name, value: r.Stars, label: starLabel(r.Stars)}
 	}
 	writeBarRows(&b, rows, 55, true, t)
 	b.WriteString(footer)

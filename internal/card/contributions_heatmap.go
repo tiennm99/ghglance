@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tiennm99/ghglance/v2/internal/github"
-	"github.com/tiennm99/ghglance/v2/internal/theme"
+	"github.com/tiennm99/ghglance/v3/internal/github"
+	"github.com/tiennm99/ghglance/v3/internal/theme"
 )
 
 type contributionsHeatmapCard struct{}
@@ -16,7 +16,7 @@ type contributionsHeatmapCard struct{}
 func (contributionsHeatmapCard) Filename() string { return "contributions-heatmap.svg" }
 
 func (contributionsHeatmapCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
-	return renderHeatmap("Contributions (last year)", p.DailyContributions, p.WeekStart, t), nil
+	return renderHeatmap("Contributions", p.DailyContributions, p.WeekStart, t), nil
 }
 
 // renderHeatmap draws the 53-week contribution calendar as two stacked
@@ -31,19 +31,21 @@ func (contributionsHeatmapCard) SVG(p *github.Profile, t theme.Theme) ([]byte, e
 // weekStart controls which weekday sits on row 0 (default time.Sunday).
 func renderHeatmap(title string, days []github.DailyContribution, weekStart time.Weekday, t theme.Theme) []byte {
 	const (
-		width    = 340
-		height   = 200
 		cellSize = 8
 		cellGap  = 1
-		leftPad  = 30
+		leftPad  = 60 // centres weekday labels plus 27 weeks of cells
 		topPadA  = 52 // top half origin; month labels at topPadA - 4 clear the title
 		halfGap  = 13 // vertical space between the two halves
 	)
 	halfH := 7*(cellSize+cellGap) - cellGap // 7 rows of cells occupy this many px
 	topPadB := topPadA + halfH + halfGap
 
+	total := 0
+	for _, d := range days {
+		total += d.Count
+	}
 	var b strings.Builder
-	b.WriteString(header(width, height, t.Background, t.Stroke, t.StrokeOpacity, t.Title, title))
+	b.WriteString(header(t, title, formatInt(total)+" · last year"))
 
 	if len(days) == 0 {
 		writeEmpty(&b, "No contribution data available.", t)
@@ -72,7 +74,6 @@ func renderHeatmap(title string, days []github.DailyContribution, weekStart time
 	for _, h := range halves {
 		renderHeatmapHalf(&b, cells, h.startWeek, h.endWeek, h.topPad, leftPad, cellSize, cellGap, ramp, limits, weekStart, t)
 	}
-	writeHeatmapTotal(&b, days, topPadA+halfH, t)
 
 	b.WriteString(footer)
 	return []byte(b.String())
@@ -91,13 +92,13 @@ func renderHeatmapHalf(b *strings.Builder, cells []github.DailyContribution, sta
 		y := topPad + i*(cellSize+cellGap) + cellSize - 1
 		fmt.Fprintf(b, `
   <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="end">%s</text>`,
-			leftPad-4, y, fontAxis, t.Muted, label)
+			leftPad-4, y, fontNote, t.Muted, label)
 	}
 
 	// Month labels printed the first time each month's 1st-of-the-month day
 	// appears in a week column within this half. Labels that would land
 	// within ~20 px of the right edge are skipped.
-	monthLabelMaxX := 340 - 20
+	monthLabelMaxX := cardW - cardInset
 	lastMonth := time.Month(0)
 	for w := startWeek; w < endWeek; w++ {
 		first := cells[w*7].Date
@@ -111,7 +112,7 @@ func renderHeatmapHalf(b *strings.Builder, cells []github.DailyContribution, sta
 		}
 		fmt.Fprintf(b, `
   <text x="%d" y="%d" font-size="%d" fill="%s">%s</text>`,
-			x, topPad-4, fontAxis, t.Muted, first.Month().String()[:3])
+			x, topPad-4, fontNote, t.Muted, first.Month().String()[:3])
 	}
 
 	// Cells for this half.
@@ -130,23 +131,6 @@ func renderHeatmapHalf(b *strings.Builder, cells []github.DailyContribution, sta
 				cell.Date.Format("2006-01-02"), cell.Count)
 		}
 	}
-}
-
-// writeHeatmapTotal prints the window's contribution sum in the gutter right
-// of the grid, which ends at x=272 even for a 54-week grid (27 weeks per
-// half), so a right-anchored value at x=330 has 58 px: a compactInt value is
-// at most 4 characters, 48 px at 20 px. The caption sits at baseY, level with
-// the bottom of the top half.
-func writeHeatmapTotal(b *strings.Builder, days []github.DailyContribution, baseY int, t theme.Theme) {
-	total := 0
-	for _, d := range days {
-		total += d.Count
-	}
-	fmt.Fprintf(b, `
-  <text x="330" y="%d" font-size="20" font-weight="700" fill="%s" text-anchor="end">%s</text>
-  <text x="330" y="%d" font-size="%d" fill="%s" text-anchor="end">total</text>`,
-		baseY-14, t.Accent, compactInt(total),
-		baseY, fontAxis, t.Text)
 }
 
 // padToWeekGrid prepends zero-date slots so the returned slice is a clean
