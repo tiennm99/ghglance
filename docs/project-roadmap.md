@@ -6,6 +6,8 @@ What's planned next and what's intentionally out of scope. Completed work lives 
 
 Nothing is planned. The Action keeps a small, fixed set of inputs, so ideas that need a new tuning flag (per-commit language classification, clone-based lifetime language stats, repo exclusion lists, wider repo affiliations) are out of scope below.
 
+More themes come back only on request: see [BACKLOG.md](../BACKLOG.md).
+
 ## Out of scope (by design)
 
 | Limitation | Reason |

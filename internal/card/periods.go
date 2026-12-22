@@ -4,7 +4,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/tiennm99/ghglance/v3/internal/github"
+	"github.com/tiennm99/ghglance/v4/internal/github"
 )
 
 // period is one day, calendar week or calendar month of the daily series.

@@ -5,8 +5,8 @@ import (
 	"math"
 	"strings"
 
-	"github.com/tiennm99/ghglance/v3/internal/github"
-	"github.com/tiennm99/ghglance/v3/internal/theme"
+	"github.com/tiennm99/ghglance/v4/internal/github"
+	"github.com/tiennm99/ghglance/v4/internal/theme"
 )
 
 type recentFocusCard struct{}
@@ -73,7 +73,7 @@ func (recentFocusCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 
 		fmt.Fprintf(&b, `
   <text x="%d" y="%d" font-size="%d" font-weight="600" fill="%s" text-anchor="end">%s</text>`,
-			barRowValueX, y, fontBody, textAccent(t), recentTotalLabel(r))
+			barRowValueX, y, fontBody, t.Text, recentTotalLabel(r))
 	}
 	b.WriteString(footer)
 	return []byte(b.String()), nil

@@ -5,8 +5,8 @@ import (
 	"math"
 	"strings"
 
-	"github.com/tiennm99/ghglance/v3/internal/github"
-	"github.com/tiennm99/ghglance/v3/internal/theme"
+	"github.com/tiennm99/ghglance/v4/internal/github"
+	"github.com/tiennm99/ghglance/v4/internal/theme"
 )
 
 type punchCard struct{}
@@ -15,8 +15,8 @@ func (punchCard) Filename() string { return "punch-card.svg" }
 
 // SVG draws last-year commits as a weekday by hour grid of dots, each dot's
 // area proportional to its commit count and its shade set by the count's
-// quartile, so the busiest slots read at a glance and the interaction between
-// day and hour stays visible.
+// quartile, so the interaction between day and hour stays visible. The busiest
+// slot gets the highlight.
 func (punchCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	const (
 		leftPad = 48
@@ -70,10 +70,14 @@ func (punchCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
   <circle cx="%.1f" cy="%d" r="1" fill="%s" fill-opacity="0.35"/>`, cx, cy, t.Muted)
 				continue
 			}
+			fill := shades[bucketFor(n, limits)]
+			if n == maxCount {
+				fill = t.Highlight
+			}
 			r := math.Max(1.5, maxR*math.Sqrt(float64(n)/float64(maxCount)))
 			fmt.Fprintf(&b, `
   <circle cx="%.1f" cy="%d" r="%.2f" fill="%s"><title>%s %02d:00 — %d</title></circle>`,
-				cx, cy, r, shades[bucketFor(n, limits)], weekdayShort[day], h, n)
+				cx, cy, r, fill, weekdayShort[day], h, n)
 		}
 	}
 	for h := 0; h < 24; h += 3 {

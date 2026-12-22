@@ -29,7 +29,7 @@ Exactly four font sizes. Every `<text>` uses one of them, and
 | `fontTitle` | 15 | The card title, weight 600, `theme.Title` |
 | `fontBody` | 12 | Content: row labels and values, legends, list names and values, labels under a headline number, empty-state placeholders |
 | `fontNote` | 10 | The title note, axis ticks, dates, captions, detail lines, by-year row labels and totals, the unit in a donut |
-| `fontHero` | 28 | Headline numbers, weight 700, `textAccent` |
+| `fontHero` | 28 | Headline numbers, weight 700, `theme.Accent` |
 
 The title is never shrunk: when it would run into the note it is truncated
 to fit (`TestHeaderTruncatesBesideNote`). The note carries the period, the
@@ -72,14 +72,24 @@ Pair cards of the same form where one exists.
 
 ## Theme role mapping
 
-| Theme field | Used for |
-| --- | --- |
-| `Title` | Card title text |
-| `Text` | Content (labels, names) and every small data line: title notes, captions, dates, detail lines, by-year totals |
-| `Background` | Card fill + stroke around donut slices to separate colors |
-| `Stroke` + `StrokeOpacity` | Card outline |
-| `Muted` | Axis lines and axis ticks, by-year row labels, icons, empty punch-card slots, the "Other" donut slice, empty-state placeholders. Never data: on several light themes it is too faint at 10 px |
-| `Accent` | Bars, chart dots, fallback slice color, and through `textAccent` the printed values and headline numbers |
+A card has one main colour, one quiet one for words, and one that stands out.
+Keep their shares far apart, so the eye knows where to go first:
+
+| Role | Theme field | Used for |
+| --- | --- | --- |
+| Main | `Accent` and its `mixHex` shades | Chart shapes, headline numbers, the donut total, fallback slice colour |
+| Quiet | `Text` | Every other word and number: labels, names, list values, percentages, title notes, captions, dates |
+| Quiet | `Muted` | Axis lines and ticks, by-year row labels, icons, empty punch-card slots, the "Other" donut slice, empty-state placeholders. Never data |
+| Stand-out | `Highlight` | The one thing a chart points out: the peak year, a record, the busiest hour, the months of the longest and current streak. Nothing else |
+| | `Title` | Card title |
+| | `Background` | Card fill, and the stroke that separates donut slices |
+| | `Stroke` + `StrokeOpacity` | Card outline |
+
+There are two themes, `dracula` and its light variant `alucard`. Both take
+their colours from the [Dracula specification](https://draculatheme.com/spec)
+unchanged: Purple is the accent, Pink the title and highlight, Foreground the
+text, Comment the muted colour and Selection the outline. `TestPalettesAreReadable`
+holds each palette to WCAG contrast. Language colours are data and stay as they are.
 
 Cards MUST NOT hardcode colors outside these fields. If a new visual needs a shade, pick the closest existing field or a `mixHex` blend of two — don't extend the schema without a strong reason.
 
@@ -138,10 +148,10 @@ Either way a number never outgrows its column.
 | --- | --- |
 | Row spacing | 20 px; first baseline y=55 on the full-height lists (up to 7 rows) |
 | Bar | Behind the name: from x=20, 17 px tall, top 13 px above the baseline, up to 240 px wide, scaled to the list's largest value; at least 17 px beside a dot, so it ends past the dot, and 4 without |
-| Bar fill | `barRowTint`: 22 % accent in the background. Where that would leave the name below 4.5:1, or on a low-contrast palette below 85 % of its contrast on the background (and 3:1), the share drops 1 % at a time, down to 8 % at most. Translucent backgrounds keep 22 % |
+| Bar fill | `barRowTint`: 22 % accent in the background, faint enough for the name on it |
 | Dot | r=4 at x=29, language colour, or a `theme.Muted` ring of the same size for a repo with no language (`writeRepoDot`), since any filled colour could read as one; outside PRs draws none, since its dots would all share the accent |
 | Name | `fontBody`, `theme.Text`, from x=39 truncated at 30 runes with a dot, from x=26 at 32 runes without, so it ends before x=260, where the longest bar does |
-| Value | `fontBody` weight 600, `textAccent`, right-aligned at x=320, at most 8 characters; star counts compact from 1,000 (`1.2k ★`) |
+| Value | `fontBody` weight 600, `theme.Text`, right-aligned at x=320, at most 8 characters; star counts compact from 1,000 (`1.2k ★`) |
 
 Both top lists show public repos only, so every name is one a visitor can
 open; repos of orgs whose membership the user keeps private are left out.
@@ -165,14 +175,14 @@ centred in the body (x=170, y=119).
 | --- | --- |
 | Donut centre | `(255, 111)`, level with the legend's middle |
 | Radii | outer 57, inner 39 |
-| Hole | The total behind the percentages: a `fontHero` value in `textAccent` at y=117 (at most 4 characters) over its `fontNote` unit in `theme.Text` at y=131. Code size in decimal units (`24` / `MB of code`), or `compactInt` commits (`8.7k` / `commits`). Empty when the total is 0 |
+| Hole | The total behind the percentages: a `fontHero` value in `theme.Accent` at y=117 (at most 4 characters) over its `fontNote` unit in `theme.Text` at y=131. Code size in decimal units (`24` / `MB of code`), or `compactInt` commits (`8.7k` / `commits`). Empty when the total is 0 |
 | Entries | 7 rows max, "Other" inclusive (6 named + "Other" when there is a tail) |
 | Slice stroke | `theme.Background`, 1.5 px |
-| Legend | From (20, 55), 20 px rows: an 8 px circle in the language colour (like the repo dots), the name in `theme.Text` from x=34 truncated at 14 runes, and the bold `textAccent` percentage right-aligned at x=175 |
+| Legend | From (20, 55), 20 px rows: an 8 px circle in the language colour (like the repo dots), the name in `theme.Text` from x=34 truncated at 14 runes, and the bold `theme.Text` percentage right-aligned at x=175 |
 
 Language colors come from linguist via GraphQL. Missing colors fall back to `theme.Accent`; the folded "Other" slice uses `theme.Muted`, since the accent can match a real language's colour. Percentages are whole numbers; a nonzero share below 1 % prints `<1%`.
 
-With **exactly one slice**, the renderer emits one stroked `<circle>` (r=48, stroke 18, the same ring) instead of a pie arc, because SVG's `A` command from point P back to the same P draws nothing (`TestDonutSingleSlice`). It is a stroke, not a disc covered by a background-coloured circle, so the hole stays empty behind its text on a transparent background.
+With **exactly one slice**, the renderer emits one stroked `<circle>` (r=48, stroke 18, the same ring) instead of a pie arc, because SVG's `A` command from point P back to the same P draws nothing (`TestDonutSingleSlice`). It is a stroke, not a disc covered by a background-coloured circle, so nothing is painted behind its text.
 
 ### Heatmap (contributions-heatmap)
 
@@ -194,7 +204,7 @@ The year total is in the title note, not beside the grid.
 | Rows | One per year in the series, ascending, zero years included. Row pitch is 130 px shared by the years, at most 16 px (26 px up to 4 years), and the block is centred in y 58 to 188 |
 | Month cells | 13 px wide every 14 px from x=53, 1 px shorter than the row. Same 5-step ramp as the heatmap, split at the quartiles of the active months' totals, so one very busy year does not flatten the others. Months outside the series, such as future ones, get no cell |
 | Month initials | `J F M …` centred over the cells, 4 px above the grid |
-| Total bar | `x ∈ [228, 282]` on a 15 % ghost track, scaled to the peak year: `theme.Accent` for the peak, `mixHex(Background, Accent, 0.55)` for the rest, at least 2 px for any year with a contribution |
+| Total bar | `x ∈ [228, 282]` on a 15 % ghost track, scaled to the peak year: `theme.Highlight` for the peak, `mixHex(Background, Accent, 0.55)` for the rest, at least 2 px for any year with a contribution |
 | Printed total | `compactInt`, `fontNote`, right-aligned at x=320, weight 600 for the peak year |
 | Row labels | The year at x=20 and the total print together: on every row from 11 px tall (up to 11 years), then every second, then every third, counted back from the last year so it always shows. The peak year is labelled too, in place of any label within 10 px of it, unless the last year's is that close |
 | Hover | `<title>YYYY-MM — N</title>` per cell, `<title>YYYY — N contributions</title>` per year bar |
@@ -204,7 +214,7 @@ The year total is in the title note, not beside the grid.
 Weekday × hour dots from (48, 48), 11.6 px across and 17 px down; dot area
 scales with the slot's commit count, and its shade is
 `mixHex(Background, Accent, r)` for `r` = 0.4, 0.6, 0.8, 1 by the quartile of
-the active slots' counts; the busiest slot always gets the full accent. Empty
+the active slots' counts; the busiest slot gets `theme.Highlight`. Empty
 slots get a 1 px `theme.Muted` dot. Hour ticks every 3 h. One centred
 `fontNote` caption at y=190 names the busiest slot and the total
 (`Busiest: Mon 16:00 · 151 of 304 commits`, ties to the first slot in display
@@ -217,7 +227,7 @@ order).
 | Bins | One bar per calendar month from the first active day to the end of the series; calendar quarters past 120 months. The bins add up to the card's active days and total |
 | Position | Centred: `min(24, 300 / bins)` px per bin, so 13 bins or more fill x 20 to 320, and the axis is as long as the bins |
 | Bars | Standing on y=164. Height is the share of the bin's days that were active, 42 px for all of them and at least 2 px for any; a bin with none has no bar |
-| Bar fill | `theme.Accent` for bins touching the longest or the current streak; `mixHex(Background, Accent, 0.55)` for the rest |
+| Bar fill | `theme.Highlight` for bins touching the longest or the current streak; `mixHex(Background, Accent, 0.55)` for the rest |
 | Year labels | y=176, centred on the left edge of the bin that opens the year; every 1, 2, 3 or 5 years so they stay 28 px apart, and left out near the margins. When none fits, the first month (`Jan 2006`) prints at the first bin |
 | Caption | `Days active per month · streaks highlighted` (or `per quarter`) at y=190 |
 
@@ -230,7 +240,7 @@ the middle unless it is near either end of the series.
 | Metric | Value |
 | --- | --- |
 | Bars | 5 px wide every 6 px, centred under the number however many there are, standing on y=172, 46 px tall for the record and at least 2 px |
-| Bar fill | `theme.Accent` for the record; `mixHex(Background, Accent, 0.4)` for the others, 0.15 for periods with nothing |
+| Bar fill | `theme.Highlight` for the record; `mixHex(Background, Accent, 0.4)` for the others, 0.15 for periods with nothing |
 | Caption | `typical day 24` at y=188: the median of the periods with a contribution, leaving out an unfinished last week or month. Left out below 5 such periods |
 
 ### Weekly rows (recent-focus)
@@ -281,12 +291,12 @@ Then open every affected SVG at 1× and 2× zoom and verify:
 - [ ] No `<text>`, `<rect>`, `<circle>`, `<line>`, or path coordinate exceeds `x=340` or `y=200`, or falls below `x=0` / `y=0`.
 - [ ] No two elements overlap in a way that makes either unreadable.
 - [ ] Right-aligned numbers don't collide with icons, dots, or bars.
-- [ ] Peak-vs-dim highlighting still reads at a glance on light themes like `github` or `nord_bright`, not just dracula.
+- [ ] Peak-vs-dim highlighting still reads at a glance on `alucard` as well as `dracula`.
 
 The `demo/<theme>/` gallery auto-regenerates on every push to `main`; use the last CI run as the dracula reference, and stress-test the adversarial case locally before pushing.
 
 ## Accessibility
 
-- Printed numbers keep 4.5:1 on every opaque background: `textAccent` darkens or lightens the accent just enough where the palette's own is too faint (`github`'s `#40c463` prints as about `#2c8744`). Shapes keep the plain accent, and the other palette colours are used as they are. Data goes in `Text`, not `Muted` (see the role table).
+- `TestPalettesAreReadable` keeps words and numbers at 4.5:1, on the tinted bars too, and marks and axis labels at 3:1. Data goes in `Text`, not `Muted` (see the role table).
 - A README embeds a card with `<img>`, so a screen reader gets only its `alt`: describe what the card shows, not its file name. The `<title>` tooltips on heatmap cells, by-year cells and bars, and punch-card dots work only when the SVG is opened on its own.
 - No motion, no `<animate>` elements — profile READMEs render statically.

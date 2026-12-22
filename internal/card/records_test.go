@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tiennm99/ghglance/v3/internal/github"
-	"github.com/tiennm99/ghglance/v3/internal/theme"
+	"github.com/tiennm99/ghglance/v4/internal/github"
+	"github.com/tiennm99/ghglance/v4/internal/theme"
 )
 
 // dayAt is a tiny helper so fixtures stay readable.
@@ -221,7 +221,7 @@ func TestRecordsWindow(t *testing.T) {
 			}
 			wantH, wantFill := 11.5, mixHex(th.Background, th.Accent, 0.40)
 			if i == c.wantSlot {
-				wantH, wantFill = 46, th.Accent
+				wantH, wantFill = 46, th.Highlight
 			}
 			if b.h != wantH || b.fill != wantFill {
 				t.Errorf("%s: bar %d is %v px in %s, want %v in %s", c.name, i, b.h, b.fill, wantH, wantFill)
@@ -323,7 +323,7 @@ func TestRecordsCardUsesWeekStartAndFinishedPeriods(t *testing.T) {
 		fill := mixHex(th.Background, th.Accent, 0.40)
 		switch i {
 		case 6:
-			fill = th.Accent
+			fill = th.Highlight
 		case 8:
 			fill = mixHex(th.Background, th.Accent, 0.15)
 		}

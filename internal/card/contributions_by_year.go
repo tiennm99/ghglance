@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/tiennm99/ghglance/v3/internal/github"
-	"github.com/tiennm99/ghglance/v3/internal/theme"
+	"github.com/tiennm99/ghglance/v4/internal/github"
+	"github.com/tiennm99/ghglance/v4/internal/theme"
 )
 
 type contributionsByYearCard struct{}
@@ -90,7 +90,7 @@ func (contributionsByYearCard) SVG(p *github.Profile, t theme.Theme) ([]byte, er
 			bk.Year, bk.Count, barX, barY, barW, barH, math.Min(2, barH/2), t.Accent)
 		fill, weight := dim, ""
 		if i == peakIdx {
-			fill, weight = t.Accent, ` font-weight="600"`
+			fill, weight = t.Highlight, ` font-weight="600"`
 		}
 		if bk.Count > 0 {
 			fmt.Fprintf(&b, `

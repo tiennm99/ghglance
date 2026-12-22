@@ -2,10 +2,9 @@ package card
 
 import (
 	"fmt"
-	"math"
 	"strings"
 
-	"github.com/tiennm99/ghglance/v3/internal/theme"
+	"github.com/tiennm99/ghglance/v4/internal/theme"
 )
 
 // barRow is one line of a ranked list: a bar sized against the list's largest
@@ -38,71 +37,12 @@ const (
 	barRowValueX        = 320
 	barRowNameMax       = 30
 	barRowNameMaxNoDots = 32
-	barRowTintMax       = 22 // percent of accent in the bar
-	barRowTintMin       = 8
 )
 
-// barRowTint is the bar's fill: the background with some accent mixed in. The
-// names are read on it, so where the text and the accent are about as light it
-// takes less accent, until the text keeps 4.5:1 or, on a palette with little
-// contrast to begin with, 85% of what it has on the background and at least
-// 3:1. A translucent background gets the full tint: what shows through it is
-// unknown.
+// barRowTint is the bar's fill: the background with some accent mixed in,
+// faint enough for the names printed on it.
 func barRowTint(t theme.Theme) string {
-	tint := func(pct int) string {
-		return mixHex(t.Background, t.Accent, float64(pct)/100)
-	}
-	if _, _, _, a, ok := parseHex(t.Background); !ok || a < 255 {
-		return tint(barRowTintMax)
-	}
-	want := math.Min(4.5, math.Max(3, 0.85*contrastOn(t.Background, t.Text, t.Background)))
-	pct := barRowTintMax
-	for pct > barRowTintMin && contrastOn(t.Background, t.Text, tint(pct)) < want {
-		pct--
-	}
-	return tint(pct)
-}
-
-// contrastOn is the WCAG contrast ratio of two colors, each laid over the
-// opaque color bg.
-func contrastOn(bg, a, b string) float64 {
-	la, lb := luminanceOn(bg, a), luminanceOn(bg, b)
-	return (math.Max(la, lb) + 0.05) / (math.Min(la, lb) + 0.05)
-}
-
-// luminanceOn is the WCAG relative luminance of c laid over the opaque bg.
-func luminanceOn(bg, c string) float64 {
-	br, bg8, bb, _, _ := parseHex(bg)
-	r, g, b, a, _ := parseHex(c)
-	alpha := float64(a) / 255
-	lin := func(over, under int) float64 {
-		v := (float64(over)*alpha + float64(under)*(1-alpha)) / 255
-		if v <= 0.04045 {
-			return v / 12.92
-		}
-		return math.Pow((v+0.055)/1.055, 2.4)
-	}
-	return 0.2126*lin(r, br) + 0.7152*lin(g, bg8) + 0.0722*lin(b, bb)
-}
-
-// textAccent is the accent for text: the accent itself where it reads at
-// 4.5:1 on the background, otherwise the accent mixed toward black or white
-// until it does. Several light palettes have an accent made for shapes, too
-// faint for a 12 px value. A translucent background keeps the accent: what
-// shows through it is unknown.
-func textAccent(t theme.Theme) string {
-	if _, _, _, a, ok := parseHex(t.Background); !ok || a < 255 {
-		return t.Accent
-	}
-	to := "#ffffff"
-	if luminanceOn(t.Background, t.Background) > 0.18 { // black contrasts more from here up
-		to = "#000000"
-	}
-	c := t.Accent
-	for pct := 1; pct <= 100 && contrastOn(t.Background, c, t.Background) < 4.5; pct++ {
-		c = mixHex(t.Accent, to, float64(pct)/100)
-	}
-	return c
+	return mixHex(t.Background, t.Accent, 0.22)
 }
 
 // writeRepoDot draws a repo's language dot. A repo with no language gets a
@@ -146,7 +86,7 @@ func writeBarRows(b *strings.Builder, rows []barRow, y0 int, withDots bool, t th
   <text x="%d" y="%d" font-size="%d" fill="%s">%s</text>
   <text x="%d" y="%d" font-size="%d" font-weight="600" fill="%s" text-anchor="end">%s</text>`,
 			nameX, y, fontBody, t.Text, escapeXML(truncate(r.name, nameMax)),
-			barRowValueX, y, fontBody, textAccent(t), escapeXML(r.label))
+			barRowValueX, y, fontBody, t.Text, escapeXML(r.label))
 	}
 }
 

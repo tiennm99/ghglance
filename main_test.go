@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tiennm99/ghglance/v3/internal/github"
+	"github.com/tiennm99/ghglance/v4/internal/github"
 )
 
 // TestEmbedsTZData guards the blank import of time/tzdata. A host's zoneinfo

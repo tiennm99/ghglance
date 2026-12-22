@@ -25,10 +25,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: tiennm99/ghglance@v3
+      - uses: tiennm99/ghglance@v4
         with:
           token: ${{ secrets.GHGLANCE_TOKEN || github.token }}
-          themes: dracula,github_dark,tokyonight
+          themes: alucard,dracula
           tz: Asia/Ho_Chi_Minh
           # start_of_week: monday   # optional; default sunday
 ```
@@ -82,7 +82,7 @@ These are all 14 cards, in the order of `allCards` in `internal/card/card.go`.
 ## 2. Local runs
 
 ```sh
-go install github.com/tiennm99/ghglance/v3@latest
+go install github.com/tiennm99/ghglance/v4@latest
 ghglance -user YOUR_USERNAME -token "$GITHUB_TOKEN" -themes dracula
 ```
 
@@ -105,13 +105,13 @@ The Action runs the image its own release published: `action.yml` names it
 by exact version (`image: docker://ghcr.io/tiennm99/ghglance:X.Y.Z`), so a
 run pulls a finished image instead of building the Dockerfile, and a caller
 pinned to `@vX.Y.Z` runs exactly that release. Image tags drop the `v`
-(`3.0.0`, `3.0`, `3`, `latest`).
+(`4.0.0`, `4.0`, `4`, `latest`).
 
 ## Release process
 
-1. Set `image:` in `action.yml` to `docker://ghcr.io/tiennm99/ghglance:3.1.0`
+1. Set `image:` in `action.yml` to `docker://ghcr.io/tiennm99/ghglance:4.1.0`
    (the version about to be tagged) and commit it.
-2. Tag: `git tag -a v3.1.0 -m "..." && git push origin v3.1.0`.
+2. Tag: `git tag -a v4.1.0 -m "..." && git push origin v4.1.0`.
    `release.yml` runs `go vet` + `go test`, and checks that `action.yml`
    names this version's image, as a gate before the other jobs. If either
    fails, nothing ships.
@@ -119,9 +119,9 @@ pinned to `@vX.Y.Z` runs exactly that release. Image tags drop the `v`
    `github-release` job creates the GitHub release. Its generated notes list
    merged PRs only, so they are empty for work pushed straight to `main`;
    write them by hand with `gh release edit vX.Y.Z --notes-file <file>`.
-4. The `update-major-tag` job force-moves the floating major tag (e.g. `v3`)
+4. The `update-major-tag` job force-moves the floating major tag (e.g. `v4`)
    to this release's commit after test, docker and github-release pass.
-   Consumers pinned to `tiennm99/ghglance@v3` pick up the release on their
+   Consumers pinned to `tiennm99/ghglance@v4` pick up the release on their
    next Action run without a workflow edit. The tag is named after the
    pushed tag's major, so the first release of a new major creates its tag
    and leaves the previous major's tag on its last release.
@@ -136,22 +136,22 @@ pinned to `@vX.Y.Z` runs exactly that release. Image tags drop the `v`
 ## Rollback
 
 By the time a release is found broken, `update-major-tag` has already
-force-moved `v3` to it, and deleting the patch tag does not move `v3` back.
-Every caller on `@v3` keeps running the broken release until `v3` is
+force-moved `v4` to it, and deleting the patch tag does not move `v4` back.
+Every caller on `@v4` keeps running the broken release until `v4` is
 re-pointed.
 
 1. Re-point the floating tag at the last good release:
-   `git tag -f v3 v3.0.0 && git push -f origin v3`. This fully restores
+   `git tag -f v4 v4.0.0 && git push -f origin v4`. This fully restores
    Action callers, because the `action.yml` at that commit names that
    release's exact image.
-2. Delete the bad tag and its release: `git push --delete origin v3.1.0`,
+2. Delete the bad tag and its release: `git push --delete origin v4.1.0`,
    then delete the GitHub release.
-3. Fix GHCR. The bad release also moved `3`, `3.<minor>` and `latest`.
+3. Fix GHCR. The bad release also moved `4`, `4.<minor>` and `latest`.
    Re-point each to the last good image, for example
-   `docker buildx imagetools create -t ghcr.io/tiennm99/ghglance:3 ghcr.io/tiennm99/ghglance:3.0.0`
-   (repeat for `3.<minor>` and `latest`), then delete the bad `3.1.0` image
+   `docker buildx imagetools create -t ghcr.io/tiennm99/ghglance:4 ghcr.io/tiennm99/ghglance:4.0.0`
+   (repeat for `4.<minor>` and `latest`), then delete the bad `4.1.0` image
    version. If the bad release was the first in its minor line, delete its
-   `3.<minor>` tag instead of re-pointing it.
+   `4.<minor>` tag instead of re-pointing it.
 
 ## Rate limit considerations
 

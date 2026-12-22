@@ -17,7 +17,7 @@ inputs:
     required: false
     default: ${{ github.token }}
   themes:
-    description: Comma-separated theme ids, or `all` to render every theme
+    description: `dracula`, `alucard` (its light variant), or both separated by a comma
     required: false
     default: dracula
   tz:
@@ -39,4 +39,4 @@ inputs:
 
 runs:
   using: docker
-  image: docker://ghcr.io/tiennm99/ghglance:3.2.0
+  image: docker://ghcr.io/tiennm99/ghglance:4.0.0

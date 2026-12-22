@@ -186,9 +186,9 @@ geometry are described in [design-guidelines.md](./design-guidelines.md).
 
 ## Theme model
 
-`theme.Theme` is a pure-data struct — no methods. Cards pull `t.Background`, `t.Text`, `t.Title`, `t.Accent`, `t.Muted`, `t.Stroke`, `t.StrokeOpacity`. The palettes live in a map keyed by snake_case ID (`-list-themes` prints them).
-
-Light themes (`default`, `github`, `nord_bright`, etc.) use `StrokeOpacity: 1` with a visible stroke color; dark themes often use `StrokeOpacity: 0` or a stroke that blends into the background.
+`theme.Theme` is a pure-data struct with no methods. The two palettes, `dracula`
+and `alucard`, are in a map in `internal/theme/theme.go`, and `design-guidelines.md`
+says which field draws what.
 
 ## Failure modes
 
@@ -202,7 +202,7 @@ committed cards stay.
 | --- | --- |
 | Empty `-user` | Exit 2, usage printed |
 | Empty token | Exit 2; the GraphQL API refuses anonymous requests |
-| Unknown theme | Exit 2, suggests `-list-themes` |
+| Unknown theme | Exit 2, lists the theme ids |
 | Unknown timezone | Exit 2. The binary embeds Go's IANA database (`time/tzdata`), so names the host lacks, such as the legacy `Asia/Saigon` on GitHub runners, still resolve |
 | Invalid `-start-of-week` | Exit 2 |
 | HTTP 502, 503, 504 or a network error | Resent up to twice (2 s, then 4 s apart) with a warning each time; a third failure is the stage's error |
@@ -219,5 +219,5 @@ committed cards stay.
 ## Extension points
 
 - **New card**: implement `Card` interface, add to `allCards` in `card.go`.
-- **New theme**: add entry to `themes` map in `theme.go`.
+- **New theme**: see `BACKLOG.md` for when; add an entry to the `themes` map in `theme.go`.
 - **New fetcher**: add a new method on `*Client`, call from `github.Collect`, wire to new `Profile` fields.

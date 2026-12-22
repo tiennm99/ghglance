@@ -2,13 +2,12 @@ package card
 
 import (
 	"fmt"
-	"math"
 	"sort"
 	"strings"
 	"time"
 
-	"github.com/tiennm99/ghglance/v3/internal/github"
-	"github.com/tiennm99/ghglance/v3/internal/theme"
+	"github.com/tiennm99/ghglance/v4/internal/github"
+	"github.com/tiennm99/ghglance/v4/internal/theme"
 )
 
 type contributionsHeatmapCard struct{}
@@ -217,52 +216,16 @@ func bucketFor(count int, limits [3]int) int {
 	return 4
 }
 
-// mixHex blends two "#rrggbb" or "#rrggbbaa" colors at the given ratio
-// (0 returns a, 1 returns b). Opaque inputs blend channel by channel and
-// return "#rrggbb". When either input carries alpha, the blend runs on
-// premultiplied RGBA and returns "#rrggbbaa", so a transparent background
-// fades the accent in rather than blending from black, and a translucent
-// accent keeps its alpha. Unparseable inputs fall back to b so a
-// misconfigured theme still renders.
+// mixHex linearly interpolates two "#rrggbb" colors: 0 gives a, 1 gives b.
 func mixHex(a, b string, ratio float64) string {
-	ar, ag, ab, aa, ok := parseHex(a)
-	br, bg, bb, ba, okb := parseHex(b)
-	if !ok || !okb {
-		return b
-	}
-	if aa == 255 && ba == 255 {
-		r := int(float64(ar)*(1-ratio) + float64(br)*ratio)
-		g := int(float64(ag)*(1-ratio) + float64(bg)*ratio)
-		bl := int(float64(ab)*(1-ratio) + float64(bb)*ratio)
-		return fmt.Sprintf("#%02x%02x%02x", r, g, bl)
-	}
-	wa := float64(aa) / 255 * (1 - ratio)
-	wb := float64(ba) / 255 * ratio
-	alpha := wa + wb
-	if alpha == 0 {
-		return fmt.Sprintf("#%02x%02x%02x00", ar, ag, ab)
-	}
-	ch := func(x, y int) int {
-		return int(math.Round((float64(x)*wa + float64(y)*wb) / alpha))
-	}
-	return fmt.Sprintf("#%02x%02x%02x%02x",
-		ch(ar, br), ch(ag, bg), ch(ab, bb), int(math.Round(alpha*255)))
+	ar, ag, ab := parseHex(a)
+	br, bg, bb := parseHex(b)
+	ch := func(x, y int) int { return int(float64(x)*(1-ratio) + float64(y)*ratio) }
+	return fmt.Sprintf("#%02x%02x%02x", ch(ar, br), ch(ag, bg), ch(ab, bb))
 }
 
-// parseHex reads "#rrggbb" (alpha 255) or "#rrggbbaa".
-func parseHex(s string) (r, g, b, a int, ok bool) {
-	if (len(s) != 7 && len(s) != 9) || s[0] != '#' {
-		return 0, 0, 0, 0, false
-	}
-	a = 255
-	var err error
-	if len(s) == 9 {
-		_, err = fmt.Sscanf(s[1:], "%02x%02x%02x%02x", &r, &g, &b, &a)
-	} else {
-		_, err = fmt.Sscanf(s[1:], "%02x%02x%02x", &r, &g, &b)
-	}
-	if err != nil {
-		return 0, 0, 0, 0, false
-	}
-	return r, g, b, a, true
+// parseHex reads "#rrggbb", the one form a palette uses.
+func parseHex(s string) (r, g, b int) {
+	_, _ = fmt.Sscanf(s, "#%02x%02x%02x", &r, &g, &b)
+	return r, g, b
 }

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tiennm99/ghglance/v3/internal/github"
-	"github.com/tiennm99/ghglance/v3/internal/theme"
+	"github.com/tiennm99/ghglance/v4/internal/github"
+	"github.com/tiennm99/ghglance/v4/internal/theme"
 )
 
 type streakCard struct{}
@@ -103,7 +103,7 @@ func streakBins(days []github.DailyContribution, stats streakStats) (bins []stre
 }
 
 // writeStreakBars draws one bar per bin, its height the share of active days,
-// with the bins of the longest and the current streak in the full accent.
+// with the bins of the longest and the current streak in the highlight.
 func writeStreakBars(b *strings.Builder, days []github.DailyContribution, stats streakStats, t theme.Theme) {
 	const (
 		baseY    = 164
@@ -132,7 +132,7 @@ func writeStreakBars(b *strings.Builder, days []github.DailyContribution, stats 
 		h := math.Max(minBarH, barH*float64(bin.active)/float64(bin.days))
 		fill := dim
 		if bin.highlight {
-			fill = t.Accent
+			fill = t.Highlight
 		}
 		fmt.Fprintf(b, `
   <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" fill="%s"/>`,

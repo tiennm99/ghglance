@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tiennm99/ghglance/v3/internal/github"
-	"github.com/tiennm99/ghglance/v3/internal/theme"
+	"github.com/tiennm99/ghglance/v4/internal/github"
+	"github.com/tiennm99/ghglance/v4/internal/theme"
 )
 
 type recordsCard struct{}
@@ -85,7 +85,7 @@ func writeRecordChart(b *strings.Builder, ps []period, cx int, t theme.Theme) {
 		fill := near
 		switch {
 		case i == peak:
-			fill = t.Accent
+			fill = t.Highlight
 		case ps[i].Count == 0:
 			fill = empty
 		}

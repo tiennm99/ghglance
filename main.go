@@ -15,9 +15,9 @@ import (
 	// Asia/Saigon, and without this -tz silently fell back to UTC there.
 	_ "time/tzdata"
 
-	"github.com/tiennm99/ghglance/v3/internal/card"
-	"github.com/tiennm99/ghglance/v3/internal/github"
-	"github.com/tiennm99/ghglance/v3/internal/theme"
+	"github.com/tiennm99/ghglance/v4/internal/card"
+	"github.com/tiennm99/ghglance/v4/internal/github"
+	"github.com/tiennm99/ghglance/v4/internal/theme"
 )
 
 func main() {
@@ -186,7 +186,7 @@ func resolveThemes(spec string) ([]theme.Theme, error) {
 		}
 		t, ok := theme.Lookup(id)
 		if !ok {
-			return nil, fmt.Errorf("unknown theme %q (use -list-themes)", id)
+			return nil, fmt.Errorf("unknown theme %q, want one of: %s", id, strings.Join(theme.IDs(), ", "))
 		}
 		out = append(out, t)
 	}

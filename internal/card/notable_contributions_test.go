@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tiennm99/ghglance/v3/internal/github"
+	"github.com/tiennm99/ghglance/v4/internal/github"
 )
 
 // TestNotableSortsByStars ranks by project stars, ties by name, and leaves

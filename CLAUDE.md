@@ -28,9 +28,9 @@ complete; every hit that is a reference table or example should mention it.
 ## Behavior changes are user-visible
 
 The Action is published to the Marketplace, so existing callers get whatever
-their floating major tag (`@v3`) points at. A change that moves numbers on
-already-rendered cards, or removes or renames an input, waits for the next
-major. Releases are tag-driven:
+their floating major tag (`@v4`) points at. A change that moves numbers on
+already-rendered cards, or removes or renames an input or a theme, waits for the
+next major. New themes follow the rule in `BACKLOG.md`. Releases are tag-driven:
 first set `image:` in `action.yml` to `docker://ghcr.io/tiennm99/ghglance:X.Y.Z`
 (the Action runs the image its release publishes, and `release.yml` refuses
 a tag whose `action.yml` names another version), then push `vX.Y.Z`;

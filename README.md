@@ -1,6 +1,6 @@
 # ghglance
 
-> Fourteen themed SVG cards for your GitHub profile README, refreshed by a GitHub Action.
+> Fourteen SVG cards for your GitHub profile README in the Dracula colours, light and dark, refreshed by a GitHub Action.
 
 [![Marketplace](https://img.shields.io/badge/Marketplace-ghglance-2f81f7?logo=github)](https://github.com/marketplace/actions/ghglance)
 [![Release](https://img.shields.io/github/v/release/tiennm99/ghglance?color=blue)](https://github.com/tiennm99/ghglance/releases/latest)
@@ -31,10 +31,10 @@
        runs-on: ubuntu-latest
        steps:
          - uses: actions/checkout@v5
-         - uses: tiennm99/ghglance@v3
+         - uses: tiennm99/ghglance@v4
            with:
              token: ${{ secrets.GHGLANCE_TOKEN || github.token }}
-             themes: github,github_dark
+             themes: alucard,dracula
              tz: Asia/Ho_Chi_Minh
    ```
 
@@ -44,12 +44,12 @@
    ```html
    <p align="center">
    <picture>
-     <source media="(prefers-color-scheme: dark)" srcset="./output/github_dark/stats.svg">
-     <img src="./output/github/stats.svg" alt="All-time contributions, commits, PRs, issues, reviews and stars">
+     <source media="(prefers-color-scheme: dark)" srcset="./output/dracula/stats.svg">
+     <img src="./output/alucard/stats.svg" alt="All-time contributions, commits, PRs, issues, reviews and stars">
    </picture>
    <picture>
-     <source media="(prefers-color-scheme: dark)" srcset="./output/github_dark/streak.svg">
-     <img src="./output/github/streak.svg" alt="Current and longest contribution streak">
+     <source media="(prefers-color-scheme: dark)" srcset="./output/dracula/streak.svg">
+     <img src="./output/alucard/streak.svg" alt="Current and longest contribution streak">
    </picture>
    </p>
    ```
@@ -61,8 +61,7 @@ public data only and cannot tell which org memberships you keep private.
 
 Rendered for the author by
 [`.github/workflows/demo.yml`](./.github/workflows/demo.yml) on every push to
-`main`. All 65 themes
-are in the [demo gallery](./demo).
+`main`. The light `alucard` cards are in the [demo gallery](./demo).
 
 <p align="center">
 <img src="./demo/dracula/profile-details.svg" alt="Profile: account age, repos, followers and links" />
@@ -128,19 +127,31 @@ How each number is counted: [docs/attribution.md](./docs/attribution.md).
 | --- | --- | --- |
 | `user` | repo owner | GitHub username to summarize |
 | `token` | `${{ github.token }}` | Classic PAT with `read:user` + `repo` (and `read:org`) for private data |
-| `themes` | `dracula` | Comma-separated theme ids, or `all` |
+| `themes` | `dracula` | `dracula`, `alucard` (its light variant), or both separated by a comma |
 | `tz` | `UTC` | IANA timezone for the punch card |
 | `start_of_week` | `sunday` | First day of the week for the heatmap, punch card and best week |
 | `out` | `output` | Output directory |
 | `commit_changes` | `true` | Commit the cards back to the checked-out branch |
 
 A failed fetch fails the step and commits nothing, so the last complete
-cards stay. Themes: run `docker run --rm --entrypoint ghglance ghcr.io/tiennm99/ghglance -list-themes`
-or browse the [demo gallery](./demo).
+cards stay.
+
+## Upgrading from v3
+
+Change `tiennm99/ghglance@v3` to `@v4`.
+
+- **Themes removed:** all but `dracula`. Set `themes` to `dracula`, to the new
+  light `alucard`, or to both, and update the folder names in your README. To
+  keep another theme, stay on `@v3`. To ask for one back, open a
+  [feature request](https://github.com/tiennm99/ghglance/issues/new).
+- **New colours:** charts and headline numbers share one main colour, words
+  stay quiet, and one stand-out colour marks the peak of each chart. `dracula`
+  now follows the official specification.
 
 ## Upgrading from v2
 
-Change `tiennm99/ghglance@v2` to `@v3`. Card filenames are unchanged.
+Change `tiennm99/ghglance@v2` to `@v4`, follow the section above, and then this
+one. Card filenames are unchanged.
 
 - **Inputs removed:** `top_repos`, `commits_per_repo`, `timeout`, `strict`,
   `author_date`, `include_forks`, `include_private`, `include_org_repos`,
@@ -160,7 +171,8 @@ Change `tiennm99/ghglance@v2` to `@v3`. Card filenames are unchanged.
 
 ## Credits
 
-Card layout, chart styles, themes and Octicons follow
+Colours are from the [Dracula](https://draculatheme.com/spec) specification.
+Card layout, chart styles and Octicons follow
 [github-profile-summary-cards](https://github.com/vn7n24fzkq/github-profile-summary-cards)
 by [@vn7n24fzkq](https://github.com/vn7n24fzkq).
 

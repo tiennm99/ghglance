@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tiennm99/ghglance/v3/internal/github"
-	"github.com/tiennm99/ghglance/v3/internal/theme"
+	"github.com/tiennm99/ghglance/v4/internal/github"
+	"github.com/tiennm99/ghglance/v4/internal/theme"
 )
 
 func TestRenderAll(t *testing.T) {
@@ -126,10 +126,9 @@ func TestRenderAll(t *testing.T) {
 
 // TestDonutSingleSlice verifies a 100 % language draws a visible ring at the
 // slices' radii: an arc from a point back to itself draws nothing. The ring is
-// a stroke with no fill, so the hole and its text stay clear on a transparent
-// background.
+// a stroke with no fill, so nothing is painted behind the hole's text.
 func TestDonutSingleSlice(t *testing.T) {
-	th, _ := theme.Lookup("transparent")
+	th, _ := theme.Lookup("dracula")
 	stats := []github.LangStat{{Name: "Go", Color: "#00ADD8", Value: 100}}
 	svg := string(renderDonutCard("Test", "", stats, donutHole{value: "100", unit: "commits"}, th))
 
@@ -339,7 +338,7 @@ func TestCardsFitFrame(t *testing.T) {
 		{"adversarial", adversarialProfile()},
 		{"wide characters", wideProfile()},
 	}
-	for _, id := range []string{"dracula", "github"} {
+	for _, id := range []string{"dracula", "alucard"} {
 		th, ok := theme.Lookup(id)
 		if !ok {
 			t.Fatalf("%s theme missing", id)
@@ -542,23 +541,6 @@ func TestTruncateWidthMatchesTruncateOnLatin(t *testing.T) {
 	}
 }
 
-// TestTextAccentReadable keeps printed numbers at 4.5:1 on every opaque
-// theme, without touching an accent that already reads.
-func TestTextAccentReadable(t *testing.T) {
-	for _, id := range theme.IDs() {
-		th, _ := theme.Lookup(id)
-		got := textAccent(th)
-		_, _, _, a, ok := parseHex(th.Background)
-		opaque := ok && a == 255
-		if opaque && contrastOn(th.Background, got, th.Background) < 4.5 {
-			t.Errorf("%s: %s on %s is %.2f:1", id, got, th.Background, contrastOn(th.Background, got, th.Background))
-		}
-		if (!opaque || contrastOn(th.Background, th.Accent, th.Background) >= 4.5) && got != th.Accent {
-			t.Errorf("%s: accent %s changed to %s without need", id, th.Accent, got)
-		}
-	}
-}
-
 // TestRepoWithoutLanguageGetsRing covers both lists that print language dots.
 func TestRepoWithoutLanguageGetsRing(t *testing.T) {
 	th, _ := theme.Lookup("dracula")
@@ -674,8 +656,8 @@ func adversarialProfile() *github.Profile {
 }
 
 // TestHeatmapRampDistinctForEveryTheme guards the heatmap against palettes
-// whose colors the blender cannot parse (such as 8-digit "#rrggbbaa"), which
-// collapse all five intensity levels into a single color.
+// whose colors mixHex cannot parse, which collapse all five intensity levels
+// into a single color.
 func TestHeatmapRampDistinctForEveryTheme(t *testing.T) {
 	for _, id := range theme.IDs() {
 		th, _ := theme.Lookup(id)
@@ -691,23 +673,13 @@ func TestHeatmapRampDistinctForEveryTheme(t *testing.T) {
 	}
 }
 
-func TestMixHexCarriesAlpha(t *testing.T) {
-	cases := []struct {
-		a, b  string
+func TestMixHex(t *testing.T) {
+	for _, c := range []struct {
 		ratio float64
 		want  string
-	}{
-		{"#000000", "#ffffff", 0.5, "#7f7f7f"},
-		{"#00000000", "#006AFF", 0, "#00000000"},
-		{"#00000000", "#006AFF", 0.5, "#006aff80"},
-		{"#00000000", "#006AFF", 1, "#006affff"},
-		{"#31353a", "#19f9d899", 1, "#19f9d899"},
-		{"#31353a", "#19f9d899", 0, "#31353aff"},
-		{"not-a-color", "#123456", 0.5, "#123456"},
-	}
-	for _, c := range cases {
-		if got := mixHex(c.a, c.b, c.ratio); got != c.want {
-			t.Errorf("mixHex(%q, %q, %v)=%q want %q", c.a, c.b, c.ratio, got, c.want)
+	}{{0, "#282a36"}, {0.5, "#725e97"}, {1, "#bd93f9"}} {
+		if got := mixHex("#282a36", "#bd93f9", c.ratio); got != c.want {
+			t.Errorf("ratio %v: %s, want %s", c.ratio, got, c.want)
 		}
 	}
 }
@@ -882,7 +854,7 @@ func TestByYearGridCells(t *testing.T) {
 		}
 	}
 	dim := mixHex(th.Background, th.Accent, 0.55)
-	for year, fill := range map[string]string{"2024": dim, "2025": th.Accent, "2026": dim} {
+	for year, fill := range map[string]string{"2024": dim, "2025": th.Highlight, "2026": dim} {
 		_, group, _ := strings.Cut(out, "<title>"+year+" — ")
 		group, _, _ = strings.Cut(group, "</g>")
 		if bars := parseRects(group); len(bars) != 2 || bars[1].fill != fill {
@@ -1022,7 +994,7 @@ func TestOutsidePRsLayout(t *testing.T) {
 		at := `y="` + strconv.Itoa(y) + `" font-size="12" `
 		for _, want := range []string{
 			`<text x="26" ` + at + `fill="` + th.Text + `">` + row[0] + "<",
-			`<text x="320" ` + at + `font-weight="600" fill="` + th.Accent + `" text-anchor="end">` + row[1] + "<",
+			`<text x="320" ` + at + `font-weight="600" fill="` + th.Text + `" text-anchor="end">` + row[1] + "<",
 		} {
 			if !strings.Contains(out, want) {
 				t.Errorf("missing %q", want)
@@ -1181,10 +1153,10 @@ func TestPunchCardPeakCaption(t *testing.T) {
 }
 
 // TestPunchCardShading checks that dots are shaded by quartile, from a floor
-// that stays readable up to the full accent, which the busiest slots always
-// get even when ties pull a quartile up to the maximum.
+// that stays readable, and that the busiest slots, ties included, get the
+// highlight.
 func TestPunchCardShading(t *testing.T) {
-	th, _ := theme.Lookup("github")
+	th, _ := theme.Lookup("alucard")
 	fills := func(counts ...int) map[string]string {
 		p := &github.Profile{}
 		copy(p.PunchCard[time.Monday][:], counts)
@@ -1203,7 +1175,7 @@ func TestPunchCardShading(t *testing.T) {
 		"1":  mixHex(th.Background, th.Accent, 0.40),
 		"5":  mixHex(th.Background, th.Accent, 0.60),
 		"20": mixHex(th.Background, th.Accent, 0.80),
-		"90": th.Accent,
+		"90": th.Highlight,
 	}
 	seen := map[string]bool{}
 	for n, fill := range want {
@@ -1215,8 +1187,8 @@ func TestPunchCardShading(t *testing.T) {
 	if len(seen) != 4 {
 		t.Errorf("shades are not distinct: %v", want)
 	}
-	if got := fills(1, 2, 7, 7, 7); got["7"] != th.Accent {
-		t.Errorf("tied busiest slots drawn in %q, want the accent %q", got["7"], th.Accent)
+	if got := fills(1, 2, 7, 7, 7); got["7"] != th.Highlight {
+		t.Errorf("tied busiest slots drawn in %q, want the highlight %q", got["7"], th.Highlight)
 	}
 }
 
@@ -1299,7 +1271,7 @@ func TestByYearTotalsUnchanged(t *testing.T) {
 // which can match a real language's colour, while a language with no colour
 // still falls back to the accent.
 func TestDonutOtherUsesMuted(t *testing.T) {
-	th, _ := theme.Lookup("github")
+	th, _ := theme.Lookup("alucard")
 	var stats []github.LangStat
 	for i, n := range []string{"Go", "Shell", "Python", "Rust", "HTML", "CSS", "Java", "Lua"} {
 		stats = append(stats, github.LangStat{Name: n, Value: int64(100 - i)})
@@ -1452,40 +1424,48 @@ func TestBarRowGeometry(t *testing.T) {
 	}
 }
 
-// TestBarRowTintKeepsNamesReadable holds the names to a readable contrast on
-// their bar in every theme, and keeps the bar itself visible.
-func TestBarRowTintKeepsNamesReadable(t *testing.T) {
+// TestPalettesAreReadable holds every theme to WCAG: 4.5:1 for words and
+// numbers, on the tinted bars too, and 3:1 for marks and axis labels.
+func TestPalettesAreReadable(t *testing.T) {
 	for _, id := range theme.IDs() {
 		th, _ := theme.Lookup(id)
-		tint := barRowTint(th)
-		full := mixHex(th.Background, th.Accent, 0.22)
-		if _, _, _, a, _ := parseHex(th.Background); a < 255 {
-			if tint != full {
-				t.Errorf("%s: translucent background tinted %s, want the full tint %s", id, tint, full)
+		for _, c := range []struct {
+			what, fg, bg string
+			want         float64
+		}{
+			{"text", th.Text, th.Background, 4.5},
+			{"text on a bar", th.Text, barRowTint(th), 4.5},
+			{"title", th.Title, th.Background, 4.5},
+			{"accent", th.Accent, th.Background, 4.5},
+			{"highlight", th.Highlight, th.Background, 3},
+			{"muted", th.Muted, th.Background, 3},
+			{"bar", barRowTint(th), th.Background, 1.1},
+		} {
+			if got := contrast(c.fg, c.bg); got < c.want {
+				t.Errorf("%s: %s %s on %s is %.2f:1, want %v", id, c.what, c.fg, c.bg, got, c.want)
 			}
-			continue
-		}
-		plain := contrastOn(th.Background, th.Text, th.Background)
-		got := contrastOn(th.Background, th.Text, tint)
-		if got < min(4.5, max(3, 0.85*plain)) && tint != mixHex(th.Background, th.Accent, 0.08) {
-			t.Errorf("%s: names have contrast %.2f on the bar and %.2f off it", id, got, plain)
-		}
-		if plain >= 3 && got < 2.95 {
-			t.Errorf("%s: the bar drops the names from %.2f to %.2f", id, plain, got)
-		}
-		if bar := contrastOn(th.Background, tint, th.Background); bar < 1.1 {
-			t.Errorf("%s: the bar has contrast %.2f with the card, too faint to see", id, bar)
 		}
 	}
-	for id, pct := range map[string]float64{"dracula": 0.22, "github": 0.22} {
-		th, _ := theme.Lookup(id)
-		if got, want := barRowTint(th), mixHex(th.Background, th.Accent, pct); got != want {
-			t.Errorf("%s: tint %s, want the full %s", id, got, want)
-		}
-	}
-	if got := contrastOn("#000000", "#ffffff", "#000000"); math.Abs(got-21) > 0.01 {
+	if got := contrast("#ffffff", "#000000"); math.Abs(got-21) > 0.01 {
 		t.Errorf("white on black = %.2f, want 21", got)
 	}
+}
+
+// contrast is the WCAG contrast ratio of two colors.
+func contrast(a, b string) float64 {
+	lum := func(c string) float64 {
+		lin := func(channel int) float64 {
+			v := float64(channel) / 255
+			if v <= 0.04045 {
+				return v / 12.92
+			}
+			return math.Pow((v+0.055)/1.055, 2.4)
+		}
+		r, g, b := parseHex(c)
+		return 0.2126*lin(r) + 0.7152*lin(g) + 0.0722*lin(b)
+	}
+	la, lb := lum(a), lum(b)
+	return (math.Max(la, lb) + 0.05) / (math.Min(la, lb) + 0.05)
 }
 
 // TestTopCommitReposPublicOnly checks that the public-only card drops private

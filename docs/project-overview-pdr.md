@@ -36,7 +36,7 @@ Distinguishing traits:
 | # | Requirement |
 | --- | --- |
 | F1 | Render every card registered in `allCards` (`internal/card/card.go`) per selected theme (see `docs/system-architecture.md`) |
-| F2 | Support 65 themes ported from github-profile-summary-cards |
+| F2 | Render in `dracula` and `alucard`, its light variant |
 | F3 | Handle the full username→profile→cards flow in a single invocation |
 | F4 | Package as a GitHub Action that commits its output by default (`commit_changes`) |
 | F5 | Fail without writing cards when any fetch stage fails, so a partial fetch never replaces complete cards |
@@ -57,7 +57,7 @@ Distinguishing traits:
 
 ## Success metrics
 
-- Cards render identically across `dracula`, `github`, `github_dark`, `nord_bright`, `tokyonight`.
+- Cards render identically across `dracula` and `alucard`, colours aside.
 - Test suite covers rendering, XML escaping, number formatting, language sort.
 - `go vet ./...` and `go test ./...` clean on every commit.
 

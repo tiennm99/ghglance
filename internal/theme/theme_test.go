@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$`)
+var hexColor = regexp.MustCompile(`^#[0-9a-f]{6}$`)
 
 func TestEveryIDLooksUpItself(t *testing.T) {
 	ids := IDs()
@@ -34,10 +34,11 @@ func TestEveryColorIsHex(t *testing.T) {
 			"Stroke":     th.Stroke,
 			"Muted":      th.Muted,
 			"Accent":     th.Accent,
+			"Highlight":  th.Highlight,
 		}
 		for field, c := range colors {
 			if !hexColor.MatchString(c) {
-				t.Errorf("%s.%s = %q, want #rrggbb or #rrggbbaa", id, field, c)
+				t.Errorf("%s.%s = %q, want lowercase #rrggbb", id, field, c)
 			}
 		}
 		if th.StrokeOpacity < 0 || th.StrokeOpacity > 1 {

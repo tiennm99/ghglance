@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags:
-      # Plain vX.Y.Z only: a prerelease tag must not move v3 or latest.
+      # Plain vX.Y.Z only: a prerelease tag must not move v4 or latest.
       - "v[0-9]+.[0-9]+.[0-9]+"
 
 permissions:
@@ -74,8 +74,8 @@ jobs:
         with:
           generate_release_notes: true
 
-  # Move the floating major-version tag (e.g. v3) to this release's commit so
-  # consumers using `uses: tiennm99/ghglance@v3` automatically pick up each new
+  # Move the floating major-version tag (e.g. v4) to this release's commit so
+  # consumers using `uses: tiennm99/ghglance@v4` automatically pick up each new
   # minor/patch release. Force-push is expected here — that's the point of a
   # floating tag.
   update-major-tag:

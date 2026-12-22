@@ -8,7 +8,7 @@ ghglance/
 ├── action.yml                           # GitHub Action metadata: inputs and the release image it runs
 ├── entrypoint.sh                        # Action runtime: maps INPUT_* env → CLI flags, commits the cards
 ├── Dockerfile                           # Multi-stage build of the Action image
-├── go.mod                               # Module github.com/tiennm99/ghglance/v3; no external deps
+├── go.mod                               # Module github.com/tiennm99/ghglance/v4; no external deps
 ├── internal/
 │   ├── github/                          # GraphQL client + fetchers + models
 │   │   ├── client.go                    # HTTP POST to /graphql, error decoding, retries
@@ -35,7 +35,7 @@ ghglance/
 │   │   ├── <card>.go                    # one file per card
 │   │   └── *_test.go
 │   └── theme/
-│       ├── theme.go                     # palette map ported from github-profile-summary-cards
+│       ├── theme.go                     # the dracula and alucard palettes
 │       └── theme_test.go
 ├── .github/workflows/
 │   ├── ci.yml                           # go mod tidy check, vet, build, test on push/PR
@@ -80,7 +80,7 @@ The shared layout helpers and their geometry are described in
 
 ### `internal/theme`
 
-Static palette map (`-list-themes` prints the ids). Each theme specifies title/text/background/stroke/accent/muted plus `StrokeOpacity` for correct light-theme borders.
+Static palette map (`-list-themes` prints the ids). Each theme gives the title, text, background, stroke, muted, accent and highlight colors, taken from the Dracula specification.
 
 ## Card ↔ data flow
 
@@ -124,4 +124,4 @@ No default test calls the real GitHub API.
 
 - Go files use snake_case for multi-word names (`top_commit_repos.go`, `contributions_all_time.go`).
 - Cards' `Filename()` returns a plain kebab-case name (`profile-details.svg`, `contributions-by-year.svg`, …). Embedders reference by name, so no numeric prefix is needed.
-- Themes in snake_case to match upstream (`github_dark`, `nord_bright`).
+- Theme ids in snake_case.

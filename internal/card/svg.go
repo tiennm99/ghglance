@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/tiennm99/ghglance/v3/internal/theme"
+	"github.com/tiennm99/ghglance/v4/internal/theme"
 )
 
 // escapeXML replaces the five XML-significant characters so user-controlled
@@ -133,7 +133,7 @@ func truncateWidth(s string, maxPx float64, size int) string {
 // header opens the SVG, draws the frame, the title on the left and an
 // optional note (the period, a timezone, a total) right-aligned on the same
 // baseline. Notes use the text color: muted is too faint for data at 10 px
-// on several light themes. A title too long for the space left by the
+// on dracula. A title too long for the space left by the
 // note is truncated, never shrunk, so every title has the same size.
 func header(t theme.Theme, title, note string) string {
 	budget := float64(cardW - 2*cardInset)
@@ -207,7 +207,7 @@ func writeHeroes(b *strings.Builder, cols []hero, y int, t theme.Theme) {
 		fmt.Fprintf(b, `
   <text x="%d" y="%d" font-size="%d" font-weight="700" fill="%s" text-anchor="middle">%s</text>
   <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
-			cx, y, fontHero, textAccent(t), escapeXML(c.value),
+			cx, y, fontHero, t.Accent, escapeXML(c.value),
 			cx, y+22, fontBody, t.Text, escapeXML(c.label))
 		if c.detail != "" {
 			fmt.Fprintf(b, `

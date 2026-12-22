@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tiennm99/ghglance/v3/internal/github"
-	"github.com/tiennm99/ghglance/v3/internal/theme"
+	"github.com/tiennm99/ghglance/v4/internal/github"
+	"github.com/tiennm99/ghglance/v4/internal/theme"
 )
 
 // series builds consecutive days from start with the given counts.
@@ -85,9 +85,9 @@ func TestStreakRange(t *testing.T) {
 }
 
 // TestStreakCardDetailUsesText pins the detail line to the Text colour:
-// Muted is too faint for data at 10 px on several light themes.
+// Muted is too faint for data at 10 px on dracula.
 func TestStreakCardDetailUsesText(t *testing.T) {
-	th, _ := theme.Lookup("nord_bright")
+	th, _ := theme.Lookup("alucard")
 	p := &github.Profile{DailyContributionsAllTime: series(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), 0, 1, 1, 1)}
 	data, err := streakCard{}.SVG(p, th)
 	if err != nil {
@@ -261,7 +261,7 @@ func TestStreakHighlightsStreakMonths(t *testing.T) {
 	active(179, 180) // June: the current streak
 	bars, _ := streakBars(t, days, th)
 	dim := mixHex(th.Background, th.Accent, 0.55)
-	want := []string{dim, th.Accent, th.Accent, dim, dim, th.Accent}
+	want := []string{dim, th.Highlight, th.Highlight, dim, dim, th.Highlight}
 	var got []string
 	for _, b := range bars {
 		got = append(got, b.fill)
