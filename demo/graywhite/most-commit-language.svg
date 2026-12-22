@@ -23,13 +23,13 @@
   <circle cx="24" cy="171" r="4" fill="#24292e"/>
   <text x="34" y="175" font-size="12" fill="#24292e">Other</text>
   <text x="175" y="175" font-size="12" font-weight="600" fill="#24292e" text-anchor="end">14%</text>
-  <path d="M255.00,54.00 A57.00,57.00 0 0 1 280.13,162.16 L272.20,146.00 A39.00,39.00 0 0 0 255.00,72.00 Z" fill="#f1e05a" stroke="#ffffff" stroke-width="1.5"/>
-  <path d="M280.13,162.16 A57.00,57.00 0 0 1 210.10,146.11 L224.28,135.02 A39.00,39.00 0 0 0 272.20,146.00 Z" fill="#00ADD8" stroke="#ffffff" stroke-width="1.5"/>
-  <path d="M210.10,146.11 A57.00,57.00 0 0 1 199.62,124.48 L217.11,120.23 A39.00,39.00 0 0 0 224.28,135.02 Z" fill="#ff3e00" stroke="#ffffff" stroke-width="1.5"/>
-  <path d="M199.62,124.48 A57.00,57.00 0 0 1 198.87,101.08 L216.60,104.21 A39.00,39.00 0 0 0 217.11,120.23 Z" fill="#89e051" stroke="#ffffff" stroke-width="1.5"/>
-  <path d="M198.87,101.08 A57.00,57.00 0 0 1 203.58,86.41 L219.81,94.18 A39.00,39.00 0 0 0 216.60,104.21 Z" fill="#e34c26" stroke="#ffffff" stroke-width="1.5"/>
-  <path d="M203.58,86.41 A57.00,57.00 0 0 1 211.71,73.91 L225.38,85.63 A39.00,39.00 0 0 0 219.81,94.18 Z" fill="#3572A5" stroke="#ffffff" stroke-width="1.5"/>
-  <path d="M211.71,73.91 A57.00,57.00 0 0 1 255.00,54.00 L255.00,72.00 A39.00,39.00 0 0 0 225.38,85.63 Z" fill="#24292e" stroke="#ffffff" stroke-width="1.5"/>
+  <path d="M255.00,54.00 A57.00,57.00 0 0 1 280.14,162.16 L272.20,146.00 A39.00,39.00 0 0 0 255.00,72.00 Z" fill="#f1e05a" stroke="#ffffff" stroke-width="1.5"/>
+  <path d="M280.14,162.16 A57.00,57.00 0 0 1 210.09,146.10 L224.27,135.02 A39.00,39.00 0 0 0 272.20,146.00 Z" fill="#00ADD8" stroke="#ffffff" stroke-width="1.5"/>
+  <path d="M210.09,146.10 A57.00,57.00 0 0 1 199.62,124.49 L217.11,120.23 A39.00,39.00 0 0 0 224.27,135.02 Z" fill="#ff3e00" stroke="#ffffff" stroke-width="1.5"/>
+  <path d="M199.62,124.49 A57.00,57.00 0 0 1 198.87,101.09 L216.59,104.22 A39.00,39.00 0 0 0 217.11,120.23 Z" fill="#89e051" stroke="#ffffff" stroke-width="1.5"/>
+  <path d="M198.87,101.09 A57.00,57.00 0 0 1 203.57,86.43 L219.81,94.19 A39.00,39.00 0 0 0 216.59,104.22 Z" fill="#e34c26" stroke="#ffffff" stroke-width="1.5"/>
+  <path d="M203.57,86.43 A57.00,57.00 0 0 1 211.71,73.92 L225.38,85.63 A39.00,39.00 0 0 0 219.81,94.19 Z" fill="#3572A5" stroke="#ffffff" stroke-width="1.5"/>
+  <path d="M211.71,73.92 A57.00,57.00 0 0 1 255.00,54.00 L255.00,72.00 A39.00,39.00 0 0 0 225.38,85.63 Z" fill="#24292e" stroke="#ffffff" stroke-width="1.5"/>
   <text x="255" y="117" font-size="28" font-weight="700" fill="#24292e" text-anchor="middle">8.5k</text>
   <text x="255" y="131" font-size="10" fill="#24292e" text-anchor="middle">commits</text>
 </svg>

@@ -18,7 +18,7 @@
   <circle cx="29" cy="111" r="4" fill="#dea584"/>
   <text x="39" y="115" font-size="12" fill="#e5289e">uutils/coreutils</text>
   <text x="320" y="115" font-size="12" font-weight="600" fill="#e2e9ec" text-anchor="end">25k ★</text>
-  <rect x="20" y="122" width="17.33" height="17" rx="3" fill="#393148"/>
+  <rect x="20" y="122" width="17.34" height="17" rx="3" fill="#393148"/>
   <circle cx="29" cy="131" r="4" fill="#3178c6"/>
   <text x="39" y="135" font-size="12" fill="#e5289e">sirmalloc/ccstatusline</text>
   <text x="320" y="135" font-size="12" font-weight="600" fill="#e2e9ec" text-anchor="end">14k ★</text>
