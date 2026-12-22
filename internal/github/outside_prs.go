@@ -13,8 +13,7 @@ import (
 // member of, as far as the token can see.
 const OrgsToken = "@orgs"
 
-// DefaultOwnOwners is the own-owners setting the CLI, Action and web UI use
-// when the caller sets none.
+// DefaultOwnOwners is the own-owners setting the CLI and the Action use.
 const DefaultOwnOwners = OrgsToken
 
 // OwnOwners says which owners count as the user's own for the outside-PRs
@@ -161,12 +160,14 @@ func (c *Client) FetchOutsidePRs(ctx context.Context, p *Profile, own OwnOwners,
 		if !resp.Merged.PageInfo.HasNextPage {
 			break
 		}
-		if page == maxOutsidePages-1 {
-			c.warn("outside PRs: %d merged, the per-repo list covers the first %d", out.Merged, maxOutsidePages*100)
-			break
-		}
 		vars["after"] = resp.Merged.PageInfo.EndCursor
 		vars["counts"] = false
+	}
+
+	// Search ends at its 1,000th result and reports no next page there, so
+	// only the count tells that the list stops short.
+	if limit := maxOutsidePages * 100; out.Merged > limit {
+		c.warn("outside PRs: %d merged, the per-repo lists cover the newest %d", out.Merged, limit)
 	}
 
 	out.TopRepos = sortedOutsideRepos(byRepo)

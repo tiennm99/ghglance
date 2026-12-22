@@ -139,6 +139,10 @@ func TestQueryDoesNotRetryOtherFailures(t *testing.T) {
 			reply: fakeReply{Body: `{"errors":[{"type":"NOT_FOUND","message":"Could not resolve to a User"}]}`},
 			want:  "graphql: Could not resolve to a User",
 		},
+		"GraphQL error inside a list": {
+			reply: fakeReply{Body: `{"errors":[{"type":"FORBIDDEN","path":["merged","nodes",0,"repository"],"message":"Resource protected by organization SAML enforcement."}]}`},
+			want:  "graphql: Resource protected by organization SAML enforcement.",
+		},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

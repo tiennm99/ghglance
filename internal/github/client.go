@@ -54,8 +54,8 @@ func (c *Client) clock() time.Time {
 	return time.Now()
 }
 
-// NewClient returns a client authenticated with the given PAT. An empty token
-// falls back to unauthenticated requests (60/h rate limit, no private data).
+// NewClient returns a client authenticated with the given token. GitHub's
+// GraphQL API refuses requests without one.
 func NewClient(token string) *Client {
 	return &Client{
 		token: token,
@@ -77,9 +77,25 @@ type gqlRequest struct {
 }
 
 type gqlError struct {
-	Message string   `json:"message"`
-	Type    string   `json:"type,omitempty"`
-	Path    []string `json:"path,omitempty"`
+	Message string  `json:"message"`
+	Type    string  `json:"type,omitempty"`
+	Path    gqlPath `json:"path,omitempty"`
+}
+
+// gqlPath is where in the response an error happened. GraphQL mixes field
+// names and list indexes in it, so each element is kept as text.
+type gqlPath []string
+
+func (p *gqlPath) UnmarshalJSON(b []byte) error {
+	var raw []any
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	*p = nil
+	for _, x := range raw {
+		*p = append(*p, fmt.Sprint(x))
+	}
+	return nil
 }
 
 type gqlResponse struct {

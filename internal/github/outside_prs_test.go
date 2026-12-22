@@ -2,7 +2,9 @@ package github
 
 import (
 	"context"
+	"fmt"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -151,5 +153,28 @@ func TestFetchOutsidePRsFallsBackWhenOrgLookupFails(t *testing.T) {
 	}
 	if p.Outside == nil || p.Outside.Merged != 1 {
 		t.Errorf("outside = %+v, want the card filled anyway", p.Outside)
+	}
+}
+
+// TestFetchOutsidePRsWarnsPastSearchLimit: GitHub's search stops at 1,000
+// results and reports no next page there, so only the count shows the gap.
+func TestFetchOutsidePRsWarnsPastSearchLimit(t *testing.T) {
+	for _, tc := range []struct{ merged, warnings int }{{1000, 0}, {1500, 1}} {
+		page := 0
+		c, f := newFakeClient(t, func(fakeCall) fakeReply {
+			page++
+			return outsideReply(t, tc.merged, 0, 0, []string{"a/x"}, page < maxOutsidePages, "c"+strconv.Itoa(page))
+		})
+		var warnings []string
+		c.warnf = func(format string, args ...any) { warnings = append(warnings, fmt.Sprintf(format, args...)) }
+		if err := c.FetchOutsidePRs(context.Background(), &Profile{Login: "me"}, OwnOwners{}, time.Now()); err != nil {
+			t.Fatalf("FetchOutsidePRs: %v", err)
+		}
+		if n := len(f.callsFor(outsidePRsQuery)); n != maxOutsidePages {
+			t.Errorf("%d merged: %d searches, want %d", tc.merged, n, maxOutsidePages)
+		}
+		if len(warnings) != tc.warnings {
+			t.Errorf("%d merged: warnings = %q, want %d", tc.merged, warnings, tc.warnings)
+		}
 	}
 }
