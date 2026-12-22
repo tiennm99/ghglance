@@ -23,7 +23,7 @@ import (
 func main() {
 	var (
 		user        = flag.String("user", "", "GitHub username (required)")
-		token       = flag.String("token", os.Getenv("GITHUB_TOKEN"), "GitHub token (or env GITHUB_TOKEN)")
+		token       = flag.String("token", "", "GitHub token (default: env GITHUB_TOKEN)")
 		out         = flag.String("out", "output", "output directory")
 		themesFlag  = flag.String("themes", "dracula", "comma-separated theme ids, or 'all'")
 		tzName      = flag.String("tz", "UTC", "IANA timezone for the punch card's commit hours, e.g. Asia/Ho_Chi_Minh")
@@ -31,6 +31,10 @@ func main() {
 		listThemes  = flag.Bool("list-themes", false, "print available theme ids and exit")
 	)
 	flag.Parse()
+	// Not the flag's default value: the usage text prints defaults.
+	if *token == "" {
+		*token = os.Getenv("GITHUB_TOKEN")
+	}
 
 	if *listThemes {
 		for _, id := range theme.IDs() {
@@ -42,6 +46,11 @@ func main() {
 	if *user == "" {
 		fmt.Fprintln(os.Stderr, "error: -user is required")
 		flag.Usage()
+		os.Exit(2)
+	}
+
+	if *token == "" {
+		fmt.Fprintln(os.Stderr, "error: no GitHub token: set -token or GITHUB_TOKEN (GitHub's GraphQL API refuses anonymous requests)")
 		os.Exit(2)
 	}
 

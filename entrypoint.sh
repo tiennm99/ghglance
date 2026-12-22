@@ -19,6 +19,11 @@ if [ -z "$user" ]; then
   exit 2
 fi
 
+if [ -z "$token" ]; then
+  echo "::error::no GitHub token: the secret passed to 'token' is missing or empty" >&2
+  exit 2
+fi
+
 mkdir -p "$out"
 
 echo "Running ghglance for user=$user themes=$themes out=$out"
@@ -42,6 +47,10 @@ if [ "$commit_changes" = "true" ]; then
     echo "No card changes to commit."
   else
     git commit -m "chore: update ghglance cards"
-    git push origin HEAD
+    # Another workflow may have pushed while the cards were being fetched.
+    git push origin HEAD || {
+      git pull --rebase --autostash origin "$(git rev-parse --abbrev-ref HEAD)"
+      git push origin HEAD
+    }
   fi
 fi
