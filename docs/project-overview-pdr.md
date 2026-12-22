@@ -23,7 +23,7 @@ A GitHub Action, backed by a single-binary Go CLI, that renders 14 themed SVG ca
 | anuraghazra/github-readme-stats | JS | hosted service | No (byte-size only) |
 | vn7n24fzkq/github-profile-summary-cards | TS | Action + hosted | No (primary-language-per-repo) |
 | lowlighter/metrics (indepth) | JS | Action | Yes (clones + linguist-js) |
-| **ghglance** | Go | Action + CLI | Partial (byte-weighted today; REST-per-commit planned) |
+| **ghglance** | Go | Action + CLI | Partial (byte-weighted across each repo's languages) |
 
 Distinguishing traits:
 - **Single binary**: no Node, no Ruby, no Docker needed for CLI usage.
@@ -50,7 +50,7 @@ Distinguishing traits:
 | --- | --- |
 | Runtime (scheduled Action) | < 60 s for typical user |
 | GraphQL calls per run | < 100 |
-| REST calls per run | 1 (public org memberships; may grow with future modes) |
+| REST calls per run | 1 (public org memberships) |
 | Dependencies | stdlib only (no Go module deps required) |
 | Binary size | < 15 MB stripped |
 | SVG output correctness | XML-escaped, no script injection from user data |

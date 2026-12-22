@@ -201,6 +201,7 @@ committed cards stay.
 | Fault | Behavior |
 | --- | --- |
 | Empty `-user` | Exit 2, usage printed |
+| Empty token | Exit 2; the GraphQL API refuses anonymous requests |
 | Unknown theme | Exit 2, suggests `-list-themes` |
 | Unknown timezone | Exit 2. The binary embeds Go's IANA database (`time/tzdata`), so names the host lacks, such as the legacy `Asia/Saigon` on GitHub runners, still resolve |
 | Invalid `-start-of-week` | Exit 2 |
@@ -219,4 +220,4 @@ committed cards stay.
 
 - **New card**: implement `Card` interface, add to `allCards` in `card.go`.
 - **New theme**: add entry to `themes` map in `theme.go`.
-- **New fetcher mode** (e.g., REST per-commit): add a new method on `*Client`, call from `github.Collect`, wire to new `Profile` fields.
+- **New fetcher**: add a new method on `*Client`, call from `github.Collect`, wire to new `Profile` fields.

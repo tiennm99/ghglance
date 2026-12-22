@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: tiennm99/ghglance@v3
         with:
-          token: ${{ secrets.GHGLANCE_TOKEN }}
+          token: ${{ secrets.GHGLANCE_TOKEN || github.token }}
           themes: dracula,github_dark,tokyonight
           tz: Asia/Ho_Chi_Minh
           # start_of_week: monday   # optional; default sunday
@@ -116,7 +116,9 @@ pinned to `@vX.Y.Z` runs exactly that release. Image tags drop the `v`
    names this version's image, as a gate before the other jobs. If either
    fails, nothing ships.
 3. On green, the `docker` job pushes the image to GHCR, then the
-   `github-release` job creates the GitHub release with generated notes.
+   `github-release` job creates the GitHub release. Its generated notes list
+   merged PRs only, so they are empty for work pushed straight to `main`;
+   write them by hand with `gh release edit vX.Y.Z --notes-file <file>`.
 4. The `update-major-tag` job force-moves the floating major tag (e.g. `v3`)
    to this release's commit after test, docker and github-release pass.
    Consumers pinned to `tiennm99/ghglance@v3` pick up the release on their
@@ -125,11 +127,10 @@ pinned to `@vX.Y.Z` runs exactly that release. Image tags drop the `v`
    and leaves the previous major's tag on its last release.
 5. Docker base images and third-party actions are SHA-pinned (with version
    comments) so mutable-tag changes upstream can't rewrite a released image.
-6. **Marketplace:** the action is listed on the GitHub Marketplace as
-   [`ghglance`](https://github.com/marketplace/actions/ghglance); the listing
-   name comes from `name:` in `action.yml`. Publishing is a web-UI step —
-   edit the GitHub release and tick "Publish this Action to the GitHub
-   Marketplace" — since `action-gh-release` cannot publish it.
+6. **Marketplace:** the listing name comes from `name:` in `action.yml`.
+   Publishing is a web-UI step, since `action-gh-release` cannot do it: edit
+   the GitHub release, tick "Publish this Action to the GitHub Marketplace",
+   then check that <https://github.com/marketplace/actions/ghglance> opens.
 
 ## Rollback
 
@@ -169,6 +170,7 @@ The client auto-handles rate-limit responses: a 429, a primary-limit 403 (`X-Rat
 | --- | --- |
 | "error: fetch profile: graphql: Could not resolve to a User" | Username typo |
 | "error: unknown timezone" | `tz` is not an IANA name, e.g. `Asia/Ho_Chi_Minh` |
+| "no GitHub token" | The secret named in the workflow is missing or misspelled, or `GITHUB_TOKEN` is unset locally |
 | "http 401" | Token expired or lacks `read:user` |
 | "rate limit resets in 42m (>5m0s max wait)" | Client refused to sleep through a long window; reschedule the Action |
 | "http 403" on non-rate-limit path | PAT scope too narrow |

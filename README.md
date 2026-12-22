@@ -8,11 +8,12 @@
 
 ## Quick start
 
-1. Create a **classic** personal access token with `read:user` and `repo`
-   (add `read:org` to keep private org memberships private), and save it as
-   the secret `GHGLANCE_TOKEN` in your profile repo (the one named after your
-   username).
-2. Add `.github/workflows/ghglance.yml`:
+1. Optional, to count private work: create a
+   [**classic** personal access token](https://github.com/settings/tokens/new?description=ghglance&scopes=read:user,repo,read:org)
+   with `read:user` and `repo` (`read:org` keeps private org memberships
+   private), and save it as the secret `GHGLANCE_TOKEN` in your profile repo
+   (the one named after your username).
+2. Add `.github/workflows/ghglance.yml` to your profile repo:
 
    ```yaml
    name: ghglance
@@ -32,7 +33,7 @@
          - uses: actions/checkout@v5
          - uses: tiennm99/ghglance@v3
            with:
-             token: ${{ secrets.GHGLANCE_TOKEN }}
+             token: ${{ secrets.GHGLANCE_TOKEN || github.token }}
              themes: github,github_dark
              tz: Asia/Ho_Chi_Minh
    ```
@@ -44,17 +45,17 @@
    <p align="center">
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="./output/github_dark/stats.svg">
-     <img src="./output/github/stats.svg" alt="stats">
+     <img src="./output/github/stats.svg" alt="All-time contributions, commits, PRs, issues, reviews and stars">
    </picture>
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="./output/github_dark/streak.svg">
-     <img src="./output/github/streak.svg" alt="streak">
+     <img src="./output/github/streak.svg" alt="Current and longest contribution streak">
    </picture>
    </p>
    ```
 
-Without a token the Action still runs on the built-in `GITHUB_TOKEN`, which
-sees public data only.
+Without the secret the Action uses the built-in `GITHUB_TOKEN`, which sees
+public data only and cannot tell which org memberships you keep private.
 
 ## Preview — dracula theme
 
@@ -64,38 +65,38 @@ Rendered for the author by
 are in the [demo gallery](./demo).
 
 <p align="center">
-<img src="./demo/dracula/profile-details.svg" alt="profile-details" />
-<img src="./demo/dracula/stats.svg" alt="stats" />
+<img src="./demo/dracula/profile-details.svg" alt="Profile: account age, repos, followers and links" />
+<img src="./demo/dracula/stats.svg" alt="All-time contributions, commits, PRs, issues, reviews and stars" />
 </p>
 
 <p align="center">
-<img src="./demo/dracula/languages-by-size.svg" alt="languages-by-size" />
-<img src="./demo/dracula/most-commit-language.svg" alt="most-commit-language" />
+<img src="./demo/dracula/languages-by-size.svg" alt="Languages by code size" />
+<img src="./demo/dracula/most-commit-language.svg" alt="Languages by commits in the last year" />
 </p>
 
 <p align="center">
-<img src="./demo/dracula/contributions-heatmap.svg" alt="contributions-heatmap" />
-<img src="./demo/dracula/contributions-by-year.svg" alt="contributions-by-year" />
+<img src="./demo/dracula/contributions-heatmap.svg" alt="Contribution calendar of the last year" />
+<img src="./demo/dracula/contributions-by-year.svg" alt="Contributions by year and month" />
 </p>
 
 <p align="center">
-<img src="./demo/dracula/top-commit-repos.svg" alt="top-commit-repos" />
-<img src="./demo/dracula/top-starred-repos.svg" alt="top-starred-repos" />
+<img src="./demo/dracula/top-commit-repos.svg" alt="Top repos by commits" />
+<img src="./demo/dracula/top-starred-repos.svg" alt="Most-starred repos" />
 </p>
 
 <p align="center">
-<img src="./demo/dracula/outside-prs.svg" alt="outside-prs" />
-<img src="./demo/dracula/streak.svg" alt="streak" />
+<img src="./demo/dracula/outside-prs.svg" alt="Pull requests to other people's repos" />
+<img src="./demo/dracula/streak.svg" alt="Current and longest contribution streak" />
 </p>
 
 <p align="center">
-<img src="./demo/dracula/punch-card.svg" alt="punch-card" />
-<img src="./demo/dracula/records.svg" alt="records" />
+<img src="./demo/dracula/punch-card.svg" alt="Commits by weekday and hour" />
+<img src="./demo/dracula/records.svg" alt="Best day, week and month" />
 </p>
 
 <p align="center">
-<img src="./demo/dracula/recent-focus.svg" alt="recent-focus" />
-<img src="./demo/dracula/notable-contributions.svg" alt="notable-contributions" />
+<img src="./demo/dracula/recent-focus.svg" alt="Repos worked on in the last 12 weeks" />
+<img src="./demo/dracula/notable-contributions.svg" alt="Most-starred projects that merged my pull requests" />
 </p>
 
 ## Cards
@@ -153,9 +154,9 @@ Change `tiennm99/ghglance@v2` to `@v3`. Card filenames are unchanged.
 - **New look:** one type scale across every card. Titles carry their
   period as a note on the right, Records and Outside PRs use headline
   numbers like Streak, and private repo names never appear.
-- **Gone:** the web UI and the prebuilt CLI binaries. To run locally, use
-  `go run github.com/tiennm99/ghglance/v3@latest -user <login>`, or the
-  image: `docker run --rm --entrypoint ghglance ghcr.io/tiennm99/ghglance -user <login>`.
+- **Gone:** the web UI and the prebuilt CLI binaries. To run
+  locally with Go or Docker, see
+  [Local runs](./docs/deployment-guide.md#2-local-runs).
 
 ## Credits
 
