@@ -90,8 +90,8 @@
   <rect x="242" y="154.00" width="6" height="1.00" fill="#d8cee2"/>
   <rect x="249" y="151.50" width="6" height="3.50" fill="#644ac9"/>
   <rect x="256" y="152.00" width="6" height="3.00" fill="#644ac9"/>
-  <rect x="263" y="147.50" width="6" height="7.50" fill="#644ac9"/>
-  <text x="320" y="155" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">61</text>
+  <rect x="263" y="147.00" width="6" height="8.00" fill="#644ac9"/>
+  <text x="320" y="155" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">62</text>
   <circle cx="24" cy="171" r="4" fill="#663399"/>
   <text x="34" y="175" font-size="12" fill="#1f1f1f">bkfcduchoa/bkfcduch…</text>
   <rect x="186" y="174.00" width="6" height="1.00" fill="#d8cee2"/>

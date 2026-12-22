@@ -18,14 +18,14 @@
   <circle cx="29" cy="111" r="4" fill="#A97BFF"/>
   <text x="39" y="115" font-size="12" fill="#f8f8f2">loto</text>
   <text x="320" y="115" font-size="12" font-weight="600" fill="#f8f8f2" text-anchor="end">277</text>
-  <rect x="20" y="122" width="29.72" height="17" rx="3" fill="#484160"/>
+  <rect x="20" y="122" width="29.86" height="17" rx="3" fill="#484160"/>
   <circle cx="29" cy="131" r="4" fill="#00ADD8"/>
   <text x="39" y="135" font-size="12" fill="#f8f8f2">ghglance</text>
-  <text x="320" y="135" font-size="12" font-weight="600" fill="#f8f8f2" text-anchor="end">209</text>
-  <rect x="20" y="142" width="27.44" height="17" rx="3" fill="#484160"/>
+  <text x="320" y="135" font-size="12" font-weight="600" fill="#f8f8f2" text-anchor="end">210</text>
+  <rect x="20" y="142" width="27.58" height="17" rx="3" fill="#484160"/>
   <circle cx="29" cy="151" r="3.25" fill="none" stroke="#6272a4" stroke-width="1.5"/>
   <text x="39" y="155" font-size="12" fill="#f8f8f2">tiennm99</text>
-  <text x="320" y="155" font-size="12" font-weight="600" fill="#f8f8f2" text-anchor="end">193</text>
+  <text x="320" y="155" font-size="12" font-weight="600" fill="#f8f8f2" text-anchor="end">194</text>
   <rect x="20" y="162" width="27.01" height="17" rx="3" fill="#484160"/>
   <circle cx="29" cy="171" r="4" fill="#dea584"/>
   <text x="39" y="175" font-size="12" fill="#f8f8f2">usage-monitor</text>

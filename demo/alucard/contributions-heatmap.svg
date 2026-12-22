@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="340" height="200" viewBox="0 0 340 200" font-family="'Segoe UI', Ubuntu, Sans-Serif">
   <rect x="0.5" y="0.5" width="339" height="199" rx="6" fill="#fffbeb" stroke="#cfcfde" stroke-opacity="1.00"/>
   <text x="20" y="30" font-size="15" font-weight="600" fill="#a3144d">Contributions</text>
-  <text x="320" y="30" font-size="10" fill="#1f1f1f" text-anchor="end">13,323 · last year</text>
+  <text x="320" y="30" font-size="10" fill="#1f1f1f" text-anchor="end">13,325 · last year</text>
   <text x="56" y="68" font-size="10" fill="#6c664b" text-anchor="end">Tue</text>
   <text x="56" y="86" font-size="10" fill="#6c664b" text-anchor="end">Thu</text>
   <text x="56" y="104" font-size="10" fill="#6c664b" text-anchor="end">Sat</text>
@@ -386,5 +386,5 @@
   <rect x="285" y="172" width="8" height="8" rx="1.5" fill="#b1a2da"><title>2026-12-19 — 25</title></rect>
   <rect x="285" y="181" width="8" height="8" rx="1.5" fill="#8a76d1"><title>2026-12-20 — 33</title></rect>
   <rect x="294" y="127" width="8" height="8" rx="1.5" fill="#8a76d1"><title>2026-12-21 — 42</title></rect>
-  <rect x="294" y="136" width="8" height="8" rx="1.5" fill="#644ac9"><title>2026-12-22 — 94</title></rect>
+  <rect x="294" y="136" width="8" height="8" rx="1.5" fill="#644ac9"><title>2026-12-22 — 96</title></rect>
 </svg>
