@@ -21,6 +21,10 @@ jobs:
           cache: true
       - run: go vet ./...
       - run: go test ./...
+      # Nothing else here reads action.yml, and a file that does not parse
+      # breaks every caller.
+      - name: Check that action.yml parses
+        run: yq -e '.runs.image and .inputs.themes.default' action.yml
       # The Action runs the image this release publishes; a tag whose
       # action.yml names another version would run the wrong code.
       - name: Check the Action's image matches the tag
