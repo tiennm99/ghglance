@@ -26,6 +26,8 @@ type profileGQL struct {
 		ContributionsCollection struct {
 			ContributionYears                   []int `json:"contributionYears"`
 			TotalCommitContributions            int   `json:"totalCommitContributions"`
+			TotalPullRequestContributions       int   `json:"totalPullRequestContributions"`
+			TotalIssueContributions             int   `json:"totalIssueContributions"`
 			TotalPullRequestReviewContributions int   `json:"totalPullRequestReviewContributions"`
 			ContributionCalendar                struct {
 				Weeks []struct {
@@ -121,6 +123,8 @@ func (c *Client) FetchProfile(ctx context.Context, login string, opts FetchOptio
 
 			cc := u.ContributionsCollection
 			p.TotalCommits = cc.TotalCommitContributions
+			p.TotalPRsLastYear = cc.TotalPullRequestContributions
+			p.TotalIssuesLastYear = cc.TotalIssueContributions
 			p.TotalReviews = cc.TotalPullRequestReviewContributions
 			p.ContributionYears = append([]int(nil), cc.ContributionYears...)
 

@@ -50,7 +50,7 @@ jobs:
         run: |
           themes=$(./ghglance -list-themes)
 
-          # Lightweight index so readers don't have to load ~780 images at once.
+          # Lightweight index so readers don't have to load ~900 images at once.
           {
             echo "# ghglance demo gallery"
             echo
@@ -95,6 +95,7 @@ jobs:
               row_pair top-commit-repos      top-starred-repos
               row_pair outside-prs           streak
               row_pair punch-card            records
+              row_pair recent-focus          notable-contributions
             } > "$out"
           done
 

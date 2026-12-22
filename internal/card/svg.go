@@ -71,12 +71,11 @@ func formatInt(n int) string {
 
 // Card frame. Every card is the same size so any two sit side by side.
 const (
-	cardW      = 340
-	cardH      = 200
-	cardInset  = 20 // left and right margin of every element
-	titleY     = 30 // baseline of the title and its note
-	charWidth  = 0.6
-	maxRowsBox = 6 // rows that fill a row-style card's body
+	cardW     = 340
+	cardH     = 200
+	cardInset = 20 // left and right margin of every element
+	titleY    = 30 // baseline of the title and its note
+	charWidth = 0.6
 )
 
 // The four font sizes. Every text element uses one of them, so titles,
@@ -124,25 +123,21 @@ func header(t theme.Theme, title, note string) string {
 	return b.String()
 }
 
-// iconRow is one line of a row-style card: an Octicon, a label and an
-// optional value right-aligned in the accent color.
+// iconRow is one line of a row-style card: an Octicon and a label.
 type iconRow struct {
 	icon  string // raw SVG path(s) from icons.go
 	label string
-	value string
 }
 
-// Row geometry shared by the profile and stats cards.
+// Icon-row geometry.
 const (
-	rowY0      = 68 // first baseline when all maxRowsBox rows are present
 	rowDY      = 20
 	rowIconSz  = 12
 	rowMaxText = 40 // label characters before truncation
 )
 
-// writeIconRows draws rows centred vertically in the card body.
-func writeIconRows(b *strings.Builder, rows []iconRow, t theme.Theme) {
-	y0 := rowY0 + (maxRowsBox-len(rows))*rowDY/2
+// writeIconRows draws rows starting at baseline y0, one every rowDY px.
+func writeIconRows(b *strings.Builder, rows []iconRow, y0 int, t theme.Theme) {
 	scale := float64(rowIconSz) / 16.0
 	for i, r := range rows {
 		y := y0 + i*rowDY
@@ -151,11 +146,6 @@ func writeIconRows(b *strings.Builder, rows []iconRow, t theme.Theme) {
   <text x="%d" y="%d" font-size="%d" fill="%s">%s</text>`,
 			cardInset, y-rowIconSz+2, scale, t.Muted, r.icon,
 			cardInset+rowIconSz+8, y, fontBody, t.Text, escapeXML(truncate(r.label, rowMaxText)))
-		if r.value != "" {
-			fmt.Fprintf(b, `
-  <text x="%d" y="%d" font-size="%d" font-weight="600" fill="%s" text-anchor="end">%s</text>`,
-				cardW-cardInset, y, fontBody, t.Accent, escapeXML(r.value))
-		}
 	}
 }
 

@@ -73,9 +73,11 @@ shares.
 ![streak](./output/dracula/streak.svg)
 ![punch-card](./output/dracula/punch-card.svg)
 ![records](./output/dracula/records.svg)
+![recent-focus](./output/dracula/recent-focus.svg)
+![notable-contributions](./output/dracula/notable-contributions.svg)
 ```
 
-These are all 12 cards, in the order of `allCards` in `internal/card/card.go`.
+These are all 14 cards, in the order of `allCards` in `internal/card/card.go`.
 
 ## 2. Local runs
 

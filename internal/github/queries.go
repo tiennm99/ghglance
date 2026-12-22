@@ -20,6 +20,8 @@ query($login: String!, $after: String) {
     contributionsCollection {
       contributionYears
       totalCommitContributions
+      totalPullRequestContributions
+      totalIssueContributions
       totalPullRequestReviewContributions
       contributionCalendar {
         weeks {
@@ -91,6 +93,7 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
   user(login: $login) {
     contributionsCollection(from: $from, to: $to) {
       totalCommitContributions
+      totalPullRequestReviewContributions
       contributionCalendar {
         weeks {
           contributionDays {
@@ -164,7 +167,11 @@ query($merged: String!, $closed: String!, $open: String!, $after: String, $count
     pageInfo { hasNextPage endCursor }
     nodes {
       ... on PullRequest {
-        repository { nameWithOwner }
+        repository {
+          nameWithOwner
+          stargazerCount
+          primaryLanguage { name color }
+        }
       }
     }
   }

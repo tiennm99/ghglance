@@ -58,7 +58,7 @@ Never write comments that describe what well-named code does (`// increment coun
 
 - Always XML-escape user-controlled strings through `escapeXML` (`&`, `<`, `>`, `"`, `'`).
 - Long user-controlled strings (names, company, repo slugs) go through `truncate` in `svg.go` before rendering — never print raw multi-line input that could push a later element off-screen.
-- Body numbers formatted via `formatInt` (thousands separators). Space-tight numbers (by-year bar values, outside-PRs counts) go through `compactInt`, which abbreviates ≥ 1000 to `k` / `M`.
+- Body numbers formatted via `formatInt` (thousands separators). Headline numbers go through `heroInt`, in full below 100,000 and compact from there. Space-tight numbers (by-year totals, star counts, outside-PRs counts, the commit count in a donut) go through `compactInt`, which abbreviates ≥ 1000 to `k` / `M`.
 - Stable viewbox per card (`340×200`) matching github-profile-summary-cards.
 - Text uses only the four font sizes in `svg.go` (`fontTitle`, `fontBody`, `fontNote`, `fontHero`); `TestOnlyFourFontSizes` enforces it. Titles render through `header()`, which truncates a title that would run into its note instead of shrinking it.
 - No `<script>` tags, no event handlers. Cards are pure markup.

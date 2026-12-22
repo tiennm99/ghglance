@@ -28,7 +28,8 @@ func isMonthWindow(from, to time.Time) bool {
 	return to.Sub(from) < 40*24*time.Hour
 }
 
-// contributionWindowReply builds a contributionYearQuery response.
+// contributionWindowReply builds a contributionYearQuery response with three
+// reviews per commit, so a test can tell the two totals apart.
 func contributionWindowReply(t *testing.T, commits int, days map[string]int, repos []any) fakeReply {
 	t.Helper()
 	dayList := []any{}
@@ -41,7 +42,8 @@ func contributionWindowReply(t *testing.T, commits int, days map[string]int, rep
 	}
 	return dataReply(t, map[string]any{"user": map[string]any{
 		"contributionsCollection": map[string]any{
-			"totalCommitContributions": commits,
+			"totalCommitContributions":            commits,
+			"totalPullRequestReviewContributions": 3 * commits,
 			"contributionCalendar": map[string]any{
 				"weeks": []any{map[string]any{"contributionDays": dayList}},
 			},
@@ -89,6 +91,9 @@ func TestFetchContributionsAllTimeRecoversSaturatedQuarterByMonth(t *testing.T) 
 	}
 	if p.TotalCommitsAllTime != 500+3*7 {
 		t.Errorf("TotalCommitsAllTime = %d, want %d from the quarters alone", p.TotalCommitsAllTime, 500+3*7)
+	}
+	if want := 3 * (500 + 3*7); p.TotalReviewsAllTime != want {
+		t.Errorf("TotalReviewsAllTime = %d, want %d from the quarters alone", p.TotalReviewsAllTime, want)
 	}
 	if len(p.DailyContributionsAllTime) != 3+3 {
 		t.Errorf("all-time days = %d, want 6 from the quarters alone", len(p.DailyContributionsAllTime))

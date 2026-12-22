@@ -51,7 +51,8 @@ FetchProfile(ctx, login, opts)
   │                   TopRepos, LanguagesBySize,
   │                   ContributionYears,
   │                   DailyContributions (last year),
-  │                   TotalCommits (last year)}
+  │                   TotalCommits, TotalPRsLastYear,
+  │                   TotalIssuesLastYear, TotalReviews (last year)}
   │
   ▼
 FetchOrgVisibility(ctx, profile)
@@ -80,7 +81,8 @@ FetchOutsidePRs(ctx, profile, @orgs, now)
   │    "type:pr is:public author:L -user:<own>…" + its date filter;
   │    issueCount is exact (not capped at 1,000); merged nodes paged
   │    100 at a time, ≤10 pages, for the per-repo list (the two
-  │    count searches run on the first page only)
+  │    count searches run on the first page only). Each merged node carries
+  │    its repo's star count and primary-language colour
   │  yields: Outside.{Merged, Closed, Open, MergedRepoCount, TopRepos}
   │
   ▼
@@ -88,6 +90,7 @@ FetchContributionsAllTime(ctx, profile, opts)
   │  contributionYearQuery × 4 quarters for each year that ends within the
   │    last year
   │  per quarter: totalCommitContributions +
+  │            totalPullRequestReviewContributions +
   │            contributionCalendar.weeks +
   │            commitContributionsByRepository(maxRepositories: 100)
   │  quarters keep most windows under the 100-repo ceiling, which a
@@ -106,7 +109,8 @@ FetchContributionsAllTime(ctx, profile, opts)
   │  yields: SeedRepos (deduped, most recently active first, and only
   │            repos whose latest window ends within the last year),
   │          DailyContributionsAllTime,
-  │          TotalCommitsAllTime
+  │          TotalCommitsAllTime,
+  │          TotalReviewsAllTime
   │
   ▼
 FetchProductive(ctx, profile, SeedRepos, loc, 500, AuthorDate)
@@ -120,7 +124,8 @@ FetchProductive(ctx, profile, SeedRepos, loc, 500, AuthorDate)
   │    which loses newer commits behind it in merged or imported history
   │  per commit: t = authoredDate in loc; skipped if before yearAgo
   │              PunchCard[t.Weekday][t.Hour]++  + language votes
-  │  yields: PunchCard, CommitsByLanguage
+  │              + the repo's weekly bin (12 rolling 7-day bins ending now)
+  │  yields: PunchCard, CommitsByLanguage, CommitsWithLanguage, RecentRepos
   │
   ▼
 card.RenderAll(profile, theme, outDir)  ×  len(themes)   // main.go's step
@@ -135,13 +140,13 @@ built by `historyBatchQuery` (`history_batch.go`) and `oldYearCalendarQuery`
 | Query | Purpose | Cost estimate |
 | --- | --- | --- |
 | `profileQuery` | Profile identity + totals + owned repos + last-year calendar | 1–10 calls (100 repos/page × ≤10 pages safety cap) |
-| `contributionYearQuery` | Per-quarter calendar + seed list | 4 calls per year that ends within the last year, +3 per saturated quarter |
-| `oldYearCalendarQuery` | Calendar and commit total of the quarters of years before the cutoff | 1 call per 8 old years |
+| `contributionYearQuery` | Per-quarter calendar, commit and review totals + seed list | 4 calls per year that ends within the last year, +3 per saturated quarter |
+| `oldYearCalendarQuery` | Calendar, commit total and review total of the quarters of years before the cutoff | 1 call per 8 old years |
 | `historyBatchQuery` / `commitHistoryQuery` | Authored commits on default branch, read back to the last-year boundary | per round, 1 call per 10 repos still paging; one page is 100 commits, plus one boundary page for a repo with older history; repos idle for a year are not seeds |
 | `topCommitReposQuery` | Last-year commits per repo for the top-commit-repos card | 1 call |
 | `orgsQuery` | Orgs the user belongs to, for the hidden-membership mask and the outside-PRs exclusions | 1 call (a 2nd only if the first failed) |
 | REST `GET /users/{login}/orgs` | The user's public org memberships, for the hidden-membership mask | 1 REST call (core rate limit, not GraphQL points) |
-| `outsidePRsQuery` | Three PR searches outside the user's own owners | 1 call per 100 merged outside PRs in the last year (usually 1); pages after the first run only the merged search |
+| `outsidePRsQuery` | Three PR searches outside the user's own owners, with the stars and language colour of each merged PR's repo | 1 call per 100 merged outside PRs in the last year (usually 1); pages after the first run only the merged search |
 
 Typical run (8 active years, 30 repos active in the last year, avg 50
 last-year commits each):

@@ -62,7 +62,11 @@ type historyWalk struct {
 	// commits counts the last-year commits read, folded into the language
 	// totals once the walk ends, in seed order.
 	commits int
-	done    bool
+	// weeks counts the commits of the last 12 weeks; see countWeek.
+	weeks [recentWeeks]int
+	// lastCommitted is the committer date of the last commit read.
+	lastCommitted time.Time
+	done          bool
 }
 
 // fetchProductiveBatched reads the same pages as fetchProductiveSerial, but
@@ -84,7 +88,8 @@ type historyWalk struct {
 // Language totals are folded at the end, repo by repo in seed order, so the
 // first colour recorded for each language is the one the serial walk keeps.
 func (c *Client) fetchProductiveBatched(ctx context.Context, p *Profile, repos []RepoInfo, loc *time.Location, maxPerRepo int, dateBy CommitDate) error {
-	yearAgo := c.clock().AddDate(-1, 0, 0)
+	now := c.clock()
+	yearAgo := now.AddDate(-1, 0, 0)
 
 	walks := make([]*historyWalk, 0, len(repos))
 	for _, r := range repos {
@@ -99,16 +104,21 @@ func (c *Client) fetchProductiveBatched(ctx context.Context, p *Profile, repos [
 	defer func() {
 		langTotals := map[string]int64{}
 		langColor := map[string]string{}
+		withLanguage := 0
 		for _, w := range walks {
 			var repoTotal int64
 			for _, l := range w.repo.Languages {
 				repoTotal += l.Bytes
 			}
 			for i := 0; i < w.commits; i++ {
-				attributeCommit(w.repo, repoTotal, langTotals, langColor)
+				if attributeCommit(w.repo, repoTotal, langTotals, langColor) {
+					withLanguage++
+				}
 			}
 		}
 		p.CommitsByLanguage = sortLangStats(langTotals, langColor)
+		p.CommitsWithLanguage = withLanguage
+		p.RecentRepos = recentRepos(walks, now, maxPerRepo)
 		if skipped > 0 {
 			c.warn("skipped %d seed repo(s) the API could not find (deleted or renamed)", skipped)
 		}
@@ -132,9 +142,11 @@ func (c *Client) fetchProductiveBatched(ctx context.Context, p *Profile, repos [
 			inWindow = true
 			tl := t.In(loc)
 			p.PunchCard[tl.Weekday()][tl.Hour()]++
+			w.countWeek(now, t)
 			w.commits++
 			w.seen++
 		}
+		w.noteLast(h)
 		if !h.PageInfo.HasNextPage || !inWindow || reachedCommitCap(w.seen, maxPerRepo) {
 			w.done = true
 			return

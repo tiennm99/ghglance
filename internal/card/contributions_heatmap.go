@@ -171,13 +171,22 @@ func heatmapRamp(t theme.Theme) [5]string {
 }
 
 // quartileLimits returns the upper bounds of ramp buckets 1 to 3: the 25th,
-// 50th and 75th percentile of the active days' counts. Days above the third
-// bound land in bucket 4.
+// 50th and 75th percentile of the active days' counts, each kept below the
+// busiest count. Days above the third bound land in bucket 4.
 func quartileLimits(cells []github.DailyContribution) [3]int {
+	counts := make([]int, len(cells))
+	for i, c := range cells {
+		counts[i] = c.Count
+	}
+	return quartileLimitsInts(counts)
+}
+
+// quartileLimitsInts is quartileLimits over plain counts; zeros are left out.
+func quartileLimitsInts(counts []int) [3]int {
 	var active []int
-	for _, c := range cells {
-		if c.Count > 0 {
-			active = append(active, c.Count)
+	for _, n := range counts {
+		if n > 0 {
+			active = append(active, n)
 		}
 	}
 	var out [3]int
@@ -186,21 +195,19 @@ func quartileLimits(cells []github.DailyContribution) [3]int {
 	}
 	sort.Ints(active)
 	for i := range out {
-		out[i] = active[(len(active)-1)*(i+1)/4]
+		// Below the maximum, so counts tied at the top still reach bucket 4.
+		out[i] = min(active[(len(active)-1)*(i+1)/4], active[len(active)-1]-1)
 	}
 	return out
 }
 
 // bucketFor maps a day's count to a ramp index: 0 for no contributions,
 // otherwise the first quartile bucket whose bound holds it, so any active
-// day gets at least bucket 1. The busiest count always gets the full accent,
-// even when ties collapse the quartiles (one commit every active day).
+// day gets at least bucket 1. The busiest count is above every bound, so it
+// always gets the full accent, even when several days tie for it.
 func bucketFor(count int, limits [3]int) int {
 	if count <= 0 {
 		return 0
-	}
-	if count >= limits[2] && limits[0] == limits[2] {
-		return 4
 	}
 	for i, l := range limits {
 		if count <= l {

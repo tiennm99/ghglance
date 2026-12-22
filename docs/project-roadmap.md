@@ -15,4 +15,5 @@ Nothing is planned. The Action keeps a small, fixed set of inputs, so ideas that
 | No WakaTime integration | Other tools already cover this (`athul/waka-readme`, `anmol098/waka-readme-stats`) |
 | Hard 340 px card width | Matches github-profile-summary-cards; customising would cascade through every chart's geometry |
 | No per-commit or clone-based language classification | Costs a REST call per commit or a clone per repo, and would need its own flag |
+| No grades, ranks, trophies or percentiles | A score needs a population GitHub does not publish, and a letter hides the numbers a visitor can check |
 | No repo exclusion list or extra repo affiliations | Each would be a new tuning input; the Action keeps its settings fixed |

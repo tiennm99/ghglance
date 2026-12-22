@@ -2,18 +2,24 @@ package github
 
 import (
 	"context"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 )
 
 // outsideReply answers outsidePRsQuery with the three counts and one page of
-// merged PRs in the given repos.
+// merged PRs in the given repos. Repo i of the page has 10*(i+1) stars, and
+// every repo but "b/y" has a primary language coloured "#" plus its name.
 func outsideReply(t *testing.T, merged, closed, open int, repos []string, next bool, cursor string) fakeReply {
 	t.Helper()
 	nodes := make([]any, len(repos))
 	for i, r := range repos {
-		nodes[i] = map[string]any{"repository": map[string]any{"nameWithOwner": r}}
+		repo := map[string]any{"nameWithOwner": r, "stargazerCount": 10 * (i + 1), "primaryLanguage": nil}
+		if r != "b/y" {
+			repo["primaryLanguage"] = map[string]any{"name": "Go", "color": "#" + r}
+		}
+		nodes[i] = map[string]any{"repository": repo}
 	}
 	return dataReply(t, map[string]any{
 		"closed": map[string]any{"issueCount": closed},
@@ -111,6 +117,13 @@ func TestFetchOutsidePRsExcludesOrgsAndPagesMerged(t *testing.T) {
 	}
 	if o.MergedRepoCount != 2 || o.TopRepos[0].NameWithOwner != "a/x" || o.TopRepos[0].Merged != 2 {
 		t.Errorf("top repos = %+v, want a/x with 2 first", o.TopRepos)
+	}
+	want := []OutsideRepo{
+		{NameWithOwner: "a/x", Merged: 2, Stars: 10, PrimaryColor: "#a/x"},
+		{NameWithOwner: "b/y", Merged: 1, Stars: 20}, // no primary language
+	}
+	if !reflect.DeepEqual(o.TopRepos, want) {
+		t.Errorf("top repos = %+v, want %+v", o.TopRepos, want)
 	}
 }
 

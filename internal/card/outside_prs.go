@@ -34,11 +34,25 @@ func (outsidePRsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 		return []byte(b.String()), nil
 	}
 
+	rate := hero{value: mergeRate(o.Merged, o.Closed), label: "Merge rate"}
+	if decided := o.Merged + o.Closed; decided > 0 {
+		rate.detail = compactInt(o.Merged) + " of " + compactInt(decided)
+	}
+	// The per-repo list reads only the newest merged PRs; when it stops short
+	// of the merged count, the repo count covers just those.
+	repoCount := hero{value: compactInt(o.MergedRepoCount), label: "Repos"}
+	listed := 0
+	for _, r := range o.TopRepos {
+		listed += r.Merged
+	}
+	if listed < o.Merged {
+		repoCount.detail = "in newest " + compactInt(listed)
+	}
 	writeHeroes(&b, []hero{
 		{value: compactInt(o.Merged), label: "Merged"},
-		{value: mergeRate(o.Merged, o.Closed), label: "Merge rate"},
-		{value: compactInt(o.MergedRepoCount), label: "Repos"},
-	}, 70, t)
+		rate,
+		repoCount,
+	}, heroYTop, t)
 
 	repos := o.TopRepos
 	if len(repos) > maxOutsideRepoRows {
@@ -48,7 +62,7 @@ func (outsidePRsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	for i, r := range repos {
 		rows[i] = barRow{name: outsideRepoName(r.NameWithOwner, p), value: r.Merged, label: compactInt(r.Merged)}
 	}
-	writeBarRows(&b, rows, 128, false, t)
+	writeBarRows(&b, rows, 132, false, t)
 
 	b.WriteString(footer)
 	return []byte(b.String()), nil

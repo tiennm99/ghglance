@@ -25,6 +25,10 @@ type Profile struct {
 	TotalPRs            int
 	TotalIssues         int
 	TotalReviews        int
+	// Last-year contribution counts, from contributionsCollection.
+	TotalPRsLastYear    int
+	TotalIssuesLastYear int
+	TotalReviewsAllTime int // sum across contributionYears
 
 	// Count of commits (last year, by this user) attributed to each repo's
 	// languages by byte share, sorted desc. Populated by FetchProductive.
@@ -83,6 +87,15 @@ type Profile struct {
 	// contributionsCollection window.
 	TopCommitRepos []RepoCommits
 
+	// RecentRepos counts sampled commits per repo over the last 12 weeks,
+	// sorted desc by total. Filled by FetchProductive; private and hidden-org
+	// repos are included, so a card must filter before printing a name.
+	RecentRepos []RecentRepo
+
+	// CommitsWithLanguage is how many sampled last-year commits were credited
+	// to a language: the base of the CommitsByLanguage percentages.
+	CommitsWithLanguage int
+
 	// Outside summarizes the user's PRs to repos they don't own. Nil means
 	// the fetch did not run or failed.
 	Outside *OutsidePRs
@@ -110,6 +123,17 @@ type RepoCommits struct {
 	Commits int
 }
 
+// RecentRepo is one repo's sampled commits over the last 12 weeks.
+type RecentRepo struct {
+	Repo RepoInfo
+	// Weeks holds rolling 7-day bins ending now, oldest first.
+	Weeks [12]int
+	Total int
+	// Capped says the per-repo sample ended inside the 12 weeks, so Total is
+	// a lower bound.
+	Capped bool
+}
+
 // OutsidePRs holds last-year counts of the user's PRs to public repos outside
 // their own namespaces. Each count dates PRs by its own event: Merged by
 // merge, Closed (closed without merging) by close. Open is every PR still
@@ -128,6 +152,9 @@ type OutsidePRs struct {
 type OutsideRepo struct {
 	NameWithOwner string
 	Merged        int
+	Stars         int
+	// PrimaryColor is the linguist colour of the repo's primary language.
+	PrimaryColor string
 }
 
 // DailyContribution is a single day in the contributions calendar.

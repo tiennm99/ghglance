@@ -19,6 +19,8 @@ func profileUser(login, name string, followers int, repos []any, hasNext bool, c
 		"contributionsCollection": map[string]any{
 			"contributionYears":                   []int{2026, 2025},
 			"totalCommitContributions":            30,
+			"totalPullRequestContributions":       5,
+			"totalIssueContributions":             2,
 			"totalPullRequestReviewContributions": 6,
 			"contributionCalendar": map[string]any{
 				"weeks": []any{map[string]any{"contributionDays": []any{
@@ -73,6 +75,12 @@ func TestFetchProfileAggregatesFilteredReposAcrossPages(t *testing.T) {
 	}
 	if len(p.DailyContributions) != 2 || len(p.ContributionYears) != 2 {
 		t.Errorf("daily = %d, years = %d; want 2 and 2", len(p.DailyContributions), len(p.ContributionYears))
+	}
+	if p.TotalPRsLastYear != 5 || p.TotalIssuesLastYear != 2 || p.TotalReviews != 6 {
+		t.Errorf("last-year PRs/issues/reviews = %d/%d/%d, want 5/2/6", p.TotalPRsLastYear, p.TotalIssuesLastYear, p.TotalReviews)
+	}
+	if p.TotalPRs != 7 || p.TotalIssues != 3 {
+		t.Errorf("all-time PRs/issues = %d/%d, want 7/3", p.TotalPRs, p.TotalIssues)
 	}
 	// Kept: own, second. Dropped: fork, private, org-repo.
 	if p.RepoCount != 2 || p.TotalStars != 7 {

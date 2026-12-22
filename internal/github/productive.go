@@ -75,7 +75,8 @@ const (
 // FetchProductive paginates the default-branch commit history (authored by
 // the target user) for each repo, counting commits from the last year up to
 // maxPerRepo of them (0 = all), and fills the last-year commit aggregates on
-// the Profile: p.PunchCard and p.CommitsByLanguage.
+// the Profile: p.PunchCard, p.CommitsByLanguage, p.CommitsWithLanguage and
+// p.RecentRepos.
 //
 // Paging a repo stops at the first page that holds no last-year commit, so
 // a long history costs one page past the year boundary instead of a walk to
@@ -104,16 +105,23 @@ func (c *Client) FetchProductive(ctx context.Context, p *Profile, repos []RepoIn
 // fetchProductiveSerial walks one repo after another, one page per request.
 // It is the reference the batched walk must match.
 func (c *Client) fetchProductiveSerial(ctx context.Context, p *Profile, repos []RepoInfo, loc *time.Location, maxPerRepo int, dateBy CommitDate) error {
-	yearAgo := c.clock().AddDate(-1, 0, 0)
+	now := c.clock()
+	yearAgo := now.AddDate(-1, 0, 0)
 
 	langTotals := map[string]int64{}
 	langColor := map[string]string{}
 
-	// Build the language aggregate on every exit path, so an error part-way
-	// through leaves it as partially filled as the punch card.
+	withLanguage := 0
+	walks := make([]*historyWalk, 0, len(repos))
+
+	// Build the language and per-repo aggregates on every exit path, so an
+	// error part-way through leaves them as partially filled as the punch
+	// card.
 	skipped := 0
 	defer func() {
 		p.CommitsByLanguage = sortLangStats(langTotals, langColor)
+		p.CommitsWithLanguage = withLanguage
+		p.RecentRepos = recentRepos(walks, now, maxPerRepo)
 		if skipped > 0 {
 			c.warn("skipped %d seed repo(s) the API could not find (deleted or renamed)", skipped)
 		}
@@ -130,8 +138,9 @@ repoLoop:
 		}
 
 		var cursor *string
-		seen := 0
-		for !reachedCommitCap(seen, maxPerRepo) {
+		w := &historyWalk{repo: repo}
+		walks = append(walks, w)
+		for !reachedCommitCap(w.seen, maxPerRepo) {
 			owner := repo.Owner
 			if owner == "" {
 				owner = p.Login
@@ -173,9 +182,13 @@ repoLoop:
 				inWindow = true
 				tl := t.In(loc)
 				p.PunchCard[tl.Weekday()][tl.Hour()]++
-				attributeCommit(repo, repoTotal, langTotals, langColor)
-				seen++
+				if attributeCommit(repo, repoTotal, langTotals, langColor) {
+					withLanguage++
+				}
+				w.countWeek(now, t)
+				w.seen++
 			}
+			w.noteLast(h)
 			if !h.PageInfo.HasNextPage || !inWindow {
 				break
 			}
@@ -190,25 +203,30 @@ repoLoop:
 // proportional to byte share. Callers pass in the precomputed per-repo byte
 // total so this hot-path loop doesn't re-sum language edges every commit.
 // Falls back to the primary language when no byte breakdown is available
-// (empty repo or linguist-free repo).
-func attributeCommit(repo RepoInfo, repoTotal int64, commitsByLang map[string]int64, langColor map[string]string) {
+// (empty repo or linguist-free repo), and reports whether any language was
+// credited.
+func attributeCommit(repo RepoInfo, repoTotal int64, commitsByLang map[string]int64, langColor map[string]string) bool {
 	if repoTotal == 0 {
-		if repo.PrimaryLanguage != "" {
-			commitsByLang[repo.PrimaryLanguage] += scaleFactor
-			if _, ok := langColor[repo.PrimaryLanguage]; !ok {
-				langColor[repo.PrimaryLanguage] = repo.PrimaryColor
-			}
+		if repo.PrimaryLanguage == "" {
+			return false
 		}
-		return
+		commitsByLang[repo.PrimaryLanguage] += scaleFactor
+		if _, ok := langColor[repo.PrimaryLanguage]; !ok {
+			langColor[repo.PrimaryLanguage] = repo.PrimaryColor
+		}
+		return true
 	}
+	credited := false
 	for _, l := range repo.Languages {
 		share := int64(scaleFactor) * l.Bytes / repoTotal
 		if share == 0 {
 			continue
 		}
+		credited = true
 		commitsByLang[l.Name] += share
 		if _, ok := langColor[l.Name]; !ok {
 			langColor[l.Name] = l.Color
 		}
 	}
+	return credited
 }

@@ -23,14 +23,15 @@ func yearEnd(y int) time.Time {
 	return time.Date(y+1, time.January, 1, 0, 0, 0, 0, time.UTC).Add(-time.Second)
 }
 
-// yearCalendar is one year's commit total and days.
+// yearCalendar is one year's commit total, review total and days.
 type yearCalendar struct {
-	total int
-	days  []DailyContribution
+	total   int
+	reviews int
+	days    []DailyContribution
 }
 
-// oldYearCalendarQuery reads the commit total and calendar of k windows for
-// one user, alias wN for the window $fN..$tN. The windows are the quarters
+// oldYearCalendarQuery reads the commit total, review total and calendar of k
+// windows for one user, alias wN for the window $fN..$tN. The windows are the quarters
 // the quarter loop would ask for: GitHub's day counts depend on the window
 // asked (a whole-year window moves a few contributions between days), so
 // only the same windows give the same days.
@@ -45,6 +46,7 @@ func oldYearCalendarQuery(k int) string {
 		fmt.Fprintf(&b, `
     w%d: contributionsCollection(from: $f%d, to: $t%d) {
       totalCommitContributions
+      totalPullRequestReviewContributions
       contributionCalendar { weeks { contributionDays { contributionCount date } } }
     }`, i, i, i)
 	}
@@ -131,8 +133,9 @@ func (c *Client) readYearCalendars(ctx context.Context, login string, years []in
 	}
 	var resp struct {
 		User map[string]*struct {
-			TotalCommitContributions int `json:"totalCommitContributions"`
-			ContributionCalendar     struct {
+			TotalCommitContributions            int `json:"totalCommitContributions"`
+			TotalPullRequestReviewContributions int `json:"totalPullRequestReviewContributions"`
+			ContributionCalendar                struct {
 				Weeks []struct {
 					ContributionDays []struct {
 						ContributionCount int    `json:"contributionCount"`
@@ -159,6 +162,7 @@ func (c *Client) readYearCalendars(ctx context.Context, login string, years []in
 			got[sl.year] = yc
 		}
 		yc.total += cc.TotalCommitContributions
+		yc.reviews += cc.TotalPullRequestReviewContributions
 		for _, w := range cc.ContributionCalendar.Weeks {
 			for _, d := range w.ContributionDays {
 				t, err := time.Parse("2006-01-02", d.Date)

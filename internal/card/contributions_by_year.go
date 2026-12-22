@@ -14,14 +14,19 @@ type contributionsByYearCard struct{}
 
 func (contributionsByYearCard) Filename() string { return "contributions-by-year.svg" }
 
+// SVG renders a year by month grid, one row per year, with a bar and the
+// printed total at the end of each row. The shades split at the quartiles of
+// the month totals, so one very busy year does not flatten the others.
 func (contributionsByYearCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	const (
-		width    = cardW
-		leftPad  = cardInset
-		rightPad = cardInset
-		topPad   = 54 // leaves room for the peak's label under the title
-		chartH   = 100
-		barGap   = 2
+		gridTop    = 58 // top of the area the rows are centred in
+		gridH      = 130
+		cellX0     = 53
+		cellPitch  = 14
+		cellW      = 13
+		barX       = 228
+		barW       = 54
+		minYearBar = 2.0 // shortest bar a year with any contribution gets
 	)
 
 	buckets := aggregateByYear(p.DailyContributionsAllTime)
@@ -39,66 +44,112 @@ func (contributionsByYearCard) SVG(p *github.Profile, t theme.Theme) ([]byte, er
 		return []byte(b.String()), nil
 	}
 
-	chartW := width - leftPad - rightPad
-	barW := float64(chartW-barGap*(len(buckets)-1)) / float64(len(buckets))
+	n := len(buckets)
+	h := byYearRowPitch(n)
+	top := gridTop + (gridH-float64(n)*h)/2
+	rowY := func(r int) float64 { return top + float64(r)*h }
 
-	var maxVal int
-	peakIdx := 0
+	for i, m := range "JFMAMJJASOND" {
+		fmt.Fprintf(&b, `
+  <text x="%.1f" y="%.2f" font-size="%d" fill="%s" text-anchor="middle">%c</text>`,
+			cellX0+cellW/2.0+float64(cellPitch*i), top-4, fontNote, t.Muted, m)
+	}
+
+	// Only months present in the series get a cell, so the current year stops
+	// at the current month.
+	months := monthPeriods(p.DailyContributionsAllTime)
+	counts := make([]int, len(months))
+	for i, m := range months {
+		counts[i] = m.Count
+	}
+	limits := quartileLimitsInts(counts)
+	ramp := heatmapRamp(t)
+	for _, m := range months {
+		fmt.Fprintf(&b, `
+  <rect x="%d" y="%.2f" width="%d" height="%.2f" rx="%.2f" fill="%s"><title>%s — %d</title></rect>`,
+			cellX0+cellPitch*(int(m.Start.Month())-1), rowY(m.Start.Year()-buckets[0].Year),
+			cellW, h-1, math.Min(1.5, (h-1)/2), ramp[bucketFor(m.Count, limits)],
+			m.Start.Format("2006-01"), m.Count)
+	}
+
+	peakIdx, peak := -1, 0
 	for i, bk := range buckets {
-		if bk.Count > maxVal {
-			maxVal = bk.Count
-			peakIdx = i
+		if bk.Count > peak {
+			peakIdx, peak = i, bk.Count
 		}
 	}
-	// No Y axis: every bar prints its own value, so bars scale against the
-	// tallest one and the chart takes the width an axis gutter would use.
-	yMax := float64(max(maxVal, 1))
-
-	// X axis baseline.
-	fmt.Fprintf(&b, `
-  <line x1="%d" y1="%d" x2="%d" y2="%d" stroke="%s"/>`,
-		leftPad, topPad+chartH, leftPad+chartW, topPad+chartH, t.Muted)
-
-	// Bars + year labels. Peak year uses Accent; others use a muted Accent
-	// mix so the eye snaps to the year that matters most.
 	dim := mixHex(t.Background, t.Accent, 0.55)
+	barH := math.Max(2, math.Round(0.6*h)-1)
+	labelled := byYearLabels(n, peakIdx, h)
 	for i, bk := range buckets {
-		barH := float64(chartH) * float64(bk.Count) / yMax
-		if bk.Count > 0 {
-			// A tiny year beside a huge peak would draw a sub-pixel bar that
-			// merges with the baseline.
-			barH = math.Max(barH, minYearBarH)
-		}
-		x := float64(leftPad) + (barW+float64(barGap))*float64(i)
-		y := float64(topPad+chartH) - barH
-		fill := dim
+		mid := rowY(i) + (h-1)/2
+		barY := mid - barH/2
+		fmt.Fprintf(&b, `
+  <g><title>%d — %d contributions</title>
+  <rect x="%d" y="%.2f" width="%d" height="%.0f" rx="%.1f" fill="%s" fill-opacity="0.15"/>`,
+			bk.Year, bk.Count, barX, barY, barW, barH, math.Min(2, barH/2), t.Accent)
+		fill, weight := dim, ""
 		if i == peakIdx {
-			fill = t.Accent
+			fill, weight = t.Accent, ` font-weight="600"`
+		}
+		if bk.Count > 0 {
+			fmt.Fprintf(&b, `
+  <rect x="%d" y="%.2f" width="%.2f" height="%.0f" rx="%.1f" fill="%s"/>`,
+				barX, barY, math.Max(minYearBar, barW*float64(bk.Count)/float64(peak)), barH, math.Min(2, barH/2), fill)
+		}
+		b.WriteString(`</g>`)
+
+		if !labelled[i] {
+			continue
 		}
 		fmt.Fprintf(&b, `
-  <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="2" fill="%s"><title>%d — %d contributions</title></rect>`,
-			x, y, barW, barH, fill, bk.Year, bk.Count)
-
-		if v := compactInt(bk.Count); bk.Count > 0 && float64(len(v))*float64(fontNote)*0.6 <= barW+float64(barGap) {
-			fmt.Fprintf(&b, `
-  <text x="%.2f" y="%.2f" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
-				x+barW/2, y-3, fontNote, t.Text, v)
-		}
-
-		if yearLabelVisible(i, len(buckets), barW+float64(barGap)) {
-			cx := x + barW/2
-			fmt.Fprintf(&b, `
-  <text x="%.2f" y="%d" font-size="%d" fill="%s" text-anchor="middle">%d</text>`,
-				cx, topPad+chartH+14, fontNote, t.Muted, bk.Year)
-		}
+  <text x="%d" y="%.2f" font-size="%d" fill="%s">%d</text>
+  <text x="%d" y="%.2f" font-size="%d"%s fill="%s" text-anchor="end">%s</text>`,
+			cardInset, mid+3.5, fontNote, t.Muted, bk.Year,
+			cardW-cardInset, mid+3.5, fontNote, weight, t.Text, compactInt(bk.Count))
 	}
 
 	b.WriteString(footer)
 	return []byte(b.String()), nil
 }
 
-// minYearBarH is the shortest bar a year with any contribution gets.
-const minYearBarH = 2.0
+// byYearRowPitch is the height of one of n year rows: they share the grid's
+// 130 px, up to a limit that keeps short histories from stretching.
+func byYearRowPitch(n int) float64 {
+	limit := 16.0
+	if n <= 4 {
+		limit = 26
+	}
+	return math.Min(limit, 130/float64(n))
+}
+
+// byYearLabels reports which of n rows, h px tall, print their year and
+// total. Every row does while they are tall enough for the note font, then
+// every second or third, counted back from the last year so it always shows.
+// The peak year, the one highlighted bar, prints too and takes the place of
+// the labels it would touch, unless the last year's is one of them.
+func byYearLabels(n, peak int, h float64) []bool {
+	const minGap = 10 // px between baselines at the note font
+	stride := 3
+	switch {
+	case h >= 11:
+		stride = 1
+	case h >= 5.5:
+		stride = 2
+	}
+	out := make([]bool, n)
+	for r := range out {
+		out[r] = (n-1-r)%stride == 0
+	}
+	touchesPeak := func(r int) bool { return math.Abs(float64(r-peak))*h < minGap }
+	if peak < 0 || out[peak] || touchesPeak(n-1) {
+		return out
+	}
+	for r := range out {
+		out[r] = r == peak || out[r] && !touchesPeak(r)
+	}
+	return out
+}
 
 // yearBucket holds a calendar-year aggregate count.
 type yearBucket struct {
@@ -108,7 +159,7 @@ type yearBucket struct {
 
 // aggregateByYear bins the daily series into year totals, ascending. Missing
 // years between first and last (rare but possible) become zero rows so the
-// x-axis stays chronologically continuous.
+// years stay continuous.
 func aggregateByYear(days []github.DailyContribution) []yearBucket {
 	if len(days) == 0 {
 		return nil
@@ -135,38 +186,7 @@ func aggregateByYear(days []github.DailyContribution) []yearBucket {
 	return out
 }
 
-// minYearLabelPitch is the closest two year labels may sit, center to
-// center: a four-digit year at the axis font is about 24 px wide.
-const minYearLabelPitch = 28
-
-// yearLabelVisible reports whether bar i of n, spaced pitch px apart, gets a
-// year label. Labels follow yearLabelStride and the last year is always
-// labelled; a stride label that would sit closer than minYearLabelPitch to
-// that pinned last label is dropped so the two never overlap.
-func yearLabelVisible(i, n int, pitch float64) bool {
-	if i == n-1 {
-		return true
-	}
-	if i%yearLabelStride(n) != 0 {
-		return false
-	}
-	return float64(n-1-i)*pitch >= minYearLabelPitch
-}
-
-// yearLabelStride picks how many years between printed x-axis labels so the
-// axis stays legible when the user has a long GitHub history.
-func yearLabelStride(n int) int {
-	switch {
-	case n <= 8:
-		return 1
-	case n <= 16:
-		return 2
-	default:
-		return 3
-	}
-}
-
-// compactInt shortens large counts for bar labels: 950, 8.4k, 12k, 1.2M.
+// compactInt shortens large counts: 950, 8.4k, 12k, 1.2M.
 // Every branch rounds rather than truncates.
 func compactInt(n int) string {
 	switch {

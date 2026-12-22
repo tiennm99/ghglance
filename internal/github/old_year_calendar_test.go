@@ -14,8 +14,9 @@ import (
 // contribStore is an account's contributions: a count per day and the
 // repos committed to on each day.
 type contribStore struct {
-	counts map[string]int
-	repos  map[string][]string // date → repo names
+	counts  map[string]int
+	reviews map[string]int
+	repos   map[string][]string // date → repo names
 	// shortYear makes the calendar-only answer for this year drop a day, so
 	// the whole-year check must send it back through the quarters.
 	shortYear int
@@ -25,7 +26,7 @@ type contribStore struct {
 }
 
 func randomContribStore(rng *rand.Rand, first, last int) *contribStore {
-	s := &contribStore{counts: map[string]int{}, repos: map[string][]string{}}
+	s := &contribStore{counts: map[string]int{}, reviews: map[string]int{}, repos: map[string][]string{}}
 	names := make([]string, 40+rng.Intn(120))
 	for i := range names {
 		names[i] = fmt.Sprintf("repo%d", i)
@@ -36,6 +37,7 @@ func randomContribStore(rng *rand.Rand, first, last int) *contribStore {
 		}
 		key := d.Format("2006-01-02")
 		s.counts[key] = 1 + rng.Intn(9)
+		s.reviews[key] = rng.Intn(4)
 		for j := 0; j < 1+rng.Intn(3); j++ {
 			s.repos[key] = append(s.repos[key], names[rng.Intn(len(names))])
 		}
@@ -43,14 +45,15 @@ func randomContribStore(rng *rand.Rand, first, last int) *contribStore {
 	return s
 }
 
-// window answers one window: its days, total and repos, the repos ordered
+// window answers one window: its days, commit and review totals and repos, the repos ordered
 // by contributions (then name) and cut at the 100-repo ceiling.
-func (s *contribStore) window(from, to time.Time) (days []any, total int, repos []string) {
+func (s *contribStore) window(from, to time.Time) (days []any, total, reviews int, repos []string) {
 	perRepo := map[string]int{}
 	for d := from.Truncate(24 * time.Hour); !d.After(to); d = d.AddDate(0, 0, 1) {
 		key := d.Format("2006-01-02")
 		days = append(days, map[string]any{"date": key, "contributionCount": s.counts[key]})
 		total += s.counts[key]
+		reviews += s.reviews[key]
 		for _, r := range s.repos[key] {
 			perRepo[r]++
 		}
@@ -67,7 +70,7 @@ func (s *contribStore) window(from, to time.Time) (days []any, total int, repos 
 	if len(repos) > maxRepositoriesPerWindow {
 		repos = repos[:maxRepositoriesPerWindow]
 	}
-	return days, total, repos
+	return days, total, reviews, repos
 }
 
 func (s *contribStore) handler(t *testing.T) func(fakeCall) fakeReply {
@@ -75,15 +78,16 @@ func (s *contribStore) handler(t *testing.T) func(fakeCall) fakeReply {
 		switch {
 		case call.Query == contributionYearQuery:
 			from, to := windowOf(t, call)
-			days, total, names := s.window(from, to)
+			days, total, reviews, names := s.window(from, to)
 			repos := make([]any, 0, len(names))
 			for _, n := range names {
 				repos = append(repos, map[string]any{"repository": repoJSON("tiennm99", n, "Go", 10)})
 			}
 			return dataReply(t, map[string]any{"user": map[string]any{"contributionsCollection": map[string]any{
-				"totalCommitContributions":        total,
-				"contributionCalendar":            map[string]any{"weeks": []any{map[string]any{"contributionDays": days}}},
-				"commitContributionsByRepository": repos,
+				"totalCommitContributions":            total,
+				"totalPullRequestReviewContributions": reviews,
+				"contributionCalendar":                map[string]any{"weeks": []any{map[string]any{"contributionDays": days}}},
+				"commitContributionsByRepository":     repos,
 			}}})
 		case strings.HasPrefix(call.Query, "query($login: String!, $f0:"):
 			k := 0
@@ -104,13 +108,14 @@ func (s *contribStore) handler(t *testing.T) func(fakeCall) fakeReply {
 				if !isQuarterWindow(from, to) {
 					t.Errorf("calendar-only window %s..%s is not a quarter", from, to)
 				}
-				days, total, _ := s.window(from, to)
+				days, total, reviews, _ := s.window(from, to)
 				if from.Year() == s.shortYear && from.Month() == time.April {
 					days = days[1:]
 				}
 				user[fmt.Sprintf("w%d", i)] = map[string]any{
-					"totalCommitContributions": total,
-					"contributionCalendar":     map[string]any{"weeks": []any{map[string]any{"contributionDays": days}}},
+					"totalCommitContributions":            total,
+					"totalPullRequestReviewContributions": reviews,
+					"contributionCalendar":                map[string]any{"weeks": []any{map[string]any{"contributionDays": days}}},
 				}
 			}
 			return dataReply(t, map[string]any{"user": user})
@@ -122,6 +127,7 @@ func (s *contribStore) handler(t *testing.T) func(fakeCall) fakeReply {
 
 type allTimeResult struct {
 	total    int
+	reviews  int
 	days     []DailyContribution
 	seeds    []string
 	err      string
@@ -146,7 +152,7 @@ func runAllTime(t *testing.T, s *contribStore, years []int, calendarOnlyOld bool
 	if err := c.fetchContributionsAllTime(context.Background(), p, FetchOptions{}, calendarOnlyOld); err != nil {
 		res.err = err.Error()
 	}
-	res.total, res.days = p.TotalCommitsAllTime, p.DailyContributionsAllTime
+	res.total, res.reviews, res.days = p.TotalCommitsAllTime, p.TotalReviewsAllTime, p.DailyContributionsAllTime
 	for _, r := range p.SeedRepos {
 		res.seeds = append(res.seeds, r.Owner+"/"+r.Name)
 	}
@@ -157,8 +163,8 @@ func runAllTime(t *testing.T, s *contribStore, years []int, calendarOnlyOld bool
 	return res
 }
 
-// TestCalendarOnlyOldYearsMatchQuarters wants the same all-time total, the
-// same days in the same order, and the same set of seed repos whether old
+// TestCalendarOnlyOldYearsMatchQuarters wants the same all-time commit and
+// review totals, the same days in the same order, and the same set of seed repos whether old
 // years are read by quarter or calendar-only, including years that fall back
 // to quarters after a short answer or a failed request.
 func TestCalendarOnlyOldYearsMatchQuarters(t *testing.T) {
@@ -184,6 +190,9 @@ func TestCalendarOnlyOldYearsMatchQuarters(t *testing.T) {
 		}
 		if got.total != want.total {
 			t.Errorf("%s: total = %d, want %d", name, got.total, want.total)
+		}
+		if want.reviews == 0 || got.reviews != want.reviews {
+			t.Errorf("%s: reviews = %d, want %d and not zero", name, got.reviews, want.reviews)
 		}
 		if !reflect.DeepEqual(got.days, want.days) {
 			t.Errorf("%s: days differ (%d vs %d)", name, len(got.days), len(want.days))

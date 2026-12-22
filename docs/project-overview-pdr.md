@@ -2,7 +2,7 @@
 
 ## One-liner
 
-A GitHub Action, backed by a single-binary Go CLI, that renders 12 themed SVG cards summarising a GitHub user's profile, public and (with a token that can read them) private activity, for embedding in a profile README.
+A GitHub Action, backed by a single-binary Go CLI, that renders 14 themed SVG cards summarising a GitHub user's profile, public and (with a token that can read them) private activity, for embedding in a profile README.
 
 ## Users
 
@@ -41,7 +41,7 @@ Distinguishing traits:
 | F4 | Package as a GitHub Action that commits its output by default (`commit_changes`) |
 | F5 | Fail without writing cards when any fetch stage fails, so a partial fetch never replaces complete cards |
 | F6 | Apply byte-weighted commit-to-language attribution |
-| F7 | Render the contribution calendar as a last-year heatmap, lifetime by-year bars, streaks and personal-best records |
+| F7 | Render the contribution calendar as a last-year heatmap, a lifetime year by month grid, streaks and personal-best records |
 | F8 | Support IANA timezones for the punch card (display `UTC±H[:MM]`) |
 
 ## Non-functional requirements

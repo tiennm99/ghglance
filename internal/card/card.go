@@ -33,6 +33,8 @@ var allCards = []Card{
 	streakCard{},
 	punchCard{},
 	recordsCard{},
+	recentFocusCard{},
+	notableContributionsCard{},
 }
 
 // RenderAll writes every card into outDir/<themeID>/.

@@ -135,10 +135,16 @@ func randomRepos(rng *rand.Rand, withFaults bool) []*storeRepo {
 	return repos
 }
 
+// seedsOf lists the store's repos as seeds. Every third one has no primary
+// language, so without a byte breakdown its commits credit no language.
 func seedsOf(repos []*storeRepo) []RepoInfo {
 	out := make([]RepoInfo, 0, len(repos))
-	for _, r := range repos {
-		out = append(out, RepoInfo{Owner: r.owner, Name: r.name, Languages: r.langs, PrimaryLanguage: "Go", PrimaryColor: "#go-" + r.name})
+	for i, r := range repos {
+		s := RepoInfo{Owner: r.owner, Name: r.name, Languages: r.langs}
+		if i%3 != 2 {
+			s.PrimaryLanguage, s.PrimaryColor = "Go", "#go-"+r.name
+		}
+		out = append(out, s)
 	}
 	return out
 }
@@ -147,6 +153,8 @@ func seedsOf(repos []*storeRepo) []RepoInfo {
 type walkResult struct {
 	punch    [7][24]int
 	langs    []LangStat
+	withLang int
+	recent   []RecentRepo
 	warnings []string
 	err      string
 	requests int
@@ -165,6 +173,8 @@ func runWalk(t *testing.T, repos []*storeRepo, batch, maxPerRepo int, dateBy Com
 	}
 	res.punch = p.PunchCard
 	res.langs = p.CommitsByLanguage
+	res.withLang = p.CommitsWithLanguage
+	res.recent = p.RecentRepos
 	f.mu.Lock()
 	res.requests = len(f.calls)
 	f.mu.Unlock()
@@ -173,10 +183,11 @@ func runWalk(t *testing.T, repos []*storeRepo, batch, maxPerRepo int, dateBy Com
 
 // TestBatchedHistoryMatchesSerial runs many random accounts through the
 // one-repo-per-request walk and through batches of several sizes, and wants
-// the same punch card, language stats (order and colours included) and
-// warnings from each.
+// the same punch card, language stats (order and colours included), recent
+// repos (order and cap marks included) and warnings from each.
 func TestBatchedHistoryMatchesSerial(t *testing.T) {
 	rng := rand.New(rand.NewSource(20261209))
+	sawCapped, sawUncredited := false, false
 	for account := 0; account < 15; account++ {
 		repos := randomRepos(rng, account%2 == 1)
 		for _, cap := range []int{0, 1, 100, 150, 500} {
@@ -184,6 +195,16 @@ func TestBatchedHistoryMatchesSerial(t *testing.T) {
 				want := runWalk(t, repos, 1, cap, by)
 				if want.err != "" {
 					t.Fatalf("account %d: serial walk failed: %s", account, want.err)
+				}
+				total := 0
+				for _, day := range want.punch {
+					for _, n := range day {
+						total += n
+					}
+				}
+				sawUncredited = sawUncredited || want.withLang < total
+				for _, r := range want.recent {
+					sawCapped = sawCapped || r.Capped
 				}
 				for _, k := range []int{2, 3, 7, 10} {
 					got := runWalk(t, repos, k, cap, by)
@@ -197,12 +218,21 @@ func TestBatchedHistoryMatchesSerial(t *testing.T) {
 					if !reflect.DeepEqual(got.langs, want.langs) {
 						t.Errorf("%s: languages = %+v, want %+v", name, got.langs, want.langs)
 					}
+					if got.withLang != want.withLang {
+						t.Errorf("%s: commits with a language = %d, want %d", name, got.withLang, want.withLang)
+					}
+					if !reflect.DeepEqual(got.recent, want.recent) {
+						t.Errorf("%s: recent repos = %+v, want %+v", name, got.recent, want.recent)
+					}
 					if !reflect.DeepEqual(got.warnings, want.warnings) {
 						t.Errorf("%s: warnings = %q, want %q", name, got.warnings, want.warnings)
 					}
 				}
 			}
 		}
+	}
+	if !sawCapped || !sawUncredited {
+		t.Errorf("accounts covered capped repos: %v, commits without a language: %v; want both", sawCapped, sawUncredited)
 	}
 }
 
@@ -243,7 +273,8 @@ func TestBatchedHistoryRequestCount(t *testing.T) {
 	if want := 13 + 16; got.requests != want {
 		t.Errorf("batched requests = %d, want %d", got.requests, want)
 	}
-	if got.punch != serial.punch || !reflect.DeepEqual(got.langs, serial.langs) {
+	if got.punch != serial.punch || !reflect.DeepEqual(got.langs, serial.langs) ||
+		got.withLang != serial.withLang || !reflect.DeepEqual(got.recent, serial.recent) {
 		t.Error("batched walk changed the cards")
 	}
 }

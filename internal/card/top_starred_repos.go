@@ -12,7 +12,7 @@ type topStarredReposCard struct{}
 func (topStarredReposCard) Filename() string { return "top-starred-repos.svg" }
 
 // maxTopRepoRows is how many repos we show: as many rows as fit the shared
-// 340x200 frame at the stats card's 20 px pitch.
+// 340x200 frame at the list's 20 px pitch.
 const maxTopRepoRows = 7
 
 func (topStarredReposCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {

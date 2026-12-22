@@ -14,8 +14,9 @@ type punchCard struct{}
 func (punchCard) Filename() string { return "punch-card.svg" }
 
 // SVG draws last-year commits as a weekday by hour grid of dots, each dot's
-// area proportional to its commit count, so the busiest slots read at a
-// glance and the interaction between day and hour stays visible.
+// area proportional to its commit count and its shade set by the count's
+// quartile, so the busiest slots read at a glance and the interaction between
+// day and hour stays visible.
 func (punchCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	const (
 		leftPad = 42
@@ -33,11 +34,14 @@ func (punchCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	var b strings.Builder
 	b.WriteString(header(t, "Punch Card", note))
 
-	maxCount := 0
+	maxCount, total := 0, 0
+	var counts []int
 	for _, row := range p.PunchCard {
 		for _, n := range row {
 			maxCount = max(maxCount, n)
+			total += n
 		}
+		counts = append(counts, row[:]...)
 	}
 	if maxCount == 0 {
 		writeEmpty(&b, "No commit data available.", t)
@@ -45,6 +49,13 @@ func (punchCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 		return []byte(b.String()), nil
 	}
 
+	limits := quartileLimitsInts(counts)
+	shades := [5]string{ // by bucket; empty slots draw a muted dot instead
+		1: mixHex(t.Background, t.Accent, 0.40),
+		2: mixHex(t.Background, t.Accent, 0.60),
+		3: mixHex(t.Background, t.Accent, 0.80),
+		4: t.Accent,
+	}
 	for i := 0; i < 7; i++ {
 		day := (int(p.WeekStart) + i) % 7
 		cy := topPad + i*pitchY
@@ -62,7 +73,7 @@ func (punchCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 			r := math.Max(1.5, maxR*math.Sqrt(float64(n)/float64(maxCount)))
 			fmt.Fprintf(&b, `
   <circle cx="%d" cy="%d" r="%.2f" fill="%s"><title>%s %02d:00 — %d</title></circle>`,
-				cx, cy, r, t.Accent, weekdayShort[day], h, n)
+				cx, cy, r, shades[bucketFor(n, limits)], weekdayShort[day], h, n)
 		}
 	}
 	for h := 0; h < 24; h += 3 {
@@ -72,22 +83,22 @@ func (punchCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	}
 	fmt.Fprintf(&b, `
   <text x="170" y="190" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
-		fontNote, t.Text, escapeXML(punchPeakCaption(p, maxCount)))
+		fontNote, t.Text, escapeXML(punchPeakCaption(p, maxCount, total)))
 
 	b.WriteString(footer)
 	return []byte(b.String()), nil
 }
 
-// punchPeakCaption names the busiest slot, which also gives the dots the
-// scale they otherwise lack. Ties go to the first slot in display order:
+// punchPeakCaption names the busiest slot and its share of the total, which
+// also gives the dots the scale they otherwise lack. Ties go to the first slot in display order:
 // rows from the configured week start, then hours.
-func punchPeakCaption(p *github.Profile, maxCount int) string {
+func punchPeakCaption(p *github.Profile, maxCount, total int) string {
 	for i := 0; i < 7; i++ {
 		day := (int(p.WeekStart) + i) % 7
 		for h := 0; h < 24; h++ {
 			if p.PunchCard[day][h] == maxCount {
-				return fmt.Sprintf("Busiest: %s %02d:00 · %s %s",
-					weekdayShort[day], h, formatInt(maxCount), plural(maxCount, "commit"))
+				return fmt.Sprintf("Busiest: %s %02d:00 · %s of %s %s",
+					weekdayShort[day], h, heroInt(maxCount), heroInt(total), plural(total, "commit"))
 			}
 		}
 	}

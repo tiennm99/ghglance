@@ -20,7 +20,9 @@ import (
 
 // TestLiveEquivalence fetches one account three times at one pinned moment,
 // serial / request-saving / serial, and wants the request-saving run to give
-// the same Profile and the same SVG bytes as the two serial runs. It prints
+// the same Profile and the same SVG bytes as the two serial runs. Every
+// exported Profile field is compared; pathAggregates must be among them, and
+// the log names those that came back empty, since they prove nothing. It prints
 // only field names and request counts, never repo names.
 //
 //	GHGLANCE_LIVE_TOKEN=... GHGLANCE_LIVE_USER=octocat \
@@ -109,6 +111,16 @@ func TestLiveEquivalence(t *testing.T) {
 	_, svgB, profB := run(map[bool]string{true: "serial 2", false: "request-saving"}[allSerial], allSerial)
 	_, svgC, profC := run("serial 3", true)
 
+	for _, name := range pathAggregates {
+		v, ok := profB[name]
+		if !ok {
+			t.Errorf("FAIL: %s is not among the compared Profile fields", name)
+			continue
+		}
+		if s := string(v); s == "0" || s == "null" || s == "[]" {
+			t.Logf("%s is empty on this account, so its comparison proves nothing", name)
+		}
+	}
 	if diff := diffFields(profA, profC); len(diff) > 0 || !sameSVGs(svgA, svgC) {
 		t.Skipf("inconclusive: the account changed between the serial runs (fields %v); rerun", diff)
 	}
@@ -125,6 +137,13 @@ func TestLiveEquivalence(t *testing.T) {
 	if len(svgA) == 0 {
 		t.Error("no cards rendered")
 	}
+}
+
+// pathAggregates are the Profile fields that both the serial and the
+// request-saving fetch paths build, each with its own code.
+var pathAggregates = []string{
+	"TotalCommitsAllTime", "TotalReviewsAllTime", "DailyContributionsAllTime",
+	"PunchCard", "CommitsByLanguage", "CommitsWithLanguage", "RecentRepos",
 }
 
 func diffFields(a, b map[string]json.RawMessage) []string {

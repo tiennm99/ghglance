@@ -1,6 +1,6 @@
 # ghglance
 
-> Twelve themed SVG cards for your GitHub profile README, refreshed by a GitHub Action.
+> Fourteen themed SVG cards for your GitHub profile README, refreshed by a GitHub Action.
 
 [![Marketplace](https://img.shields.io/badge/Marketplace-ghglance-2f81f7?logo=github)](https://github.com/marketplace/actions/ghglance)
 [![Release](https://img.shields.io/github/v/release/tiennm99/ghglance?color=blue)](https://github.com/tiennm99/ghglance/releases/latest)
@@ -93,24 +93,31 @@ are in the [demo gallery](./demo).
 <img src="./demo/dracula/records.svg" alt="records" />
 </p>
 
+<p align="center">
+<img src="./demo/dracula/recent-focus.svg" alt="recent-focus" />
+<img src="./demo/dracula/notable-contributions.svg" alt="notable-contributions" />
+</p>
+
 ## Cards
 
-Each run writes all twelve to `<out>/<theme>/`:
+Each run writes all fourteen to `<out>/<theme>/`:
 
 | File | Shows |
 | --- | --- |
-| `profile-details.svg` | Name, company, location, website, join date, followers, repos |
-| `stats.svg` | Commits (all time and last year), PRs, PR reviews, issues, stars |
-| `languages-by-size.svg` | Code size per language across your own repos |
-| `most-commit-language.svg` | Last year's commits per language |
+| `profile-details.svg` | Name, account age, repos, followers, company, location, website, join date |
+| `stats.svg` | All-time contributions, commits, PRs, issues and PR reviews, each with its last-year figure, and stars |
+| `languages-by-size.svg` | Code size per language across your own non-fork repos, and the total |
+| `most-commit-language.svg` | Last year's commits per language, and how many commits that covers |
 | `contributions-heatmap.svg` | The last year's contribution calendar and its total |
-| `contributions-by-year.svg` | Contributions per year, the peak year highlighted |
+| `contributions-by-year.svg` | A year by month grid with each year's total, the peak year highlighted |
 | `top-commit-repos.svg` | The 7 public repos you committed to most last year |
 | `top-starred-repos.svg` | Your 7 most-starred public repos |
-| `outside-prs.svg` | Last year's PRs to other people's public repos: merged, merge rate, repos, top repos |
-| `streak.svg` | Current and longest streak, active days |
-| `punch-card.svg` | Commits by weekday and hour in your timezone |
-| `records.svg` | Best day, week and month ever |
+| `outside-prs.svg` | Last year's PRs to other people's public repos: merged, merge rate with the counts behind it, repos, top repos |
+| `streak.svg` | Current and longest streak, active days, and the share of days active in each month |
+| `punch-card.svg` | Commits by weekday and hour in your timezone, and the busiest hour |
+| `records.svg` | Best day, week and month ever, each beside its neighbours and a typical one |
+| `recent-focus.svg` | The 7 public repos you committed to most in the last 12 weeks, week by week |
+| `notable-contributions.svg` | The 7 most-starred public projects that merged your PRs last year |
 
 How each number is counted: [docs/attribution.md](./docs/attribution.md).
 

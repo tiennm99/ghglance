@@ -1,6 +1,9 @@
 package card
 
 import (
+	"fmt"
+	"math"
+	"sort"
 	"strings"
 	"time"
 
@@ -12,14 +15,120 @@ type recordsCard struct{}
 
 func (recordsCard) Filename() string { return "records.svg" }
 
-// SVG renders the lifetime best day, week and month as headline numbers,
-// laid out like the streak card, with each record's date underneath.
+// SVG renders the lifetime best day, week and month as headline numbers with
+// their dates. Under each, the record stands among its neighbouring periods
+// and the typical one is printed, so the number has something to compare to.
 func (recordsCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
+	days := p.DailyContributionsAllTime
+	charts := []struct {
+		unit string
+		ps   []period
+	}{
+		{"day", dayPeriods(days)},
+		{"week", weekPeriods(days, p.WeekStart)},
+		{"month", monthPeriods(days)},
+	}
+
 	var b strings.Builder
 	b.WriteString(header(t, "Records", "all time"))
-	writeHeroes(&b, buildRecords(p), heroY, t)
+	// A day with a contribution puts one in its week and month too, so the
+	// three columns have data together or not at all.
+	if peakIndex(charts[0].ps) < 0 {
+		writeHeroes(&b, buildRecords(p), heroY, t)
+		b.WriteString(footer)
+		return []byte(b.String()), nil
+	}
+
+	writeHeroes(&b, buildRecords(p), heroYTop, t)
+	colW := cardW / len(charts)
+	for i, c := range charts {
+		cx := colW*i + colW/2
+		writeRecordChart(&b, c.ps, cx, t)
+		if n, ok := typicalCount(finishedPeriods(c.ps, c.unit)); ok {
+			fmt.Fprintf(&b, `
+  <text x="%d" y="188" font-size="%d" fill="%s" text-anchor="middle">typical %s %s</text>`,
+				cx, fontNote, t.Text, c.unit, heroInt(n))
+		}
+	}
 	b.WriteString(footer)
 	return []byte(b.String()), nil
+}
+
+// recordSlots is how many periods a record chart shows: the record and up to
+// 12 neighbours.
+const recordSlots = 13
+
+// recordWindow returns the bounds of the chart's periods: the record in the
+// middle, shifted when it sits near either end of the n periods.
+func recordWindow(peak, n int) (lo, hi int) {
+	lo = min(max(0, peak-recordSlots/2), max(0, n-recordSlots))
+	return lo, min(n, lo+recordSlots)
+}
+
+// writeRecordChart draws the periods around the record as bars centred on cx,
+// scaled to the record. ps must hold a contribution.
+func writeRecordChart(b *strings.Builder, ps []period, cx int, t theme.Theme) {
+	const (
+		baseY   = 172
+		barH    = 46.0
+		minBarH = 2.0
+		barW    = 5
+		pitch   = 6
+	)
+	near := mixHex(t.Background, t.Accent, 0.40)
+	empty := mixHex(t.Background, t.Accent, 0.15)
+	peak := peakIndex(ps)
+	lo, hi := recordWindow(peak, len(ps))
+	x0 := cx - (pitch*(hi-lo)-1)/2 // whole pixels keep the bars sharp
+	for i := lo; i < hi; i++ {
+		h := math.Max(minBarH, barH*float64(ps[i].Count)/float64(ps[peak].Count))
+		fill := near
+		switch {
+		case i == peak:
+			fill = t.Accent
+		case ps[i].Count == 0:
+			fill = empty
+		}
+		fmt.Fprintf(b, `
+  <rect x="%d" y="%.2f" width="%d" height="%.2f" rx="1" fill="%s"/>`,
+			x0+pitch*(i-lo), baseY-h, barW, h, fill)
+	}
+}
+
+// finishedPeriods drops the last week or month while it is still running: a
+// partial total would pull the typical value down.
+func finishedPeriods(ps []period, unit string) []period {
+	if len(ps) == 0 {
+		return ps
+	}
+	last := ps[len(ps)-1]
+	full := 1
+	switch unit {
+	case "week":
+		full = 7
+	case "month":
+		full = last.Start.AddDate(0, 1, -1).Day()
+	}
+	if last.Days < full {
+		return ps[:len(ps)-1]
+	}
+	return ps
+}
+
+// typicalCount is the median of the periods with a contribution, the lower
+// one of an even number. Fewer than 5 say nothing about what is typical.
+func typicalCount(ps []period) (n int, ok bool) {
+	var counts []int
+	for _, p := range ps {
+		if p.Count > 0 {
+			counts = append(counts, p.Count)
+		}
+	}
+	if len(counts) < 5 {
+		return 0, false
+	}
+	sort.Ints(counts)
+	return counts[(len(counts)-1)/2], true
 }
 
 // buildRecords returns the best day, week and month with their dates; with
@@ -43,85 +152,28 @@ func buildRecords(p *github.Profile) []hero {
 	return []hero{day, week, month}
 }
 
-// peakDay returns the highest single-day count and its date. Ties resolve to
-// the earliest date because the loop only overwrites on strictly-greater
-// counts and the input is chronological.
+// peakDay returns the highest single-day count and its date, the earliest on
+// a tie.
 func peakDay(days []github.DailyContribution) (int, time.Time) {
-	var maxCount int
-	var maxDate time.Time
-	for _, d := range days {
-		if d.Date.IsZero() {
-			continue
-		}
-		if d.Count > maxCount {
-			maxCount = d.Count
-			maxDate = d.Date
-		}
-	}
-	return maxCount, maxDate
+	return peakPeriod(dayPeriods(days))
 }
 
-// peakMonth aggregates contributions by calendar month and returns the
-// busiest month's total + the first-of-month date for that bucket. Ties
-// resolve to the earliest month — `firstSeen` records the input index where
-// each bucket was opened so we don't depend on Go map iteration order.
-func peakMonth(days []github.DailyContribution) (int, time.Time) {
-	if len(days) == 0 {
-		return 0, time.Time{}
-	}
-	type monthKey struct {
-		year  int
-		month time.Month
-	}
-	totals := make(map[monthKey]int)
-	firstSeen := make(map[monthKey]int)
-	for i, d := range days {
-		if d.Date.IsZero() {
-			continue
-		}
-		k := monthKey{d.Date.Year(), d.Date.Month()}
-		if _, ok := totals[k]; !ok {
-			firstSeen[k] = i
-		}
-		totals[k] += d.Count
-	}
-	var bestKey monthKey
-	bestCount := 0
-	bestSeen := -1
-	for k, c := range totals {
-		if c > bestCount || (c == bestCount && (bestSeen < 0 || firstSeen[k] < bestSeen)) {
-			bestCount = c
-			bestKey = k
-			bestSeen = firstSeen[k]
-		}
-	}
-	if bestCount == 0 {
-		return 0, time.Time{}
-	}
-	return bestCount, time.Date(bestKey.year, bestKey.month, 1, 0, 0, 0, 0, time.UTC)
-}
-
-// peakWeek sums contributions per calendar week starting on weekStart and
-// returns the busiest week's total and first day. Ties resolve to the
-// earliest week.
+// peakWeek returns the total and first day of the busiest calendar week
+// starting on weekStart, the earliest on a tie.
 func peakWeek(days []github.DailyContribution, weekStart time.Weekday) (int, time.Time) {
-	totals := map[time.Time]int{}
-	var order []time.Time
-	for _, d := range days {
-		if d.Date.IsZero() {
-			continue
-		}
-		start := d.Date.AddDate(0, 0, -((int(d.Date.Weekday()) - int(weekStart) + 7) % 7))
-		if _, ok := totals[start]; !ok {
-			order = append(order, start)
-		}
-		totals[start] += d.Count
+	return peakPeriod(weekPeriods(days, weekStart))
+}
+
+// peakMonth returns the total and first day of the busiest calendar month,
+// the earliest on a tie.
+func peakMonth(days []github.DailyContribution) (int, time.Time) {
+	return peakPeriod(monthPeriods(days))
+}
+
+func peakPeriod(ps []period) (int, time.Time) {
+	i := peakIndex(ps)
+	if i < 0 {
+		return 0, time.Time{}
 	}
-	best, bestStart := 0, time.Time{}
-	for _, s := range order {
-		if totals[s] > best {
-			best, bestStart = totals[s], s
-		}
-	}
-	return best, bestStart
+	return ps[i].Count, ps[i].Start
 }
