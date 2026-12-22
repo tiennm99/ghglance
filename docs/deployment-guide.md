@@ -128,9 +128,10 @@ pinned to `@vX.Y.Z` runs exactly that release. Image tags drop the `v`
 5. Docker base images and third-party actions are SHA-pinned (with version
    comments) so mutable-tag changes upstream can't rewrite a released image.
 6. **Marketplace:** the listing name comes from `name:` in `action.yml`.
-   Publishing is a web-UI step, since `action-gh-release` cannot do it: edit
-   the GitHub release, tick "Publish this Action to the GitHub Marketplace",
-   then check that <https://github.com/marketplace/actions/ghglance> opens.
+   GitHub has no API for publishing, so each release needs a tick in the web
+   UI: follow the link in the release run's summary and tick "Publish this
+   Action to the GitHub Marketplace". The run warns when
+   <https://github.com/marketplace/actions/ghglance> does not open.
 
 ## Rollback
 

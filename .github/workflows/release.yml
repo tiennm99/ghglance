@@ -99,3 +99,24 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -f "$major" "$TAG"
           git push -f origin "$major"
+
+  # GitHub has no API for listing a release on the Marketplace: it takes a
+  # tick in the web UI, so link straight to it.
+  marketplace-reminder:
+    needs: [github-release]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - env:
+          EDIT_URL: ${{ github.server_url }}/${{ github.repository }}/releases/edit/${{ github.ref_name }}
+          LISTING_URL: https://github.com/marketplace/actions/ghglance
+        run: |
+          echo "::notice title=Marketplace::Tick \"Publish this Action to the GitHub Marketplace\" at $EDIT_URL"
+          {
+            echo "### Publish to the Marketplace"
+            echo
+            echo "[Edit the release]($EDIT_URL), tick **Publish this Action to the GitHub Marketplace** and save."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if ! curl -fsSL --retry 3 -o /dev/null "$LISTING_URL"; then
+            echo "::warning title=Marketplace::$LISTING_URL does not open, so the README badge is a dead link"
+          fi
