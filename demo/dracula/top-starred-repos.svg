@@ -1,32 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="340" height="200" viewBox="0 0 340 200" font-family="'Segoe UI', Ubuntu, Sans-Serif">
-  <rect x="0.5" y="0.5" width="339" height="199" rx="6" fill="#282a36" stroke="#282a36" stroke-opacity="1.00"/>
+  <rect x="0.5" y="0.5" width="339" height="199" rx="6" fill="#282a36" stroke="#44475a" stroke-opacity="1.00"/>
   <text x="20" y="30" font-size="15" font-weight="600" fill="#ff79c6">Top Starred Repos</text>
   <rect x="20" y="42" width="240.00" height="17" rx="3" fill="#484160"/>
   <circle cx="29" cy="51" r="4" fill="#00ADD8"/>
-  <text x="39" y="55" font-size="12" fill="#ffb86c">awesome-ai-dev-tools</text>
-  <text x="320" y="55" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">11 ★</text>
+  <text x="39" y="55" font-size="12" fill="#f8f8f2">awesome-ai-dev-tools</text>
+  <text x="320" y="55" font-size="12" font-weight="600" fill="#f8f8f2" text-anchor="end">11 ★</text>
   <rect x="20" y="62" width="130.91" height="17" rx="3" fill="#484160"/>
   <circle cx="29" cy="71" r="4" fill="#00ADD8"/>
-  <text x="39" y="75" font-size="12" fill="#ffb86c">genshin-repository</text>
-  <text x="320" y="75" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">6 ★</text>
+  <text x="39" y="75" font-size="12" fill="#f8f8f2">genshin-repository</text>
+  <text x="320" y="75" font-size="12" font-weight="600" fill="#f8f8f2" text-anchor="end">6 ★</text>
   <rect x="20" y="82" width="43.64" height="17" rx="3" fill="#484160"/>
   <circle cx="29" cy="91" r="4" fill="#3572A5"/>
-  <text x="39" y="95" font-size="12" fill="#ffb86c">cheahjs-free-llm-api-resources</text>
-  <text x="320" y="95" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">2 ★</text>
+  <text x="39" y="95" font-size="12" fill="#f8f8f2">cheahjs-free-llm-api-resources</text>
+  <text x="320" y="95" font-size="12" font-weight="600" fill="#f8f8f2" text-anchor="end">2 ★</text>
   <rect x="20" y="102" width="43.64" height="17" rx="3" fill="#484160"/>
   <circle cx="29" cy="111" r="4" fill="#3572A5"/>
-  <text x="39" y="115" font-size="12" fill="#ffb86c">penny-pincher-provider</text>
-  <text x="320" y="115" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">2 ★</text>
+  <text x="39" y="115" font-size="12" fill="#f8f8f2">penny-pincher-provider</text>
+  <text x="320" y="115" font-size="12" font-weight="600" fill="#f8f8f2" text-anchor="end">2 ★</text>
   <rect x="20" y="122" width="21.82" height="17" rx="3" fill="#484160"/>
   <circle cx="29" cy="131" r="4" fill="#00ADD8"/>
-  <text x="39" y="135" font-size="12" fill="#ffb86c">traefik-cloudflare-dns</text>
-  <text x="320" y="135" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">1 ★</text>
+  <text x="39" y="135" font-size="12" fill="#f8f8f2">traefik-cloudflare-dns</text>
+  <text x="320" y="135" font-size="12" font-weight="600" fill="#f8f8f2" text-anchor="end">1 ★</text>
   <rect x="20" y="142" width="21.82" height="17" rx="3" fill="#484160"/>
   <circle cx="29" cy="151" r="4" fill="#00ADD8"/>
-  <text x="39" y="155" font-size="12" fill="#ffb86c">claude-code-routine-trigger</text>
-  <text x="320" y="155" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">1 ★</text>
+  <text x="39" y="155" font-size="12" fill="#f8f8f2">claude-code-routine-trigger</text>
+  <text x="320" y="155" font-size="12" font-weight="600" fill="#f8f8f2" text-anchor="end">1 ★</text>
   <rect x="20" y="162" width="21.82" height="17" rx="3" fill="#484160"/>
   <circle cx="29" cy="171" r="4" fill="#00ADD8"/>
-  <text x="39" y="175" font-size="12" fill="#ffb86c">ghglance</text>
-  <text x="320" y="175" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">1 ★</text>
+  <text x="39" y="175" font-size="12" fill="#f8f8f2">ghglance</text>
+  <text x="320" y="175" font-size="12" font-weight="600" fill="#f8f8f2" text-anchor="end">1 ★</text>
 </svg>

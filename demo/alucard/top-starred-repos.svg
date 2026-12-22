@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="200" viewBox="0 0 340 200" font-family="'Segoe UI', Ubuntu, Sans-Serif">
+  <rect x="0.5" y="0.5" width="339" height="199" rx="6" fill="#fffbeb" stroke="#cfcfde" stroke-opacity="1.00"/>
+  <text x="20" y="30" font-size="15" font-weight="600" fill="#a3144d">Top Starred Repos</text>
+  <rect x="20" y="42" width="240.00" height="17" rx="3" fill="#dcd4e3"/>
+  <circle cx="29" cy="51" r="4" fill="#00ADD8"/>
+  <text x="39" y="55" font-size="12" fill="#1f1f1f">awesome-ai-dev-tools</text>
+  <text x="320" y="55" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">11 ★</text>
+  <rect x="20" y="62" width="130.91" height="17" rx="3" fill="#dcd4e3"/>
+  <circle cx="29" cy="71" r="4" fill="#00ADD8"/>
+  <text x="39" y="75" font-size="12" fill="#1f1f1f">genshin-repository</text>
+  <text x="320" y="75" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">6 ★</text>
+  <rect x="20" y="82" width="43.64" height="17" rx="3" fill="#dcd4e3"/>
+  <circle cx="29" cy="91" r="4" fill="#3572A5"/>
+  <text x="39" y="95" font-size="12" fill="#1f1f1f">cheahjs-free-llm-api-resources</text>
+  <text x="320" y="95" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">2 ★</text>
+  <rect x="20" y="102" width="43.64" height="17" rx="3" fill="#dcd4e3"/>
+  <circle cx="29" cy="111" r="4" fill="#3572A5"/>
+  <text x="39" y="115" font-size="12" fill="#1f1f1f">penny-pincher-provider</text>
+  <text x="320" y="115" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">2 ★</text>
+  <rect x="20" y="122" width="21.82" height="17" rx="3" fill="#dcd4e3"/>
+  <circle cx="29" cy="131" r="4" fill="#00ADD8"/>
+  <text x="39" y="135" font-size="12" fill="#1f1f1f">traefik-cloudflare-dns</text>
+  <text x="320" y="135" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">1 ★</text>
+  <rect x="20" y="142" width="21.82" height="17" rx="3" fill="#dcd4e3"/>
+  <circle cx="29" cy="151" r="4" fill="#00ADD8"/>
+  <text x="39" y="155" font-size="12" fill="#1f1f1f">claude-code-routine-trigger</text>
+  <text x="320" y="155" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">1 ★</text>
+  <rect x="20" y="162" width="21.82" height="17" rx="3" fill="#dcd4e3"/>
+  <circle cx="29" cy="171" r="4" fill="#00ADD8"/>
+  <text x="39" y="175" font-size="12" fill="#1f1f1f">ghglance</text>
+  <text x="320" y="175" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">1 ★</text>
+</svg>

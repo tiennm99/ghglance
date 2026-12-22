@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="200" viewBox="0 0 340 200" font-family="'Segoe UI', Ubuntu, Sans-Serif">
+  <rect x="0.5" y="0.5" width="339" height="199" rx="6" fill="#fffbeb" stroke="#cfcfde" stroke-opacity="1.00"/>
+  <text x="20" y="30" font-size="15" font-weight="600" fill="#a3144d">Outside PRs</text>
+  <text x="320" y="30" font-size="10" fill="#1f1f1f" text-anchor="end">last year</text>
+  <text x="56" y="70" font-size="28" font-weight="700" fill="#644ac9" text-anchor="middle">56</text>
+  <text x="56" y="92" font-size="12" fill="#1f1f1f" text-anchor="middle">Merged</text>
+  <text x="169" y="70" font-size="28" font-weight="700" fill="#644ac9" text-anchor="middle">78%</text>
+  <text x="169" y="92" font-size="12" fill="#1f1f1f" text-anchor="middle">Merge rate</text>
+  <text x="169" y="110" font-size="10" fill="#1f1f1f" text-anchor="middle">56 of 72</text>
+  <text x="282" y="70" font-size="28" font-weight="700" fill="#644ac9" text-anchor="middle">17</text>
+  <text x="282" y="92" font-size="12" fill="#1f1f1f" text-anchor="middle">Repos</text>
+  <rect x="20" y="119" width="240.00" height="17" rx="3" fill="#dcd4e3"/>
+  <text x="26" y="132" font-size="12" fill="#1f1f1f">zfoo-project/zfoo</text>
+  <text x="320" y="132" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">13</text>
+  <rect x="20" y="139" width="147.69" height="17" rx="3" fill="#dcd4e3"/>
+  <text x="26" y="152" font-size="12" fill="#1f1f1f">imfing/hextra</text>
+  <text x="320" y="152" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">8</text>
+  <rect x="20" y="159" width="110.77" height="17" rx="3" fill="#dcd4e3"/>
+  <text x="26" y="172" font-size="12" fill="#1f1f1f">datafaker-net/datafaker</text>
+  <text x="320" y="172" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">6</text>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="200" viewBox="0 0 340 200" font-family="'Segoe UI', Ubuntu, Sans-Serif">
+  <rect x="0.5" y="0.5" width="339" height="199" rx="6" fill="#fffbeb" stroke="#cfcfde" stroke-opacity="1.00"/>
+  <text x="20" y="30" font-size="15" font-weight="600" fill="#a3144d">Tien Nguyen Minh</text>
+  <text x="320" y="30" font-size="10" fill="#1f1f1f" text-anchor="end">@tiennm99</text>
+  <text x="56" y="70" font-size="28" font-weight="700" fill="#644ac9" text-anchor="middle">8</text>
+  <text x="56" y="92" font-size="12" fill="#1f1f1f" text-anchor="middle">Years</text>
+  <text x="169" y="70" font-size="28" font-weight="700" fill="#644ac9" text-anchor="middle">214</text>
+  <text x="169" y="92" font-size="12" fill="#1f1f1f" text-anchor="middle">Repos</text>
+  <text x="282" y="70" font-size="28" font-weight="700" fill="#644ac9" text-anchor="middle">15</text>
+  <text x="282" y="92" font-size="12" fill="#1f1f1f" text-anchor="middle">Followers</text>
+  <g transform="translate(20,114) scale(0.750)" fill="#6c664b"><path fill-rule="evenodd" d="M1.5 14.25c0 .138.112.25.25.25H4v-1.25a.75.75 0 01.75-.75h2.5a.75.75 0 01.75.75v1.25h2.25a.25.25 0 00.25-.25V1.75a.25.25 0 00-.25-.25h-8.5a.25.25 0 00-.25.25v12.5zM1.75 16A1.75 1.75 0 010 14.25V1.75C0 .784.784 0 1.75 0h8.5C11.216 0 12 .784 12 1.75v12.5c0 .085-.006.168-.018.25h2.268a.25.25 0 00.25-.25V8.285a.25.25 0 00-.111-.208l-1.055-.703a.75.75 0 11.832-1.248l1.055.703c.487.325.779.871.779 1.456v5.965A1.75 1.75 0 0114.25 16h-3.5a.75.75 0 01-.197-.026c-.099.017-.2.026-.303.026h-3a.75.75 0 01-.75-.75V14h-1v1.25a.75.75 0 01-.75.75h-3zM3 3.75A.75.75 0 013.75 3h.5a.75.75 0 010 1.5h-.5A.75.75 0 013 3.75zM3.75 6a.75.75 0 000 1.5h.5a.75.75 0 000-1.5h-.5zM3 9.75A.75.75 0 013.75 9h.5a.75.75 0 010 1.5h-.5A.75.75 0 013 9.75zM7.75 9a.75.75 0 000 1.5h.5a.75.75 0 000-1.5h-.5zM7 6.75A.75.75 0 017.75 6h.5a.75.75 0 010 1.5h-.5A.75.75 0 017 6.75zM7.75 3a.75.75 0 000 1.5h.5a.75.75 0 000-1.5h-.5z"/></g>
+  <text x="40" y="124" font-size="12" fill="#1f1f1f">VNG Corporation</text>
+  <g transform="translate(20,134) scale(0.750)" fill="#6c664b"><path fill-rule="evenodd" d="M11.536 3.464a5 5 0 010 7.072L8 14.07l-3.536-3.535a5 5 0 117.072-7.072v.001zm1.06 8.132a6.5 6.5 0 10-9.192 0l3.535 3.536a1.5 1.5 0 002.122 0l3.535-3.536zM8 9a2 2 0 100-4 2 2 0 000 4z"/></g>
+  <text x="40" y="144" font-size="12" fill="#1f1f1f">Ho Chi Minh - Viet Nam</text>
+  <g transform="translate(20,154) scale(0.750)" fill="#6c664b"><path fill-rule="evenodd" d="M7.775 3.275a.75.75 0 001.06 1.06l1.25-1.25a2 2 0 112.83 2.83l-2.5 2.5a2 2 0 01-2.83 0 .75.75 0 00-1.06 1.06 3.5 3.5 0 004.95 0l2.5-2.5a3.5 3.5 0 00-4.95-4.95l-1.25 1.25zm-4.69 9.64a2 2 0 010-2.83l2.5-2.5a2 2 0 012.83 0 .75.75 0 001.06-1.06 3.5 3.5 0 00-4.95 0l-2.5 2.5a3.5 3.5 0 004.95 4.95l1.25-1.25a.75.75 0 00-1.06-1.06l-1.25 1.25a2 2 0 01-2.83 0z"/></g>
+  <text x="40" y="164" font-size="12" fill="#1f1f1f">miti99.com</text>
+  <g transform="translate(20,174) scale(0.750)" fill="#6c664b"><path fill-rule="evenodd" d="M1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0zM8 0a8 8 0 100 16A8 8 0 008 0zm.5 4.75a.75.75 0 00-1.5 0v3.5a.75.75 0 00.471.696l2.5 1a.75.75 0 00.557-1.392L8.5 7.742V4.75z"/></g>
+  <text x="40" y="184" font-size="12" fill="#1f1f1f">Joined May 7, 2018</text>
+</svg>
