@@ -34,3 +34,8 @@ Rendered for [`tiennm99`](https://github.com/tiennm99). Every card, laid out to 
 <img src="./records.svg" alt="records" />
 </p>
 
+<p align="center">
+<img src="./recent-focus.svg" alt="recent-focus" />
+<img src="./notable-contributions.svg" alt="notable-contributions" />
+</p>
+

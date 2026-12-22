@@ -2,13 +2,55 @@
   <rect x="0.5" y="0.5" width="339" height="199" rx="6" fill="#402b23" stroke="#000000" stroke-opacity="0.00"/>
   <text x="20" y="30" font-size="15" font-weight="600" fill="#bf4a3f">Records</text>
   <text x="320" y="30" font-size="10" fill="#d9c8a9" text-anchor="end">all time</text>
-  <text x="56" y="100" font-size="28" font-weight="700" fill="#bf4a3f" text-anchor="middle">445</text>
-  <text x="56" y="122" font-size="12" fill="#d9c8a9" text-anchor="middle">Best day</text>
-  <text x="56" y="140" font-size="10" fill="#d9c8a9" text-anchor="middle">Nov 17, 2026</text>
-  <text x="169" y="100" font-size="28" font-weight="700" fill="#bf4a3f" text-anchor="middle">996</text>
-  <text x="169" y="122" font-size="12" fill="#d9c8a9" text-anchor="middle">Best week</text>
-  <text x="169" y="140" font-size="10" fill="#d9c8a9" text-anchor="middle">from Nov 16, 2026</text>
-  <text x="282" y="100" font-size="28" font-weight="700" fill="#bf4a3f" text-anchor="middle">2,978</text>
-  <text x="282" y="122" font-size="12" fill="#d9c8a9" text-anchor="middle">Best month</text>
-  <text x="282" y="140" font-size="10" fill="#d9c8a9" text-anchor="middle">Nov 2026</text>
+  <text x="56" y="70" font-size="28" font-weight="700" fill="#bf4a3f" text-anchor="middle">445</text>
+  <text x="56" y="92" font-size="12" fill="#d9c8a9" text-anchor="middle">Best day</text>
+  <text x="56" y="110" font-size="10" fill="#d9c8a9" text-anchor="middle">Nov 17, 2026</text>
+  <text x="169" y="70" font-size="28" font-weight="700" fill="#bf4a3f" text-anchor="middle">996</text>
+  <text x="169" y="92" font-size="12" fill="#d9c8a9" text-anchor="middle">Best week</text>
+  <text x="169" y="110" font-size="10" fill="#d9c8a9" text-anchor="middle">from Nov 16, 2026</text>
+  <text x="282" y="70" font-size="28" font-weight="700" fill="#bf4a3f" text-anchor="middle">2,978</text>
+  <text x="282" y="92" font-size="12" fill="#d9c8a9" text-anchor="middle">Best month</text>
+  <text x="282" y="110" font-size="10" fill="#d9c8a9" text-anchor="middle">Nov 2026</text>
+  <rect x="18" y="169.83" width="5" height="2.17" rx="1" fill="#72372e"/>
+  <rect x="24" y="168.28" width="5" height="3.72" rx="1" fill="#72372e"/>
+  <rect x="30" y="170.00" width="5" height="2.00" rx="1" fill="#72372e"/>
+  <rect x="36" y="168.90" width="5" height="3.10" rx="1" fill="#72372e"/>
+  <rect x="42" y="170.00" width="5" height="2.00" rx="1" fill="#72372e"/>
+  <rect x="48" y="168.38" width="5" height="3.62" rx="1" fill="#72372e"/>
+  <rect x="54" y="126.00" width="5" height="46.00" rx="1" fill="#bf4a3f"/>
+  <rect x="60" y="162.80" width="5" height="9.20" rx="1" fill="#72372e"/>
+  <rect x="66" y="146.88" width="5" height="25.12" rx="1" fill="#72372e"/>
+  <rect x="72" y="159.80" width="5" height="12.20" rx="1" fill="#72372e"/>
+  <rect x="78" y="165.38" width="5" height="6.62" rx="1" fill="#72372e"/>
+  <rect x="84" y="170.00" width="5" height="2.00" rx="1" fill="#72372e"/>
+  <rect x="90" y="161.15" width="5" height="10.85" rx="1" fill="#72372e"/>
+  <text x="56" y="188" font-size="10" fill="#d9c8a9" text-anchor="middle">typical day 6</text>
+  <rect x="131" y="147.38" width="5" height="24.62" rx="1" fill="#72372e"/>
+  <rect x="137" y="159.95" width="5" height="12.05" rx="1" fill="#72372e"/>
+  <rect x="143" y="167.06" width="5" height="4.94" rx="1" fill="#72372e"/>
+  <rect x="149" y="157.59" width="5" height="14.41" rx="1" fill="#72372e"/>
+  <rect x="155" y="137.78" width="5" height="34.22" rx="1" fill="#72372e"/>
+  <rect x="161" y="140.13" width="5" height="31.87" rx="1" fill="#72372e"/>
+  <rect x="167" y="158.88" width="5" height="13.12" rx="1" fill="#72372e"/>
+  <rect x="173" y="126.00" width="5" height="46.00" rx="1" fill="#bf4a3f"/>
+  <rect x="179" y="135.42" width="5" height="36.58" rx="1" fill="#72372e"/>
+  <rect x="185" y="151.77" width="5" height="20.23" rx="1" fill="#72372e"/>
+  <rect x="191" y="153.02" width="5" height="18.98" rx="1" fill="#72372e"/>
+  <rect x="197" y="154.77" width="5" height="17.23" rx="1" fill="#72372e"/>
+  <rect x="203" y="169.92" width="5" height="2.08" rx="1" fill="#72372e"/>
+  <text x="169" y="188" font-size="10" fill="#d9c8a9" text-anchor="middle">typical week 14</text>
+  <rect x="244" y="168.45" width="5" height="3.55" rx="1" fill="#72372e"/>
+  <rect x="250" y="170.00" width="5" height="2.00" rx="1" fill="#72372e"/>
+  <rect x="256" y="168.99" width="5" height="3.01" rx="1" fill="#72372e"/>
+  <rect x="262" y="162.79" width="5" height="9.21" rx="1" fill="#72372e"/>
+  <rect x="268" y="143.84" width="5" height="28.16" rx="1" fill="#72372e"/>
+  <rect x="274" y="147.61" width="5" height="24.39" rx="1" fill="#72372e"/>
+  <rect x="280" y="162.33" width="5" height="9.67" rx="1" fill="#72372e"/>
+  <rect x="286" y="155.75" width="5" height="16.25" rx="1" fill="#72372e"/>
+  <rect x="292" y="160.49" width="5" height="11.51" rx="1" fill="#72372e"/>
+  <rect x="298" y="160.26" width="5" height="11.74" rx="1" fill="#72372e"/>
+  <rect x="304" y="147.89" width="5" height="24.11" rx="1" fill="#72372e"/>
+  <rect x="310" y="126.00" width="5" height="46.00" rx="1" fill="#bf4a3f"/>
+  <rect x="316" y="152.88" width="5" height="19.12" rx="1" fill="#72372e"/>
+  <text x="282" y="188" font-size="10" fill="#d9c8a9" text-anchor="middle">typical month 26</text>
 </svg>

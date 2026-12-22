@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="340" height="200" viewBox="0 0 340 200" font-family="'Segoe UI', Ubuntu, Sans-Serif">
   <rect x="0.5" y="0.5" width="339" height="199" rx="6" fill="#20232a" stroke="#000000" stroke-opacity="0.00"/>
   <text x="20" y="30" font-size="15" font-weight="600" fill="#61dafb">Languages by Size</text>
+  <text x="320" y="30" font-size="10" fill="#ffffff" text-anchor="end">no forks</text>
   <circle cx="24" cy="51" r="4" fill="#f1e05a"/>
   <text x="34" y="55" font-size="12" fill="#ffffff">JavaScript</text>
-  <text x="175" y="55" font-size="12" font-weight="600" fill="#61dafb" text-anchor="end">39%</text>
+  <text x="175" y="55" font-size="12" font-weight="600" fill="#61dafb" text-anchor="end">40%</text>
   <circle cx="24" cy="71" r="4" fill="#00ADD8"/>
   <text x="34" y="75" font-size="12" fill="#ffffff">Go</text>
-  <text x="175" y="75" font-size="12" font-weight="600" fill="#61dafb" text-anchor="end">27%</text>
+  <text x="175" y="75" font-size="12" font-weight="600" fill="#61dafb" text-anchor="end">26%</text>
   <circle cx="24" cy="91" r="4" fill="#3572A5"/>
   <text x="34" y="95" font-size="12" fill="#ffffff">Python</text>
   <text x="175" y="95" font-size="12" font-weight="600" fill="#61dafb" text-anchor="end">17%</text>
@@ -22,11 +23,13 @@
   <circle cx="24" cy="171" r="4" fill="#61dafb"/>
   <text x="34" y="175" font-size="12" fill="#ffffff">Other</text>
   <text x="175" y="175" font-size="12" font-weight="600" fill="#61dafb" text-anchor="end">8%</text>
-  <path d="M255.00,56.00 A55.00,55.00 0 0 1 290.55,152.97 L275.68,135.42 A32.00,32.00 0 0 0 255.00,79.00 Z" fill="#f1e05a" stroke="#20232a" stroke-width="1.5"/>
-  <path d="M290.55,152.97 A55.00,55.00 0 0 1 209.36,141.69 L228.44,128.85 A32.00,32.00 0 0 0 275.68,135.42 Z" fill="#00ADD8" stroke="#20232a" stroke-width="1.5"/>
-  <path d="M209.36,141.69 A55.00,55.00 0 0 1 206.62,84.84 L226.85,95.78 A32.00,32.00 0 0 0 228.44,128.85 Z" fill="#3572A5" stroke="#20232a" stroke-width="1.5"/>
-  <path d="M206.62,84.84 A55.00,55.00 0 0 1 218.83,69.57 L233.96,86.89 A32.00,32.00 0 0 0 226.85,95.78 Z" fill="#e34c26" stroke="#20232a" stroke-width="1.5"/>
-  <path d="M218.83,69.57 A55.00,55.00 0 0 1 225.16,64.80 L237.64,84.12 A32.00,32.00 0 0 0 233.96,86.89 Z" fill="#ff3e00" stroke="#20232a" stroke-width="1.5"/>
-  <path d="M225.16,64.80 A55.00,55.00 0 0 1 229.24,62.41 L240.01,82.73 A32.00,32.00 0 0 0 237.64,84.12 Z" fill="#dea584" stroke="#20232a" stroke-width="1.5"/>
-  <path d="M229.24,62.41 A55.00,55.00 0 0 1 255.00,56.00 L255.00,79.00 A32.00,32.00 0 0 0 240.01,82.73 Z" fill="#61dafb" stroke="#20232a" stroke-width="1.5"/>
+  <path d="M255.00,54.00 A57.00,57.00 0 0 1 289.74,156.19 L278.77,141.92 A39.00,39.00 0 0 0 255.00,72.00 Z" fill="#f1e05a" stroke="#20232a" stroke-width="1.5"/>
+  <path d="M289.74,156.19 A57.00,57.00 0 0 1 207.43,142.41 L222.45,132.49 A39.00,39.00 0 0 0 278.77,141.92 Z" fill="#00ADD8" stroke="#20232a" stroke-width="1.5"/>
+  <path d="M207.43,142.41 A57.00,57.00 0 0 1 204.77,84.06 L220.63,92.57 A39.00,39.00 0 0 0 222.45,132.49 Z" fill="#3572A5" stroke="#20232a" stroke-width="1.5"/>
+  <path d="M204.77,84.06 A57.00,57.00 0 0 1 217.19,68.34 L229.13,81.81 A39.00,39.00 0 0 0 220.63,92.57 Z" fill="#e34c26" stroke="#20232a" stroke-width="1.5"/>
+  <path d="M217.19,68.34 A57.00,57.00 0 0 1 223.64,63.40 L233.54,78.43 A39.00,39.00 0 0 0 229.13,81.81 Z" fill="#ff3e00" stroke="#20232a" stroke-width="1.5"/>
+  <path d="M223.64,63.40 A57.00,57.00 0 0 1 227.80,60.91 L236.39,76.73 A39.00,39.00 0 0 0 233.54,78.43 Z" fill="#dea584" stroke="#20232a" stroke-width="1.5"/>
+  <path d="M227.80,60.91 A57.00,57.00 0 0 1 255.00,54.00 L255.00,72.00 A39.00,39.00 0 0 0 236.39,76.73 Z" fill="#61dafb" stroke="#20232a" stroke-width="1.5"/>
+  <text x="255" y="117" font-size="28" font-weight="700" fill="#61dafb" text-anchor="middle">47</text>
+  <text x="255" y="131" font-size="10" fill="#ffffff" text-anchor="middle">MB of code</text>
 </svg>

@@ -2,39 +2,32 @@
   <rect x="0.5" y="0.5" width="339" height="199" rx="6" fill="#002046" stroke="#000000" stroke-opacity="0.00"/>
   <text x="20" y="30" font-size="15" font-weight="600" fill="#ffff00">Top Repos by Commits</text>
   <text x="320" y="30" font-size="10" fill="#ffffff" text-anchor="end">public · last year</text>
-  <circle cx="24" cy="51" r="4" fill="#00ADD8"/>
-  <text x="34" y="55" font-size="12" fill="#ffffff">tiennm99bot</text>
-  <rect x="210" y="47" width="52" height="10" rx="3" fill="#ffff00" fill-opacity="0.15"/>
-  <rect x="210" y="47" width="52.00" height="10" rx="3" fill="#ffff00"/>
-  <text x="320" y="55" font-size="12" font-weight="600" fill="#ffff00" text-anchor="end">1,687</text>
-  <circle cx="24" cy="71" r="4" fill="#f1e05a"/>
-  <text x="34" y="75" font-size="12" fill="#ffffff">blog</text>
-  <rect x="210" y="67" width="52" height="10" rx="3" fill="#ffff00" fill-opacity="0.15"/>
-  <rect x="210" y="67" width="20.50" height="10" rx="3" fill="#ffff00"/>
-  <text x="320" y="75" font-size="12" font-weight="600" fill="#ffff00" text-anchor="end">665</text>
-  <circle cx="24" cy="91" r="4" fill="#f1e05a"/>
-  <text x="34" y="95" font-size="12" fill="#ffffff">ai-labs</text>
-  <rect x="210" y="87" width="52" height="10" rx="3" fill="#ffff00" fill-opacity="0.15"/>
-  <rect x="210" y="87" width="17.26" height="10" rx="3" fill="#ffff00"/>
+  <rect x="20" y="42" width="240.00" height="17" rx="3" fill="#385136"/>
+  <circle cx="29" cy="51" r="4" fill="#00ADD8"/>
+  <text x="39" y="55" font-size="12" fill="#ffffff">tiennm99bot</text>
+  <text x="320" y="55" font-size="12" font-weight="600" fill="#ffff00" text-anchor="end">1,688</text>
+  <rect x="20" y="62" width="93.41" height="17" rx="3" fill="#385136"/>
+  <circle cx="29" cy="71" r="4" fill="#f1e05a"/>
+  <text x="39" y="75" font-size="12" fill="#ffffff">blog</text>
+  <text x="320" y="75" font-size="12" font-weight="600" fill="#ffff00" text-anchor="end">657</text>
+  <rect x="20" y="82" width="79.62" height="17" rx="3" fill="#385136"/>
+  <circle cx="29" cy="91" r="4" fill="#f1e05a"/>
+  <text x="39" y="95" font-size="12" fill="#ffffff">ai-labs</text>
   <text x="320" y="95" font-size="12" font-weight="600" fill="#ffff00" text-anchor="end">560</text>
-  <circle cx="24" cy="111" r="4" fill="#f1e05a"/>
-  <text x="34" y="115" font-size="12" fill="#ffffff">composes</text>
-  <rect x="210" y="107" width="52" height="10" rx="3" fill="#ffff00" fill-opacity="0.15"/>
-  <rect x="210" y="107" width="9.65" height="10" rx="3" fill="#ffff00"/>
-  <text x="320" y="115" font-size="12" font-weight="600" fill="#ffff00" text-anchor="end">313</text>
-  <circle cx="24" cy="131" r="4" fill="#A97BFF"/>
-  <text x="34" y="135" font-size="12" fill="#ffffff">loto</text>
-  <rect x="210" y="127" width="52" height="10" rx="3" fill="#ffff00" fill-opacity="0.15"/>
-  <rect x="210" y="127" width="8.45" height="10" rx="3" fill="#ffff00"/>
-  <text x="320" y="135" font-size="12" font-weight="600" fill="#ffff00" text-anchor="end">274</text>
-  <circle cx="24" cy="151" r="4" fill="#00ADD8"/>
-  <text x="34" y="155" font-size="12" fill="#ffffff">ghglance</text>
-  <rect x="210" y="147" width="52" height="10" rx="3" fill="#ffff00" fill-opacity="0.15"/>
-  <rect x="210" y="147" width="6.13" height="10" rx="3" fill="#ffff00"/>
-  <text x="320" y="155" font-size="12" font-weight="600" fill="#ffff00" text-anchor="end">199</text>
-  <circle cx="24" cy="171" r="4" fill="#ffff00"/>
-  <text x="34" y="175" font-size="12" fill="#ffffff">tiennm99</text>
-  <rect x="210" y="167" width="52" height="10" rx="3" fill="#ffff00" fill-opacity="0.15"/>
-  <rect x="210" y="167" width="5.89" height="10" rx="3" fill="#ffff00"/>
-  <text x="320" y="175" font-size="12" font-weight="600" fill="#ffff00" text-anchor="end">191</text>
+  <rect x="20" y="102" width="38.96" height="17" rx="3" fill="#385136"/>
+  <circle cx="29" cy="111" r="4" fill="#A97BFF"/>
+  <text x="39" y="115" font-size="12" fill="#ffffff">loto</text>
+  <text x="320" y="115" font-size="12" font-weight="600" fill="#ffff00" text-anchor="end">274</text>
+  <rect x="20" y="122" width="28.44" height="17" rx="3" fill="#385136"/>
+  <circle cx="29" cy="131" r="4" fill="#00ADD8"/>
+  <text x="39" y="135" font-size="12" fill="#ffffff">ghglance</text>
+  <text x="320" y="135" font-size="12" font-weight="600" fill="#ffff00" text-anchor="end">200</text>
+  <rect x="20" y="142" width="27.16" height="17" rx="3" fill="#385136"/>
+  <circle cx="29" cy="151" r="4" fill="#ffff00"/>
+  <text x="39" y="155" font-size="12" fill="#ffffff">tiennm99</text>
+  <text x="320" y="155" font-size="12" font-weight="600" fill="#ffff00" text-anchor="end">191</text>
+  <rect x="20" y="162" width="27.01" height="17" rx="3" fill="#385136"/>
+  <circle cx="29" cy="171" r="4" fill="#dea584"/>
+  <text x="39" y="175" font-size="12" fill="#ffffff">usage-monitor</text>
+  <text x="320" y="175" font-size="12" font-weight="600" fill="#ffff00" text-anchor="end">190</text>
 </svg>
