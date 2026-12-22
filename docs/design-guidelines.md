@@ -29,7 +29,7 @@ Exactly four font sizes. Every `<text>` uses one of them, and
 | `fontTitle` | 15 | The card title, weight 600, `theme.Title` |
 | `fontBody` | 12 | Content: row labels and values, legends, list names and values, labels under a headline number, empty-state placeholders |
 | `fontNote` | 10 | The title note, axis ticks, dates, captions, detail lines, by-year row labels and totals, the unit in a donut |
-| `fontHero` | 28 | Headline numbers, weight 700, `theme.Accent` |
+| `fontHero` | 28 | Headline numbers, weight 700, `textAccent` |
 
 The title is never shrunk: when it would run into the note it is truncated
 to fit (`TestHeaderTruncatesBesideNote`). The note carries the period, the
@@ -79,7 +79,7 @@ Pair cards of the same form where one exists.
 | `Background` | Card fill + stroke around donut slices to separate colors |
 | `Stroke` + `StrokeOpacity` | Card outline |
 | `Muted` | Axis lines and axis ticks, by-year row labels, icons, empty punch-card slots, the "Other" donut slice, empty-state placeholders. Never data: on several light themes it is too faint at 10 px |
-| `Accent` | Bars, dots, values, headline numbers, fallback slice color |
+| `Accent` | Bars, chart dots, fallback slice color, and through `textAccent` the printed values and headline numbers |
 
 Cards MUST NOT hardcode colors outside these fields. If a new visual needs a shade, pick the closest existing field or a `mixHex` blend of two — don't extend the schema without a strong reason.
 
@@ -91,7 +91,8 @@ place on every card.
 ### Icon rows (`writeIconRows`: profile)
 
 One Octicon (scaled to 12 px, `theme.Muted`) at x=20 and a `fontBody` label
-in `theme.Text` at x=40, truncated at 40 runes. Rows are 20 px apart from the
+in `theme.Text` at x=40, cut at the width of 40 Latin characters (about 24
+CJK ones). Rows are 20 px apart from the
 baseline the caller passes. The profile lists the filled-in fields (company,
 location, website), then the join date (`Joined May 7, 2018`), centred under
 its headline numbers: four rows start at y=124, and each missing row moves
@@ -138,9 +139,9 @@ Either way a number never outgrows its column.
 | Row spacing | 20 px; first baseline y=55 on the full-height lists (up to 7 rows) |
 | Bar | Behind the name: from x=20, 17 px tall, top 13 px above the baseline, up to 240 px wide, scaled to the list's largest value; at least 17 px beside a dot, so it ends past the dot, and 4 without |
 | Bar fill | `barRowTint`: 22 % accent in the background. Where that would leave the name below 4.5:1, or on a low-contrast palette below 85 % of its contrast on the background (and 3:1), the share drops 1 % at a time, down to 8 % at most. Translucent backgrounds keep 22 % |
-| Dot | r=4 at x=29, language colour; outside PRs draws none, since its dots would all share the accent |
+| Dot | r=4 at x=29, language colour, or a `theme.Muted` ring of the same size for a repo with no language (`writeRepoDot`), since any filled colour could read as one; outside PRs draws none, since its dots would all share the accent |
 | Name | `fontBody`, `theme.Text`, from x=39 truncated at 30 runes with a dot, from x=26 at 32 runes without, so it ends before x=260, where the longest bar does |
-| Value | `fontBody` weight 600, `theme.Accent`, right-aligned at x=320, at most 8 characters; star counts compact from 1,000 (`1.2k ★`) |
+| Value | `fontBody` weight 600, `textAccent`, right-aligned at x=320, at most 8 characters; star counts compact from 1,000 (`1.2k ★`) |
 
 Both top lists show public repos only, so every name is one a visitor can
 open; repos of orgs whose membership the user keeps private are left out.
@@ -164,10 +165,10 @@ centred in the body (x=170, y=119).
 | --- | --- |
 | Donut centre | `(255, 111)`, level with the legend's middle |
 | Radii | outer 57, inner 39 |
-| Hole | The total behind the percentages: a `fontHero` value in `theme.Accent` at y=117 (at most 4 characters) over its `fontNote` unit in `theme.Text` at y=131. Code size in decimal units (`24` / `MB of code`), or `compactInt` commits (`8.7k` / `commits`). Empty when the total is 0 |
+| Hole | The total behind the percentages: a `fontHero` value in `textAccent` at y=117 (at most 4 characters) over its `fontNote` unit in `theme.Text` at y=131. Code size in decimal units (`24` / `MB of code`), or `compactInt` commits (`8.7k` / `commits`). Empty when the total is 0 |
 | Entries | 7 rows max, "Other" inclusive (6 named + "Other" when there is a tail) |
 | Slice stroke | `theme.Background`, 1.5 px |
-| Legend | From (20, 55), 20 px rows: an 8 px circle in the language colour (like the repo dots), the name in `theme.Text` from x=34 truncated at 14 runes, and the bold `theme.Accent` percentage right-aligned at x=175 |
+| Legend | From (20, 55), 20 px rows: an 8 px circle in the language colour (like the repo dots), the name in `theme.Text` from x=34 truncated at 14 runes, and the bold `textAccent` percentage right-aligned at x=175 |
 
 Language colors come from linguist via GraphQL. Missing colors fall back to `theme.Accent`; the folded "Other" slice uses `theme.Muted`, since the accent can match a real language's colour. Percentages are whole numbers; a nonzero share below 1 % prints `<1%`.
 
@@ -200,7 +201,7 @@ The year total is in the title note, not beside the grid.
 
 ### Punch card
 
-Weekday × hour dots from (42, 48), 12 px across and 17 px down; dot area
+Weekday × hour dots from (48, 48), 11.6 px across and 17 px down; dot area
 scales with the slot's commit count, and its shade is
 `mixHex(Background, Accent, r)` for `r` = 0.4, 0.6, 0.8, 1 by the quartile of
 the active slots' counts; the busiest slot always gets the full accent. Empty
@@ -237,7 +238,7 @@ the middle unless it is near either end of the series.
 | Metric | Value |
 | --- | --- |
 | Rows | Up to 7 public repos at y=55, 20 px apart, by commits in the last 12 weeks; private repos and repos of hidden orgs are left out |
-| Name | Language dot r=4 at x=24, name from x=34 truncated at 20 runes |
+| Name | Language dot at x=24, drawn as in the bar rows; name from x=34 truncated at 20 runes |
 | Bars | 12 weekly bars, oldest first, 6 px wide every 7 px from x=186, standing on the baseline. Each row scales to its own busiest week (12 px); a week with none gets a 1 px stub in `mixHex(Background, Accent, 0.25)` |
 | Total | Right-aligned at x=320 through `heroInt`: in full below 100,000 and compact from there, because a longer number would run into the bars. A `+` follows when the commit sample ended inside the 12 weeks (`500+`) |
 
@@ -262,7 +263,7 @@ Every card MUST render entirely inside the 340 × 200 frame **for every profile 
 
 - **Reserve columns.** When a card has `N` equal-width columns, treat `340 / N` as the hard limit for each column's widest element.
 - **Right-aligned values** end at x=320 with nothing to their right.
-- **Long strings get truncated, not wrapped**, with the rune-aware `truncate()` in `svg.go`: profile rows at 40, list names at 30 (32 without a dot, 20 on recent-focus), legend names at 14, the title at whatever fits beside its note.
+- **Long strings get truncated, not wrapped.** Free text (the title, the profile rows) goes through `truncateWidth()`, which counts CJK characters and emoji as 1 em and the rest as 0.6 em. Repo and language names go through `truncate()`, which counts runes: list names at 30 (32 without a dot, 20 on recent-focus), legend names at 14.
 - **Variable-count grids** (heatmap 7×N, by-year N rows, streak N bars) compute their geometry from the space they have.
 - **Tick labels** that would land near the right edge are skipped.
 - **New text uses one of the four font sizes.** A new element that does not fit at its size needs a layout change, not a fifth size.
@@ -286,6 +287,6 @@ The `demo/<theme>/` gallery auto-regenerates on every push to `main`; use the la
 
 ## Accessibility
 
-- Contrast is the theme author's responsibility — we don't validate at runtime. Within a palette, data goes in `Text`, not `Muted` (see the role table).
-- Tooltips (`<title>`) on heatmap cells, by-year cells and bars, and punch-card dots let screen readers announce counts.
+- Printed numbers keep 4.5:1 on every opaque background: `textAccent` darkens or lightens the accent just enough where the palette's own is too faint (`github`'s `#40c463` prints as about `#2c8744`). Shapes keep the plain accent, and the other palette colours are used as they are. Data goes in `Text`, not `Muted` (see the role table).
+- A README embeds a card with `<img>`, so a screen reader gets only its `alt`: describe what the card shows, not its file name. The `<title>` tooltips on heatmap cells, by-year cells and bars, and punch-card dots work only when the SVG is opened on its own.
 - No motion, no `<animate>` elements — profile READMEs render statically.

@@ -1,6 +1,8 @@
 package card
 
 import (
+	"fmt"
+	"html"
 	"math"
 	"os"
 	"path/filepath"
@@ -335,6 +337,7 @@ func TestCardsFitFrame(t *testing.T) {
 		{"empty", &github.Profile{}},
 		{"tiny", tinyProfile()},
 		{"adversarial", adversarialProfile()},
+		{"wide characters", wideProfile()},
 	}
 	for _, id := range []string{"dracula", "github"} {
 		th, ok := theme.Lookup(id)
@@ -402,7 +405,8 @@ func assertInFrame(t *testing.T, name, svg string) {
 	// actually extends outward from it. Right-anchored axis labels are the
 	// classic overflow trap — the attr x stays inside the frame while the
 	// rendered digits spill past x=0. Estimate width conservatively
-	// (0.6 × font-size per char; Segoe UI avg is ~0.55).
+	// (0.6 × font-size per Latin char, where Segoe UI averages ~0.55, and 1 ×
+	// for CJK and emoji).
 	for _, m := range textBlock.FindAllStringSubmatch(svg, -1) {
 		attrs := m[1]
 		text := m[2]
@@ -426,7 +430,7 @@ func assertInFrame(t *testing.T, name, svg string) {
 			}
 		}
 
-		width := float64(runeLen(text)) * fontSize * 0.6
+		width := textWidth(html.UnescapeString(text), 1) * fontSize
 		var left, right float64
 		switch anchor {
 		case "end":
@@ -485,6 +489,92 @@ func runeLen(s string) int {
 		n++
 	}
 	return n
+}
+
+// wideProfile has the free-text fields in CJK, whose characters are almost
+// twice as wide as Latin ones.
+func wideProfile() *github.Profile {
+	p := tinyProfile()
+	p.Login = "yamada-taro-dev"
+	p.Name = strings.Repeat("山田太郎", 8)
+	p.Company = strings.Repeat("株式会社", 10)
+	p.Location = "東京 🗼 " + strings.Repeat("日本", 20)
+	return p
+}
+
+// TestWideTitleClearsNote keeps a CJK display name off the login beside it.
+func TestWideTitleClearsNote(t *testing.T) {
+	p := wideProfile()
+	out := renderCard(t, profileCard{}, p)
+	title := textBlock.FindStringSubmatch(out)[2]
+	if !strings.HasSuffix(title, "…") {
+		t.Errorf("title %q is not truncated", title)
+	}
+	titleEnd := cardInset + textWidth(title, fontTitle)
+	noteStart := cardW - cardInset - textWidth("@"+p.Login, fontNote)
+	if titleEnd > noteStart {
+		t.Errorf("title ends at %.1f, past the note's start at %.1f", titleEnd, noteStart)
+	}
+}
+
+// TestWideCharactersCountOneEm pins the estimate itself, which the layout
+// tests above measure with.
+func TestWideCharactersCountOneEm(t *testing.T) {
+	for _, s := range []string{"山田", "한국", "🗼🎉", "⭐✨"} {
+		if got := textWidth(s, 10); got != 20 {
+			t.Errorf("textWidth(%q, 10) = %v, want 20", s, got)
+		}
+	}
+	// 23 wide characters take 276 of the 288 px and the ellipsis 7.2.
+	if got, want := truncateWidth(strings.Repeat("山", 30), 288, 12), strings.Repeat("山", 23)+"…"; got != want {
+		t.Errorf("truncateWidth = %q, want %q", got, want)
+	}
+}
+
+// TestTruncateWidthMatchesTruncateOnLatin keeps Latin text cut where the
+// character limits put it.
+func TestTruncateWidthMatchesTruncateOnLatin(t *testing.T) {
+	for n := 1; n <= 60; n++ {
+		s := strings.Repeat("x", n)
+		if got, want := truncateWidth(s, rowMaxText*fontBody*charWidth, fontBody), truncate(s, rowMaxText); got != want {
+			t.Errorf("%d characters: truncateWidth = %q, truncate = %q", n, got, want)
+		}
+	}
+}
+
+// TestTextAccentReadable keeps printed numbers at 4.5:1 on every opaque
+// theme, without touching an accent that already reads.
+func TestTextAccentReadable(t *testing.T) {
+	for _, id := range theme.IDs() {
+		th, _ := theme.Lookup(id)
+		got := textAccent(th)
+		_, _, _, a, ok := parseHex(th.Background)
+		opaque := ok && a == 255
+		if opaque && contrastOn(th.Background, got, th.Background) < 4.5 {
+			t.Errorf("%s: %s on %s is %.2f:1", id, got, th.Background, contrastOn(th.Background, got, th.Background))
+		}
+		if (!opaque || contrastOn(th.Background, th.Accent, th.Background) >= 4.5) && got != th.Accent {
+			t.Errorf("%s: accent %s changed to %s without need", id, th.Accent, got)
+		}
+	}
+}
+
+// TestRepoWithoutLanguageGetsRing covers both lists that print language dots.
+func TestRepoWithoutLanguageGetsRing(t *testing.T) {
+	th, _ := theme.Lookup("dracula")
+	ring := func(cx int) string {
+		return fmt.Sprintf(`<circle cx="%d" cy="51" r="3.25" fill="none" stroke="%s" stroke-width="1.5"/>`, cx, th.Muted)
+	}
+	var b strings.Builder
+	writeBarRows(&b, []barRow{{name: "docs", value: 1, label: "1"}}, 55, true, th)
+	if !strings.Contains(b.String(), ring(barRowDotX)) {
+		t.Errorf("bar row: no ring in\n%s", b.String())
+	}
+	r := recentRepo("me", "docs", 1)
+	r.Repo.PrimaryColor = ""
+	if out := renderCard(t, recentFocusCard{}, &github.Profile{Login: "me", RecentRepos: []github.RecentRepo{r}}); !strings.Contains(out, ring(24)) {
+		t.Errorf("recent focus: no ring in\n%s", out)
+	}
 }
 
 // adversarialProfile exercises every card against the worst-case inputs a
@@ -1286,8 +1376,12 @@ func TestProfileHeroes(t *testing.T) {
 		}
 	}
 	cols := buildProfileHeroes(&github.Profile{RepoCount: 1, Followers: 99_999})
-	if want := []hero{{"1", "Repos", ""}, {"99,999", "Followers", ""}}; !slices.Equal(cols, want) {
+	if want := []hero{{"1", "Repo", ""}, {"99,999", "Followers", ""}}; !slices.Equal(cols, want) {
 		t.Errorf("no creation date: heroes = %+v, want %+v", cols, want)
+	}
+	cols = buildProfileHeroes(&github.Profile{RepoCount: 0, Followers: 1})
+	if want := []hero{{"0", "Repos", ""}, {"1", "Follower", ""}}; !slices.Equal(cols, want) {
+		t.Errorf("one follower: heroes = %+v, want %+v", cols, want)
 	}
 }
 

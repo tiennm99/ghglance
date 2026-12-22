@@ -72,7 +72,9 @@ func TestRecentFocusGeometry(t *testing.T) {
 	th, _ := theme.Lookup("dracula")
 	small := recentRepo("me", "small", 0)
 	small.Weeks, small.Total = [12]int{0: 2, 11: 4}, 6
-	out := renderCard(t, recentFocusCard{}, &github.Profile{Login: "me", RecentRepos: []github.RecentRepo{recentRepo("me", "big", 400), small}})
+	big := recentRepo("me", "big", 400)
+	big.Repo.PrimaryColor = "#00ADD8"
+	out := renderCard(t, recentFocusCard{}, &github.Profile{Login: "me", RecentRepos: []github.RecentRepo{big, small}})
 
 	quiet := mixHex(th.Background, th.Accent, 0.25)
 	var want []svgRect
@@ -91,7 +93,7 @@ func TestRecentFocusGeometry(t *testing.T) {
 	if got := parseRects(out)[1:]; !slices.Equal(got, want) { // [0] is the frame
 		t.Errorf("bars = %+v, want %+v", got, want)
 	}
-	for _, s := range []string{`<circle cx="24" cy="51" r="4"`, `<text x="34" y="75" `, `<text x="320" y="75" `} {
+	for _, s := range []string{`<circle cx="24" cy="51" r="4" fill="#00ADD8"/>`, `<text x="34" y="75" `, `<text x="320" y="75" `} {
 		if !strings.Contains(out, s) {
 			t.Errorf("missing %q", s)
 		}

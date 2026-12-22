@@ -12,7 +12,7 @@ import (
 // value with an optional colored dot and the name printed over it, and the
 // value on the right.
 type barRow struct {
-	color string // dot color; empty falls back to the accent
+	color string // dot color; empty draws a hollow dot
 	name  string
 	value int
 	label string // printed value, e.g. "42 ★"
@@ -85,6 +85,38 @@ func luminanceOn(bg, c string) float64 {
 	return 0.2126*lin(r, br) + 0.7152*lin(g, bg8) + 0.0722*lin(b, bb)
 }
 
+// textAccent is the accent for text: the accent itself where it reads at
+// 4.5:1 on the background, otherwise the accent mixed toward black or white
+// until it does. Several light palettes have an accent made for shapes, too
+// faint for a 12 px value. A translucent background keeps the accent: what
+// shows through it is unknown.
+func textAccent(t theme.Theme) string {
+	if _, _, _, a, ok := parseHex(t.Background); !ok || a < 255 {
+		return t.Accent
+	}
+	to := "#ffffff"
+	if luminanceOn(t.Background, t.Background) > 0.18 { // black contrasts more from here up
+		to = "#000000"
+	}
+	c := t.Accent
+	for pct := 1; pct <= 100 && contrastOn(t.Background, c, t.Background) < 4.5; pct++ {
+		c = mixHex(t.Accent, to, float64(pct)/100)
+	}
+	return c
+}
+
+// writeRepoDot draws a repo's language dot. A repo with no language gets a
+// ring of the same size, since any filled color could read as a language.
+func writeRepoDot(b *strings.Builder, cx, cy int, color string, t theme.Theme) {
+	if color == "" {
+		fmt.Fprintf(b, `
+  <circle cx="%d" cy="%d" r="3.25" fill="none" stroke="%s" stroke-width="1.5"/>`, cx, cy, t.Muted)
+		return
+	}
+	fmt.Fprintf(b, `
+  <circle cx="%d" cy="%d" r="4" fill="%s"/>`, cx, cy, color)
+}
+
 // writeBarRows draws rows starting at baseline y0, one every barRowDY px.
 // withDots draws each row's language dot; a list whose dots would all share
 // one color passes false, and its names start where the dot would sit.
@@ -107,16 +139,14 @@ func writeBarRows(b *strings.Builder, rows []barRow, y0 int, withDots bool, t th
 
 		nameX, nameMax := barRowNameXNoDots, barRowNameMaxNoDots
 		if withDots {
-			fmt.Fprintf(b, `
-  <circle cx="%d" cy="%d" r="4" fill="%s"/>`,
-				barRowDotX, y-4, colorOrAccent(r.color, t.Accent))
+			writeRepoDot(b, barRowDotX, y-4, r.color, t)
 			nameX, nameMax = barRowNameX, barRowNameMax
 		}
 		fmt.Fprintf(b, `
   <text x="%d" y="%d" font-size="%d" fill="%s">%s</text>
   <text x="%d" y="%d" font-size="%d" font-weight="600" fill="%s" text-anchor="end">%s</text>`,
 			nameX, y, fontBody, t.Text, escapeXML(truncate(r.name, nameMax)),
-			barRowValueX, y, fontBody, t.Accent, escapeXML(r.label))
+			barRowValueX, y, fontBody, textAccent(t), escapeXML(r.label))
 	}
 }
 

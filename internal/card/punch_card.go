@@ -19,9 +19,9 @@ func (punchCard) Filename() string { return "punch-card.svg" }
 // day and hour stays visible.
 func (punchCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	const (
-		leftPad = 42
+		leftPad = 48
 		topPad  = 48
-		pitchX  = 12
+		pitchX  = 11.6
 		pitchY  = 17
 		maxR    = 5.5
 	)
@@ -63,23 +63,23 @@ func (punchCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
   <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="end">%s</text>`,
 			leftPad-8, cy+4, fontNote, t.Muted, weekdayShort[day])
 		for h := 0; h < 24; h++ {
-			cx := leftPad + h*pitchX
+			cx := leftPad + float64(h)*pitchX
 			n := p.PunchCard[day][h]
 			if n == 0 {
 				fmt.Fprintf(&b, `
-  <circle cx="%d" cy="%d" r="1" fill="%s" fill-opacity="0.35"/>`, cx, cy, t.Muted)
+  <circle cx="%.1f" cy="%d" r="1" fill="%s" fill-opacity="0.35"/>`, cx, cy, t.Muted)
 				continue
 			}
 			r := math.Max(1.5, maxR*math.Sqrt(float64(n)/float64(maxCount)))
 			fmt.Fprintf(&b, `
-  <circle cx="%d" cy="%d" r="%.2f" fill="%s"><title>%s %02d:00 — %d</title></circle>`,
+  <circle cx="%.1f" cy="%d" r="%.2f" fill="%s"><title>%s %02d:00 — %d</title></circle>`,
 				cx, cy, r, shades[bucketFor(n, limits)], weekdayShort[day], h, n)
 		}
 	}
 	for h := 0; h < 24; h += 3 {
 		fmt.Fprintf(&b, `
-  <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="middle">%d</text>`,
-			leftPad+h*pitchX, topPad+7*pitchY+2, fontNote, t.Muted, h)
+  <text x="%.1f" y="%d" font-size="%d" fill="%s" text-anchor="middle">%d</text>`,
+			leftPad+float64(h)*pitchX, topPad+7*pitchY+2, fontNote, t.Muted, h)
 	}
 	fmt.Fprintf(&b, `
   <text x="170" y="190" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,

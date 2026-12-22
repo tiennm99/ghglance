@@ -59,7 +59,7 @@ func buildProfileHeroes(p *github.Profile) []hero {
 		n, unit := accountAge(p.CreatedAt)
 		cols = append(cols, countHero(n, plural(n, unit)))
 	}
-	return append(cols, countHero(p.RepoCount, "Repos"), countHero(p.Followers, "Followers"))
+	return append(cols, countHero(p.RepoCount, plural(p.RepoCount, "Repo")), countHero(p.Followers, plural(p.Followers, "Follower")))
 }
 
 // countHero prints the exact figure underneath when the headline number had

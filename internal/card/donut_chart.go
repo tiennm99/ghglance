@@ -52,7 +52,7 @@ func renderDonutCard(title, note string, stats []github.LangStat, hole donutHole
   <text x="%d" y="%d" font-size="%d" font-weight="600" fill="%s" text-anchor="end">%s</text>`,
 			legendX+4, y-4, colorOrAccent(s.Color, t.Accent),
 			legendX+14, y, fontBody, t.Text, escapeXML(truncate(s.Name, 14)),
-			legendPctX, y, fontBody, t.Accent, pctLabel(pct))
+			legendPctX, y, fontBody, textAccent(t), pctLabel(pct))
 	}
 
 	// Donut slices. The single-slice case is a stroked circle because an SVG
@@ -90,7 +90,7 @@ func renderDonutCard(title, note string, stats []github.LangStat, hole donutHole
 		fmt.Fprintf(&b, `
   <text x="%d" y="%d" font-size="%d" font-weight="700" fill="%s" text-anchor="middle">%s</text>
   <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
-			cx, cy+6, fontHero, t.Accent, escapeXML(hole.value),
+			cx, cy+6, fontHero, textAccent(t), escapeXML(hole.value),
 			cx, cy+20, fontNote, t.Text, escapeXML(hole.unit))
 	}
 

@@ -2,9 +2,7 @@ package card
 
 import (
 	"fmt"
-	"math"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/tiennm99/ghglance/v3/internal/theme"
 )
@@ -24,9 +22,8 @@ func escapeXML(s string) string {
 
 // truncate returns s clamped to at most n runes, appending "…" when the
 // input was longer. Operates on runes so multi-byte strings (emoji, CJK)
-// don't split mid-codepoint. Used by every row-style card to make sure a
-// pathological name / company / location can't push the card's right edge
-// out past the 340 px frame.
+// don't split mid-codepoint. For repo and language names, which are Latin;
+// free text goes through truncateWidth.
 func truncate(s string, n int) string {
 	r := []rune(s)
 	if len(r) <= n {
@@ -94,7 +91,43 @@ const (
 
 // textWidth estimates the rendered width of s at size px.
 func textWidth(s string, size int) float64 {
-	return float64(utf8.RuneCountInString(s)) * float64(size) * charWidth
+	w := 0.0
+	for _, r := range s {
+		w += runeWidth(r)
+	}
+	return w * float64(size)
+}
+
+// runeWidth is a rune's estimated width in em: 1 for East Asian wide
+// characters and emoji, charWidth for the rest.
+func runeWidth(r rune) float64 {
+	switch {
+	case r >= 0x231a && r <= 0x231b, r >= 0x23e9 && r <= 0x23f3, r >= 0x2600 && r <= 0x27bf,
+		r >= 0x2b1b && r <= 0x2b1c, r == 0x2b50, r == 0x2b55,
+		r >= 0x1100 && r <= 0x115f, r >= 0x2e80 && r <= 0xa4cf, r >= 0xac00 && r <= 0xd7a3,
+		r >= 0xf900 && r <= 0xfaff, r >= 0xfe30 && r <= 0xfe6f, r >= 0xff00 && r <= 0xff60,
+		r >= 0xffe0 && r <= 0xffe6, r >= 0x1f000 && r <= 0x1faff, r >= 0x20000 && r <= 0x3fffd:
+		return 1
+	}
+	return charWidth
+}
+
+// truncateWidth cuts s, with an ellipsis, so its estimated width at size px
+// fits maxPx. Free text such as a display name goes through it rather than
+// truncate, since a CJK character is almost twice as wide as a Latin one.
+func truncateWidth(s string, maxPx float64, size int) string {
+	const slack = 0.01 // float rounding on a string that fits exactly
+	if textWidth(s, size) <= maxPx+slack {
+		return s
+	}
+	w := charWidth * float64(size) // the ellipsis
+	for i, r := range s {
+		w += runeWidth(r) * float64(size)
+		if w > maxPx+slack {
+			return strings.TrimRight(s[:i], ".") + "…"
+		}
+	}
+	return s
 }
 
 // header opens the SVG, draws the frame, the title on the left and an
@@ -107,14 +140,14 @@ func header(t theme.Theme, title, note string) string {
 	if note != "" {
 		budget -= textWidth(note, fontNote) + 12
 	}
-	maxChars := int(math.Floor(budget / (fontTitle * charWidth)))
+	title = truncateWidth(title, budget, fontTitle)
 	var b strings.Builder
 	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" font-family="'Segoe UI', Ubuntu, Sans-Serif">
   <rect x="0.5" y="0.5" width="%d" height="%d" rx="6" fill="%s" stroke="%s" stroke-opacity="%.2f"/>
   <text x="%d" y="%d" font-size="%d" font-weight="600" fill="%s">%s</text>`,
 		cardW, cardH, cardW, cardH,
 		cardW-1, cardH-1, t.Background, t.Stroke, t.StrokeOpacity,
-		cardInset, titleY, fontTitle, t.Title, escapeXML(truncate(title, maxChars)))
+		cardInset, titleY, fontTitle, t.Title, escapeXML(title))
 	if note != "" {
 		fmt.Fprintf(&b, `
   <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="end">%s</text>`,
@@ -133,7 +166,7 @@ type iconRow struct {
 const (
 	rowDY      = 20
 	rowIconSz  = 12
-	rowMaxText = 40 // label characters before truncation
+	rowMaxText = 40 // Latin characters a label has room for
 )
 
 // writeIconRows draws rows starting at baseline y0, one every rowDY px.
@@ -145,7 +178,7 @@ func writeIconRows(b *strings.Builder, rows []iconRow, y0 int, t theme.Theme) {
   <g transform="translate(%d,%d) scale(%.3f)" fill="%s">%s</g>
   <text x="%d" y="%d" font-size="%d" fill="%s">%s</text>`,
 			cardInset, y-rowIconSz+2, scale, t.Muted, r.icon,
-			cardInset+rowIconSz+8, y, fontBody, t.Text, escapeXML(truncate(r.label, rowMaxText)))
+			cardInset+rowIconSz+8, y, fontBody, t.Text, escapeXML(truncateWidth(r.label, rowMaxText*fontBody*charWidth, fontBody)))
 	}
 }
 
@@ -174,7 +207,7 @@ func writeHeroes(b *strings.Builder, cols []hero, y int, t theme.Theme) {
 		fmt.Fprintf(b, `
   <text x="%d" y="%d" font-size="%d" font-weight="700" fill="%s" text-anchor="middle">%s</text>
   <text x="%d" y="%d" font-size="%d" fill="%s" text-anchor="middle">%s</text>`,
-			cx, y, fontHero, t.Accent, escapeXML(c.value),
+			cx, y, fontHero, textAccent(t), escapeXML(c.value),
 			cx, y+22, fontBody, t.Text, escapeXML(c.label))
 		if c.detail != "" {
 			fmt.Fprintf(b, `

@@ -52,10 +52,9 @@ func (recentFocusCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	quiet := mixHex(t.Background, t.Accent, 0.25)
 	for i, r := range repos {
 		y := 55 + i*barRowDY
+		writeRepoDot(&b, 24, y-4, r.Repo.PrimaryColor, t)
 		fmt.Fprintf(&b, `
-  <circle cx="24" cy="%d" r="4" fill="%s"/>
   <text x="%d" y="%d" font-size="%d" fill="%s">%s</text>`,
-			y-4, colorOrAccent(r.Repo.PrimaryColor, t.Accent),
 			recentNameX, y, fontBody, t.Text, escapeXML(truncate(repoDisplayName(r.Repo, p), recentNameMax)))
 
 		peak := 1
@@ -74,7 +73,7 @@ func (recentFocusCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 
 		fmt.Fprintf(&b, `
   <text x="%d" y="%d" font-size="%d" font-weight="600" fill="%s" text-anchor="end">%s</text>`,
-			barRowValueX, y, fontBody, t.Accent, recentTotalLabel(r))
+			barRowValueX, y, fontBody, textAccent(t), recentTotalLabel(r))
 	}
 	b.WriteString(footer)
 	return []byte(b.String()), nil
