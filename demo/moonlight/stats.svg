@@ -2,12 +2,12 @@
   <rect x="0.5" y="0.5" width="339" height="199" rx="6" fill="#222436" stroke="#222436" stroke-opacity="1.00"/>
   <text x="20" y="30" font-size="15" font-weight="600" fill="#ff757f">Stats</text>
   <text x="320" y="30" font-size="10" fill="#f8f8f8" text-anchor="end">all time</text>
-  <text x="56" y="66" font-size="28" font-weight="700" fill="#ff757f" text-anchor="middle">16,812</text>
+  <text x="56" y="66" font-size="28" font-weight="700" fill="#ff757f" text-anchor="middle">16,838</text>
   <text x="56" y="88" font-size="12" fill="#f8f8f8" text-anchor="middle">Contributions</text>
-  <text x="56" y="106" font-size="10" fill="#f8f8f8" text-anchor="middle">13,233 last year</text>
-  <text x="169" y="66" font-size="28" font-weight="700" fill="#ff757f" text-anchor="middle">16,121</text>
+  <text x="56" y="106" font-size="10" fill="#f8f8f8" text-anchor="middle">13,259 last year</text>
+  <text x="169" y="66" font-size="28" font-weight="700" fill="#ff757f" text-anchor="middle">16,147</text>
   <text x="169" y="88" font-size="12" fill="#f8f8f8" text-anchor="middle">Commits</text>
-  <text x="169" y="106" font-size="10" fill="#f8f8f8" text-anchor="middle">12,725 last year</text>
+  <text x="169" y="106" font-size="10" fill="#f8f8f8" text-anchor="middle">12,751 last year</text>
   <text x="282" y="66" font-size="28" font-weight="700" fill="#ff757f" text-anchor="middle">353</text>
   <text x="282" y="88" font-size="12" fill="#f8f8f8" text-anchor="middle">PRs</text>
   <text x="282" y="106" font-size="10" fill="#f8f8f8" text-anchor="middle">294 last year</text>

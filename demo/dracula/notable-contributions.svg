@@ -6,7 +6,7 @@
   <circle cx="29" cy="51" r="4" fill="#89e051"/>
   <text x="39" y="55" font-size="12" fill="#ffb86c">ohmyzsh/ohmyzsh</text>
   <text x="320" y="55" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">191k ★</text>
-  <rect x="20" y="62" width="113.83" height="17" rx="3" fill="#484160"/>
+  <rect x="20" y="62" width="113.84" height="17" rx="3" fill="#484160"/>
   <circle cx="29" cy="71" r="4" fill="#00ADD8"/>
   <text x="39" y="75" font-size="12" fill="#ffb86c">gohugoio/hugo</text>
   <text x="320" y="75" font-size="12" font-weight="600" fill="#bd93f9" text-anchor="end">91k ★</text>

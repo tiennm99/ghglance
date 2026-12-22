@@ -2,20 +2,20 @@
   <rect x="0.5" y="0.5" width="339" height="199" rx="6" fill="#151a28" stroke="#000000" stroke-opacity="0.00"/>
   <text x="20" y="30" font-size="15" font-weight="600" fill="#8957b2">Outside PRs</text>
   <text x="320" y="30" font-size="10" fill="#92d534" text-anchor="end">last year</text>
-  <text x="56" y="70" font-size="28" font-weight="700" fill="#8957b2" text-anchor="middle">56</text>
+  <text x="56" y="70" font-size="28" font-weight="700" fill="#9b71be" text-anchor="middle">56</text>
   <text x="56" y="92" font-size="12" fill="#92d534" text-anchor="middle">Merged</text>
-  <text x="169" y="70" font-size="28" font-weight="700" fill="#8957b2" text-anchor="middle">78%</text>
+  <text x="169" y="70" font-size="28" font-weight="700" fill="#9b71be" text-anchor="middle">78%</text>
   <text x="169" y="92" font-size="12" fill="#92d534" text-anchor="middle">Merge rate</text>
   <text x="169" y="110" font-size="10" fill="#92d534" text-anchor="middle">56 of 72</text>
-  <text x="282" y="70" font-size="28" font-weight="700" fill="#8957b2" text-anchor="middle">17</text>
+  <text x="282" y="70" font-size="28" font-weight="700" fill="#9b71be" text-anchor="middle">17</text>
   <text x="282" y="92" font-size="12" fill="#92d534" text-anchor="middle">Repos</text>
   <rect x="20" y="119" width="240.00" height="17" rx="3" fill="#2e2746"/>
   <text x="26" y="132" font-size="12" fill="#92d534">zfoo-project/zfoo</text>
-  <text x="320" y="132" font-size="12" font-weight="600" fill="#8957b2" text-anchor="end">13</text>
+  <text x="320" y="132" font-size="12" font-weight="600" fill="#9b71be" text-anchor="end">13</text>
   <rect x="20" y="139" width="147.69" height="17" rx="3" fill="#2e2746"/>
   <text x="26" y="152" font-size="12" fill="#92d534">imfing/hextra</text>
-  <text x="320" y="152" font-size="12" font-weight="600" fill="#8957b2" text-anchor="end">8</text>
+  <text x="320" y="152" font-size="12" font-weight="600" fill="#9b71be" text-anchor="end">8</text>
   <rect x="20" y="159" width="110.77" height="17" rx="3" fill="#2e2746"/>
   <text x="26" y="172" font-size="12" fill="#92d534">datafaker-net/datafaker</text>
-  <text x="320" y="172" font-size="12" font-weight="600" fill="#8957b2" text-anchor="end">6</text>
+  <text x="320" y="172" font-size="12" font-weight="600" fill="#9b71be" text-anchor="end">6</text>
 </svg>

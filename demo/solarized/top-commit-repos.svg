@@ -5,29 +5,29 @@
   <rect x="20" y="42" width="240.00" height="17" rx="3" fill="#e9e7be"/>
   <circle cx="29" cy="51" r="4" fill="#00ADD8"/>
   <text x="39" y="55" font-size="12" fill="#586e75">tiennm99bot</text>
-  <text x="320" y="55" font-size="12" font-weight="600" fill="#859900" text-anchor="end">1,688</text>
+  <text x="320" y="55" font-size="12" font-weight="600" fill="#697800" text-anchor="end">1,688</text>
   <rect x="20" y="62" width="93.41" height="17" rx="3" fill="#e9e7be"/>
   <circle cx="29" cy="71" r="4" fill="#f1e05a"/>
   <text x="39" y="75" font-size="12" fill="#586e75">blog</text>
-  <text x="320" y="75" font-size="12" font-weight="600" fill="#859900" text-anchor="end">657</text>
+  <text x="320" y="75" font-size="12" font-weight="600" fill="#697800" text-anchor="end">657</text>
   <rect x="20" y="82" width="79.62" height="17" rx="3" fill="#e9e7be"/>
   <circle cx="29" cy="91" r="4" fill="#f1e05a"/>
   <text x="39" y="95" font-size="12" fill="#586e75">ai-labs</text>
-  <text x="320" y="95" font-size="12" font-weight="600" fill="#859900" text-anchor="end">560</text>
+  <text x="320" y="95" font-size="12" font-weight="600" fill="#697800" text-anchor="end">560</text>
   <rect x="20" y="102" width="38.96" height="17" rx="3" fill="#e9e7be"/>
   <circle cx="29" cy="111" r="4" fill="#A97BFF"/>
   <text x="39" y="115" font-size="12" fill="#586e75">loto</text>
-  <text x="320" y="115" font-size="12" font-weight="600" fill="#859900" text-anchor="end">274</text>
-  <rect x="20" y="122" width="28.58" height="17" rx="3" fill="#e9e7be"/>
+  <text x="320" y="115" font-size="12" font-weight="600" fill="#697800" text-anchor="end">274</text>
+  <rect x="20" y="122" width="29.43" height="17" rx="3" fill="#e9e7be"/>
   <circle cx="29" cy="131" r="4" fill="#00ADD8"/>
   <text x="39" y="135" font-size="12" fill="#586e75">ghglance</text>
-  <text x="320" y="135" font-size="12" font-weight="600" fill="#859900" text-anchor="end">201</text>
-  <rect x="20" y="142" width="27.16" height="17" rx="3" fill="#e9e7be"/>
-  <circle cx="29" cy="151" r="4" fill="#859900"/>
+  <text x="320" y="135" font-size="12" font-weight="600" fill="#697800" text-anchor="end">207</text>
+  <rect x="20" y="142" width="27.30" height="17" rx="3" fill="#e9e7be"/>
+  <circle cx="29" cy="151" r="3.25" fill="none" stroke="#b58900" stroke-width="1.5"/>
   <text x="39" y="155" font-size="12" fill="#586e75">tiennm99</text>
-  <text x="320" y="155" font-size="12" font-weight="600" fill="#859900" text-anchor="end">191</text>
+  <text x="320" y="155" font-size="12" font-weight="600" fill="#697800" text-anchor="end">192</text>
   <rect x="20" y="162" width="27.01" height="17" rx="3" fill="#e9e7be"/>
   <circle cx="29" cy="171" r="4" fill="#dea584"/>
   <text x="39" y="175" font-size="12" fill="#586e75">usage-monitor</text>
-  <text x="320" y="175" font-size="12" font-weight="600" fill="#859900" text-anchor="end">190</text>
+  <text x="320" y="175" font-size="12" font-weight="600" fill="#697800" text-anchor="end">190</text>
 </svg>
