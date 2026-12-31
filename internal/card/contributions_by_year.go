@@ -125,12 +125,13 @@ func byYearRowPitch(n int) float64 {
 
 // byYearLabels reports which of n rows, h px tall, print their year and
 // total. Every row does while they are tall enough for the note font, then
-// every second or third, counted back from the last year so it always shows.
+// every second, third or as many as the font needs, counted back from the
+// last year so it always shows.
 // The peak year, the one highlighted bar, prints too and takes the place of
 // the labels it would touch, unless the last year's is one of them.
 func byYearLabels(n, peak int, h float64) []bool {
 	const minGap = 10 // px between baselines at the note font
-	stride := 3
+	stride := max(3, int(math.Ceil(minGap/h)))
 	switch {
 	case h >= 11:
 		stride = 1

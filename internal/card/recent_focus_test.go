@@ -40,6 +40,25 @@ func TestRecentFocusHidesPrivateAndHiddenOrgRepos(t *testing.T) {
 	}
 }
 
+// TestRecentFocusLongNames keeps the repo's own name readable when the owner
+// takes up the column.
+func TestRecentFocusLongNames(t *testing.T) {
+	p := &github.Profile{Login: "me"}
+	for _, c := range []struct{ owner, name, want string }{
+		{"golang", "go", "golang/go"},
+		{"kubernetes", "kubernetes", "kubernet…/kubernetes"},
+		{"some-very-long-organisation", "api", "some-very-long-…/api"},
+		{"some-very-long-organisation", "web", "some-very-long-…/web"},
+		{"kubernetes-sigs", "website-docs", "kubern…/website-docs"},
+		{"org", "a-really-long-repository-name", "…/a-really-long-rep…"},
+		{"me", "a-really-long-repository-name", "a-really-long-repos…"},
+	} {
+		if got := recentRepoName(github.RepoInfo{Owner: c.owner, Name: c.name}, p); got != c.want {
+			t.Errorf("%s/%s prints as %q, want %q", c.owner, c.name, got, c.want)
+		}
+	}
+}
+
 func TestRecentFocusCappedLabel(t *testing.T) {
 	cases := []struct {
 		total  int

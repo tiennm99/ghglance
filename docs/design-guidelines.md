@@ -132,7 +132,8 @@ Either way a number never outgrows its column.
 
 - **Streak:** Current streak, Longest streak, Active days. Details are the
   streak's date range (`Jan 2–Dec 31` in the series' last year,
-  `Mar 30–Sep 21 2025` in an earlier year, `2024–2026` across years) and
+  `Dec 30–Jan 2` across New Year, `Mar 30–Sep 21 2025` when it ended in an
+  earlier year, `2024–2026` from a year long) and
   `of N (P%)` for active days, where N counts from the first active day.
 - **Records:** Best day (`Nov 17, 2026`), Best week (`from Nov 16, 2026`),
   Best month (`Nov 2026`). With no data each number is a dash.
@@ -178,11 +179,11 @@ centred in the body (x=170, y=119).
 | Hole | The total behind the percentages: a `fontHero` value in `theme.Accent` at y=117 (at most 4 characters) over its `fontNote` unit in `theme.Text` at y=131. Code size in decimal units (`24` / `MB of code`), or `compactInt` commits (`8.7k` / `commits`). Empty when the total is 0 |
 | Entries | 7 rows max, "Other" inclusive (6 named + "Other" when there is a tail) |
 | Slice stroke | `theme.Background`, 1.5 px |
-| Legend | From (20, 55), 20 px rows: an 8 px circle in the language colour (like the repo dots), the name in `theme.Text` from x=34 truncated at 14 runes, and the bold `theme.Text` percentage right-aligned at x=175 |
+| Legend | From (20, 55), 20 px rows: an 8 px circle in the language colour (like the repo dots), the name in `theme.Text` from x=34, in full up to 16 runes and cut at 14 beyond, and the bold `theme.Text` percentage right-aligned at x=175 |
 
 Language colors come from linguist via GraphQL. Missing colors fall back to `theme.Accent`; the folded "Other" slice uses `theme.Muted`, since the accent can match a real language's colour. Percentages are whole numbers; a nonzero share below 1 % prints `<1%`.
 
-With **exactly one slice**, the renderer emits one stroked `<circle>` (r=48, stroke 18, the same ring) instead of a pie arc, because SVG's `A` command from point P back to the same P draws nothing (`TestDonutSingleSlice`). It is a stroke, not a disc covered by a background-coloured circle, so nothing is painted behind its text.
+With **one slice, or one above 99.99 %**, the renderer emits one stroked `<circle>` (r=48, stroke 18, the same ring) instead of a pie arc, because SVG's `A` command from point P back to the same P draws nothing, and two points that round to the same coordinates are P to P (`TestDonutSingleSlice`, `TestDonutNearlyFullSlice`). It is a stroke, not a disc covered by a background-coloured circle, so nothing is painted behind its text.
 
 ### Heatmap (contributions-heatmap)
 
@@ -206,7 +207,7 @@ The year total is in the title note, not beside the grid.
 | Month initials | `J F M …` centred over the cells, 4 px above the grid |
 | Total bar | `x ∈ [228, 282]` on a 15 % ghost track, scaled to the peak year: `theme.Highlight` for the peak, `mixHex(Background, Accent, 0.55)` for the rest, at least 2 px for any year with a contribution |
 | Printed total | `compactInt`, `fontNote`, right-aligned at x=320, weight 600 for the peak year |
-| Row labels | The year at x=20 and the total print together: on every row from 11 px tall (up to 11 years), then every second, then every third, counted back from the last year so it always shows. The peak year is labelled too, in place of any label within 10 px of it, unless the last year's is that close |
+| Row labels | The year at x=20 and the total print together: on every row from 11 px tall (up to 11 years), then every second, then every third, then as many as keep labels 10 px apart (from 40 years), counted back from the last year so it always shows. The peak year is labelled too, in place of any label within 10 px of it, unless the last year's is that close |
 | Hover | `<title>YYYY-MM — N</title>` per cell, `<title>YYYY — N contributions</title>` per year bar |
 
 ### Punch card
@@ -248,7 +249,7 @@ the middle unless it is near either end of the series.
 | Metric | Value |
 | --- | --- |
 | Rows | Up to 7 public repos at y=55, 20 px apart, by commits in the last 12 weeks; private repos and repos of hidden orgs are left out |
-| Name | Language dot at x=24, drawn as in the bar rows; name from x=34 truncated at 20 runes |
+| Name | Language dot at x=24, drawn as in the bar rows; name from x=34 truncated at 20 runes. An `owner/name` over 20 cuts the owner first (`kubernet…/kubernetes`), so the repo stays readable |
 | Bars | 12 weekly bars, oldest first, 6 px wide every 7 px from x=186, standing on the baseline. Each row scales to its own busiest week (12 px); a week with none gets a 1 px stub in `mixHex(Background, Accent, 0.25)` |
 | Total | Right-aligned at x=320 through `heroInt`: in full below 100,000 and compact from there, because a longer number would run into the bars. A `+` follows when the commit sample ended inside the 12 weeks (`500+`) |
 
@@ -273,7 +274,7 @@ Every card MUST render entirely inside the 340 × 200 frame **for every profile 
 
 - **Reserve columns.** When a card has `N` equal-width columns, treat `340 / N` as the hard limit for each column's widest element.
 - **Right-aligned values** end at x=320 with nothing to their right.
-- **Long strings get truncated, not wrapped.** Free text (the title, the profile rows) goes through `truncateWidth()`, which counts CJK characters and emoji as 1 em and the rest as 0.6 em. Repo and language names go through `truncate()`, which counts runes: list names at 30 (32 without a dot, 20 on recent-focus), legend names at 14.
+- **Long strings get truncated, not wrapped.** Free text (the title, the profile rows) goes through `truncateWidth()`, which counts CJK characters and emoji as 1 em and the rest as 0.6 em. Repo and language names go through `truncate()`, which counts runes: list names at 30 (32 without a dot, 20 on recent-focus), legend names over 16 at 14.
 - **Variable-count grids** (heatmap 7×N, by-year N rows, streak N bars) compute their geometry from the space they have.
 - **Tick labels** that would land near the right edge are skipped.
 - **New text uses one of the four font sizes.** A new element that does not fit at its size needs a layout change, not a fifth size.

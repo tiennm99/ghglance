@@ -149,6 +149,45 @@ func TestDonutSingleSlice(t *testing.T) {
 	}
 }
 
+// TestDonutNearlyFullSlice covers a language so dominant that the printed ends
+// of its arcs would coincide: the outer arc, and with it the ring, or only the
+// inner one, which would fill the hole behind the total.
+func TestDonutNearlyFullSlice(t *testing.T) {
+	th, _ := theme.Lookup("dracula")
+	render := func(big, small int64) string {
+		return string(renderDonutCard("Test", "", []github.LangStat{
+			{Name: "Jupyter Notebook", Color: "#DA5B0B", Value: big},
+			{Name: "Shell", Color: "#89e051", Value: small},
+		}, donutHole{value: "10", unit: "MB of code"}, th))
+	}
+	for _, small := range []int64{40, 170} {
+		svg := render(10_000_000, small)
+		if !strings.Contains(svg, `r="48.00" fill="none" stroke="#DA5B0B" stroke-width="18.00"/>`) || strings.Contains(svg, "<path") {
+			t.Errorf("10,000,000 against %d should be one stroked ring; got:\n%s", small, svg)
+		}
+		for _, want := range []string{">100%<", ">&lt;1%<", ">Shell<"} {
+			if !strings.Contains(svg, want) {
+				t.Errorf("10,000,000 against %d: missing %q", small, want)
+			}
+		}
+	}
+	if got := strings.Count(render(10_000_000, 3_000), "<path"); got != 2 {
+		t.Errorf("10,000,000 against 3,000 draws %d arcs, want 2", got)
+	}
+}
+
+func TestLegendName(t *testing.T) {
+	for in, want := range map[string]string{
+		"Go":                       "Go",
+		"Jupyter Notebook":         "Jupyter Notebook",
+		"Common Workflow Language": truncate("Common Workflow Language", 14),
+	} {
+		if got := legendName(in); got != want {
+			t.Errorf("legendName(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 // TestDonutHoleSize pins the size units: decimal, one decimal below 10, and
 // no value that rounds to 1000 of a unit.
 func TestDonutHoleSize(t *testing.T) {
@@ -751,7 +790,7 @@ func TestQuartileLimitsEmpty(t *testing.T) {
 // TestByYearLabelStride keeps labelled rows readable at every realistic
 // history length (GitHub launched in 2008), the last year always among them.
 func TestByYearLabelStride(t *testing.T) {
-	for _, n := range []int{1, 8, 11, 12, 20, 30} {
+	for _, n := range []int{1, 8, 11, 12, 20, 30, 39, 40, 57, 58} {
 		h := byYearRowPitch(n)
 		prev, labelled := -1, 0
 		for r, on := range byYearLabels(n, n-1, h) {
@@ -776,7 +815,7 @@ func TestByYearLabelStride(t *testing.T) {
 // TestByYearLabelsPeakYear prints the highlighted year on histories too long
 // to print every one, without touching its neighbours or losing the last year.
 func TestByYearLabelsPeakYear(t *testing.T) {
-	for n := 1; n <= 30; n++ {
+	for n := 1; n <= 60; n++ {
 		h := byYearRowPitch(n)
 		for peak := 0; peak < n; peak++ {
 			labels := byYearLabels(n, peak, h)

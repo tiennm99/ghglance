@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/tiennm99/ghglance/v4/internal/github"
 	"github.com/tiennm99/ghglance/v4/internal/theme"
@@ -55,7 +56,7 @@ func (recentFocusCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 		writeRepoDot(&b, 24, y-4, r.Repo.PrimaryColor, t)
 		fmt.Fprintf(&b, `
   <text x="%d" y="%d" font-size="%d" fill="%s">%s</text>`,
-			recentNameX, y, fontBody, t.Text, escapeXML(truncate(repoDisplayName(r.Repo, p), recentNameMax)))
+			recentNameX, y, fontBody, t.Text, escapeXML(recentRepoName(r.Repo, p)))
 
 		peak := 1
 		for _, n := range r.Weeks {
@@ -77,6 +78,18 @@ func (recentFocusCard) SVG(p *github.Profile, t theme.Theme) ([]byte, error) {
 	}
 	b.WriteString(footer)
 	return []byte(b.String()), nil
+}
+
+// recentRepoName is the repo's name as this narrow column prints it. An
+// "owner/name" that does not fit gives up the end of its owner first, so the
+// name stays readable.
+func recentRepoName(r github.RepoInfo, p *github.Profile) string {
+	name := repoDisplayName(r, p)
+	if name != r.Name && utf8.RuneCountInString(name) > recentNameMax {
+		room := max(1, recentNameMax-1-utf8.RuneCountInString(r.Name)) // for the owner and its ellipsis
+		name = truncate(r.Owner, room) + "/" + r.Name
+	}
+	return truncate(name, recentNameMax)
 }
 
 // recentTotalLabel prints a repo's commit total, with a "+" when the sample

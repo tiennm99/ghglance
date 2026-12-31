@@ -265,12 +265,14 @@ func activeDaysDetail(active, total int) string {
 // streakRange formats the open/close dates of a streak for the small detail
 // line. Each column is ~113 px wide at font-size 10 (≤ 18 chars), so the
 // en dash takes no spaces and the year appears only once, and only when the
-// streak sits in a year other than refYear (the series' last year).
+// streak ends in a year other than refYear (the series' last year). A streak
+// of a year or more names its years instead of its days.
 //
 //	same day          -> "Jan 2 2025"
 //	refYear           -> "Jan 2–Dec 31"
 //	other single year -> "Mar 30–Sep 21 2025"
-//	across years      -> "2024–2026"
+//	across New Year   -> "Dec 30–Jan 2", "Dec 30–Jan 2 2025"
+//	a year or more    -> "2024–2026"
 func streakRange(start, end time.Time, refYear int) string {
 	if start.IsZero() || end.IsZero() {
 		return ""
@@ -278,7 +280,7 @@ func streakRange(start, end time.Time, refYear int) string {
 	if start.Equal(end) {
 		return start.Format("Jan 2 2006")
 	}
-	if start.Year() != end.Year() {
+	if !end.Before(start.AddDate(1, 0, 0)) {
 		return fmt.Sprintf("%d–%d", start.Year(), end.Year())
 	}
 	r := start.Format("Jan 2") + "–" + end.Format("Jan 2")

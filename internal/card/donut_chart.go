@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/tiennm99/ghglance/v4/internal/github"
 	"github.com/tiennm99/ghglance/v4/internal/theme"
@@ -24,6 +25,9 @@ func renderDonutCard(title, note string, stats []github.LangStat, hole donutHole
 		legendY0   = 55
 		legendDY   = 20
 		legendPctX = 175 // right edge of the percentage column
+		// fullRing is the share from which one slice is drawn as the whole
+		// ring: past it the printed ends of its arcs can coincide.
+		fullRing = 0.9999
 	)
 
 	stats = collapseOther(stats, topN, t.Muted)
@@ -51,13 +55,14 @@ func renderDonutCard(title, note string, stats []github.LangStat, hole donutHole
   <text x="%d" y="%d" font-size="%d" fill="%s">%s</text>
   <text x="%d" y="%d" font-size="%d" font-weight="600" fill="%s" text-anchor="end">%s</text>`,
 			legendX+4, y-4, colorOrAccent(s.Color, t.Accent),
-			legendX+14, y, fontBody, t.Text, escapeXML(truncate(s.Name, 14)),
+			legendX+14, y, fontBody, t.Text, escapeXML(legendName(s.Name)),
 			legendPctX, y, fontBody, t.Text, pctLabel(pct))
 	}
 
-	// Donut slices. The single-slice case is a stroked circle because an SVG
-	// arc from P back to P draws nothing.
-	if len(stats) == 1 {
+	// Donut slices. One slice that fills the ring, alone or beside slivers too
+	// thin to see, is a stroked circle because an SVG arc from P back to P
+	// draws nothing. stats is sorted, so the first slice is the largest.
+	if len(stats) == 1 || float64(stats[0].Value)/float64(total) > fullRing {
 		s := stats[0]
 		fmt.Fprintf(&b, `
   <circle cx="%d" cy="%d" r="%.2f" fill="none" stroke="%s" stroke-width="%.2f"/>`,
@@ -94,6 +99,16 @@ func renderDonutCard(title, note string, stats []github.LangStat, hole donutHole
 
 	b.WriteString(footer)
 	return []byte(b.String())
+}
+
+// legendName fits a language name into the legend. Up to 16 characters print
+// in full, so "Jupyter Notebook" does; a longer name is cut at 14, because
+// wide letters cut at 16 would run into the percentage.
+func legendName(name string) string {
+	if utf8.RuneCountInString(name) <= 16 {
+		return name
+	}
+	return truncate(name, 14)
 }
 
 // donutHole is the total behind a donut's percentages: a headline value of
