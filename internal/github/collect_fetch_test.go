@@ -74,7 +74,7 @@ func TestCollectStrictTurnsStageFailuresIntoErrors(t *testing.T) {
 		wantErr       string
 	}{
 		"window without user data": {aprilNoUser: true, wantErr: "fetch all-time contributions"},
-		"commit history failure":   {historyStatus: 500, wantErr: "fetch commit history"},
+		"commit history failure":   {historyStatus: 400, wantErr: "fetch commit history"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -116,7 +116,7 @@ func TestCollectKeepsOutsidePRFailureNonFatalUnderStrict(t *testing.T) {
 	base := collectFake(t, false, 0)
 	c, _ := newFixtureClient(t, func(call fakeCall) fakeReply {
 		if call.Query == outsidePRsQuery {
-			return fakeReply{Status: 500, Body: "search down"}
+			return fakeReply{Status: 400, Body: "search down"}
 		}
 		return base(call)
 	})

@@ -64,8 +64,9 @@ func newYearCalendarCache(login string, old []int) *yearCalendarCache {
 // after it the first time it is asked for. It reports false when the year
 // must go through the quarter windows instead: the request failed even
 // alone, the user came back empty, or the days are not exactly one per date
-// of the year.
-func (cache *yearCalendarCache) get(ctx context.Context, c *Client, y int) (yearCalendar, bool) {
+// of the year. It returns an error only for a rate limit, which the quarter
+// windows would run into as well.
+func (cache *yearCalendarCache) get(ctx context.Context, c *Client, y int) (yearCalendar, bool, error) {
 	login, old := cache.login, cache.old
 	if !cache.tried[y] {
 		// Read y and the not-yet-tried years after it, up to the chunk size,
@@ -77,8 +78,8 @@ func (cache *yearCalendarCache) get(ctx context.Context, c *Client, y int) (year
 			}
 		}
 		for len(chunk) > 0 {
-			got, ok := c.readYearCalendars(ctx, login, chunk)
-			if ok {
+			got, err := c.readYearCalendars(ctx, login, chunk)
+			if err == nil {
 				for _, cy := range chunk {
 					cache.tried[cy] = true
 					if yc, valid := got[cy]; valid {
@@ -86,6 +87,9 @@ func (cache *yearCalendarCache) get(ctx context.Context, c *Client, y int) (year
 					}
 				}
 				break
+			}
+			if isRateLimitError(err) {
+				return yearCalendar{}, false, err
 			}
 			if len(chunk) == 1 || ctx.Err() != nil {
 				cache.tried[chunk[0]] = true
@@ -95,7 +99,7 @@ func (cache *yearCalendarCache) get(ctx context.Context, c *Client, y int) (year
 		}
 	}
 	yc, ok := cache.years[y]
-	return yc, ok
+	return yc, ok, nil
 }
 
 // yearCalendarCache holds the calendar-only years read during one
@@ -109,8 +113,8 @@ type yearCalendarCache struct {
 
 // readYearCalendars sends one calendar request for the quarter windows of
 // years and returns each year whose days pass the whole-year check. It
-// reports false when the request failed as a whole.
-func (c *Client) readYearCalendars(ctx context.Context, login string, years []int) (map[int]yearCalendar, bool) {
+// returns an error when the request failed as a whole.
+func (c *Client) readYearCalendars(ctx context.Context, login string, years []int) (map[int]yearCalendar, error) {
 	type slot struct {
 		year     int
 		from, to time.Time
@@ -128,8 +132,11 @@ func (c *Client) readYearCalendars(ctx context.Context, login string, years []in
 		vars[fmt.Sprintf("t%d", i)] = sl.to.Format(time.RFC3339)
 	}
 	data, errs, err := c.queryPartial(ctx, oldYearCalendarQuery(len(slots)), vars)
-	if err != nil || len(errs) > 0 {
-		return nil, false
+	if err != nil {
+		return nil, err
+	}
+	if len(errs) > 0 {
+		return nil, &GraphQLError{Errors: errs}
 	}
 	var resp struct {
 		User map[string]*struct {
@@ -145,8 +152,11 @@ func (c *Client) readYearCalendars(ctx context.Context, login string, years []in
 			} `json:"contributionCalendar"`
 		} `json:"user"`
 	}
-	if err := json.Unmarshal(data, &resp); err != nil || resp.User == nil {
-		return nil, false
+	if err := json.Unmarshal(data, &resp); err != nil {
+		return nil, fmt.Errorf("decode data: %w", err)
+	}
+	if resp.User == nil {
+		return nil, errNoUserData
 	}
 	got := map[int]*yearCalendar{}
 	broken := map[int]bool{}
@@ -179,7 +189,7 @@ func (c *Client) readYearCalendars(ctx context.Context, login string, years []in
 			out[y] = *yc
 		}
 	}
-	return out, true
+	return out, nil
 }
 
 // wholeYear reports whether days holds exactly one entry for every date of

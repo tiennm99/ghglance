@@ -157,7 +157,10 @@ func (c *Client) fetchContributionsAllTime(ctx context.Context, p *Profile, opts
 	// the quarter loop appends them.
 	cache := newYearCalendarCache(p.Login, old)
 	for _, y := range old {
-		yc, ok := cache.get(ctx, c, y)
+		yc, ok, err := cache.get(ctx, c, y)
+		if err != nil {
+			return err
+		}
 		if !ok {
 			if err := ctx.Err(); err != nil {
 				return err

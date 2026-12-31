@@ -9,7 +9,7 @@ import (
 )
 
 func TestQueryRetriesTransientFailures(t *testing.T) {
-	for _, status := range []int{502, 503, 504} {
+	for _, status := range []int{500, 502, 503, 504} {
 		t.Run(fmt.Sprint(status), func(t *testing.T) {
 			c, f := newFakeClient(t, sequence(fakeReply{Status: status, Body: "gateway"}, fakeReply{Body: okBody}))
 			if err := c.query(context.Background(), "q", nil, nil); err != nil {
@@ -19,6 +19,55 @@ func TestQueryRetriesTransientFailures(t *testing.T) {
 				t.Errorf("requests = %d, sleeps = %d; want 2 and 1", len(f.calls), len(f.sleeps))
 			}
 		})
+	}
+}
+
+const serverFaultText = "Something went wrong while executing your query. Please include `AB12:34CD` when reporting this issue."
+
+func TestQueryRetriesServerFaultInside200(t *testing.T) {
+	for _, typ := range []string{"", `"type":"INTERNAL",`} {
+		fault := fakeReply{Body: `{"data":null,"errors":[{` + typ + `"message":"` + serverFaultText + `"}]}`}
+		c, f := newFakeClient(t, sequence(fault, fakeReply{Body: okBody}))
+		if err := c.query(context.Background(), "q", nil, nil); err != nil {
+			t.Fatalf("type %q: %v, want success after one resend", typ, err)
+		}
+		if len(f.calls) != 2 || len(f.sleeps) != 1 {
+			t.Errorf("type %q: requests = %d, sleeps = %d; want 2 and 1", typ, len(f.calls), len(f.sleeps))
+		}
+
+		c, f = newFakeClient(t, func(fakeCall) fakeReply { return fault })
+		err := c.query(context.Background(), "q", nil, nil)
+		if err == nil || err.Error() != "graphql: "+serverFaultText {
+			t.Errorf("type %q: err = %v, want GitHub's own message", typ, err)
+		}
+		if len(f.calls) != maxTransientAttempts {
+			t.Errorf("type %q: requests = %d, want %d", typ, len(f.calls), maxTransientAttempts)
+		}
+
+		// A batch is sent once: its caller re-asks the parts that failed.
+		c, f = newFakeClient(t, func(fakeCall) fakeReply { return fault })
+		if _, errs, err := c.queryPartial(context.Background(), "q", nil); err != nil || len(errs) != 1 || len(f.calls) != 1 {
+			t.Errorf("type %q: partial = %v, %v after %d requests; want the errors after 1", typ, errs, err, len(f.calls))
+		}
+	}
+}
+
+// TestGraphQLErrorHidesNames: the error goes to a log that may be public, so
+// it must not name an org whose membership the user hides.
+func TestGraphQLErrorHidesNames(t *testing.T) {
+	for _, tc := range []struct{ typ, path, msg, want string }{
+		{"FORBIDDEN", `["repository"]`, "`secret-org` forbids access via a personal access token (classic).", "(hidden) forbids access via a personal access token (classic)."},
+		{"FORBIDDEN", `[]`, "The 'secret-org' organization forbids access.", "The (hidden) organization forbids access."},
+		{"NOT_FOUND", `["r3"]`, "Could not resolve to a Repository with the name 'secret-org/x.y'.", "Could not resolve to a Repository with the name (hidden)."},
+		{"NOT_FOUND", `["user"]`, "Could not resolve to a User with the login of 'typo'.", "Could not resolve to a User with the login of 'typo'."},
+		{"undefinedField", `["query"]`, "Field 'x' doesn't exist on type 'Y'", "Field 'x' doesn't exist on type 'Y'"},
+	} {
+		c, _ := newFakeClient(t, func(fakeCall) fakeReply {
+			return fakeReply{Body: `{"errors":[{"type":"` + tc.typ + `","path":` + tc.path + `,"message":"` + tc.msg + `"}]}`}
+		})
+		if err := c.query(context.Background(), "q", nil, nil); err == nil || err.Error() != "graphql: "+tc.want {
+			t.Errorf("err = %v, want %q", err, tc.want)
+		}
 	}
 }
 

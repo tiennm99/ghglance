@@ -3,9 +3,11 @@ package github
 // profileQuery pulls everything needed for the profile, stats and languages
 // cards in one round trip. Fork/private filtering is done client-side so one
 // query handles all combinations of -include-forks / -include-private.
-// Only repos in the user's own namespace are listed.
+// Only repos in the user's own namespace are listed. $first is set on the first
+// page only: the later ones need just more repos, and the totals and calendar
+// double the time a page takes.
 const profileQuery = `
-query($login: String!, $after: String) {
+query($login: String!, $after: String, $first: Boolean!) {
   user(login: $login) {
     id
     login
@@ -14,10 +16,10 @@ query($login: String!, $after: String) {
     location
     websiteUrl
     createdAt
-    followers { totalCount }
-    pullRequests { totalCount }
-    issues { totalCount }
-    contributionsCollection {
+    followers @include(if: $first) { totalCount }
+    pullRequests @include(if: $first) { totalCount }
+    issues @include(if: $first) { totalCount }
+    contributionsCollection @include(if: $first) {
       contributionYears
       totalCommitContributions
       totalPullRequestContributions

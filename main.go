@@ -5,6 +5,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"strings"
@@ -43,6 +44,14 @@ func main() {
 		return
 	}
 
+	// In a GitHub Actions run, workflow commands turn warnings and the fatal
+	// error into annotations on the run's summary page.
+	inActions := os.Getenv("GITHUB_ACTIONS") == "true"
+	fail := func(code int, msg string) {
+		reportError(os.Stdout, os.Stderr, inActions, msg)
+		os.Exit(code)
+	}
+
 	if *user == "" {
 		fmt.Fprintln(os.Stderr, "error: -user is required")
 		flag.Usage()
@@ -50,32 +59,27 @@ func main() {
 	}
 
 	if *token == "" {
-		fmt.Fprintln(os.Stderr, "error: no GitHub token: set -token or GITHUB_TOKEN (GitHub's GraphQL API refuses anonymous requests)")
-		os.Exit(2)
+		fail(2, "no GitHub token: set -token or GITHUB_TOKEN (GitHub's GraphQL API refuses anonymous requests)")
 	}
 
 	selected, err := resolveThemes(*themesFlag)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		os.Exit(2)
+		fail(2, err.Error())
 	}
 
 	loc, err := time.LoadLocation(*tzName)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: unknown timezone %q\n", *tzName)
-		os.Exit(2)
+		fail(2, fmt.Sprintf("unknown timezone %q", *tzName))
 	}
 
 	weekStart, err := github.ParseWeekday(*startOfWeek)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		os.Exit(2)
+		fail(2, err.Error())
 	}
 
 	own, err := github.ParseOwnOwners(github.DefaultOwnOwners)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		os.Exit(2)
+		fail(2, err.Error())
 	}
 
 	// Fixed fetch deadline; Ctrl-C cancels in-flight HTTP requests cleanly.
@@ -88,9 +92,6 @@ func main() {
 		cancel()
 	}()
 
-	// In a GitHub Actions run, workflow commands turn warnings and the fatal
-	// error into annotations on the run's summary page.
-	inActions := os.Getenv("GITHUB_ACTIONS") == "true"
 	client := github.NewClient(*token)
 	started := time.Now()
 	profile, err := github.Collect(ctx, client, *user, github.CollectConfig{
@@ -119,17 +120,12 @@ func main() {
 	})
 	fmt.Println(fetchSummary(client.Stats(), time.Since(started)))
 	if err != nil {
-		if inActions {
-			fmt.Printf("::error title=ghglance::%s\n", escapeWorkflowData(err.Error()))
-		}
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		os.Exit(1)
+		fail(1, err.Error())
 	}
 
 	for _, t := range selected {
 		if err := card.RenderAll(profile, t, *out); err != nil {
-			fmt.Fprintf(os.Stderr, "error: render %s: %v\n", t.ID, err)
-			os.Exit(1)
+			fail(1, fmt.Sprintf("render %s: %v", t.ID, err))
 		}
 		fmt.Printf("wrote %s/%s/\n", *out, t.ID)
 	}
@@ -155,6 +151,15 @@ func fetchSummary(s github.StatsSnapshot, took time.Duration) string {
 		line += fmt.Sprintf("; %s rate limit used %d of %d this hour", s.RateLimitResource, s.RateLimitUsed, s.RateLimit)
 	}
 	return line
+}
+
+// reportError prints a fatal error to stderr and, in an Actions run, as an
+// annotation on stdout, where the runner reads workflow commands.
+func reportError(stdout, stderr io.Writer, inActions bool, msg string) {
+	if inActions {
+		_, _ = fmt.Fprintf(stdout, "::error title=ghglance::%s\n", escapeWorkflowData(msg))
+	}
+	_, _ = fmt.Fprintf(stderr, "error: %s\n", msg)
 }
 
 // escapeWorkflowData escapes a message for a workflow command, as GitHub's

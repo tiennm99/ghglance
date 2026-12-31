@@ -219,6 +219,22 @@ func TestCalendarOnlyOldYearsRequestCount(t *testing.T) {
 	}
 }
 
+// TestOldYearCalendarsStopOnARateLimit: a request refused by a rate limit is
+// neither halved nor asked again by quarter: those are refused too.
+func TestOldYearCalendarsStopOnARateLimit(t *testing.T) {
+	c, f := newFakeClient(t, func(fakeCall) fakeReply {
+		return fakeReply{Status: 403, Header: headers("Retry-After", "60")}
+	})
+	c.now = func() time.Time { return storeNow }
+	p := &Profile{Login: "tiennm99", ContributionYears: []int{2026, 2025, 2024, 2023, 2022, 2021, 2020}}
+	if err := c.FetchContributionsAllTime(context.Background(), p, FetchOptions{}); !isRateLimitError(err) {
+		t.Fatalf("err = %v, want the rate limit", err)
+	}
+	if len(f.calls) != 2 || len(f.sleeps) != 1 {
+		t.Errorf("requests = %d, sleeps = %d; want one resend after one wait", len(f.calls), len(f.sleeps))
+	}
+}
+
 func TestWholeYear(t *testing.T) {
 	var days []DailyContribution
 	for d := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC); d.Year() == 2024; d = d.AddDate(0, 0, 1) {

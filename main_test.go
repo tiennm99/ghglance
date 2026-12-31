@@ -58,6 +58,32 @@ func TestEscapeWorkflowData(t *testing.T) {
 	}
 }
 
+func TestReportError(t *testing.T) {
+	for _, inActions := range []bool{false, true} {
+		var stdout, stderr strings.Builder
+		reportError(&stdout, &stderr, inActions, "50% done\nx")
+		want := ""
+		if inActions {
+			want = "::error title=ghglance::50%25 done%0Ax\n"
+		}
+		if stdout.String() != want || stderr.String() != "error: 50% done\nx\n" {
+			t.Errorf("in Actions %v: stdout %q, stderr %q", inActions, stdout.String(), stderr.String())
+		}
+	}
+}
+
+// TestOptionErrorsAnnotate: a bad option, such as a theme v4 removed, shows its
+// reason on the run's summary page.
+func TestOptionErrorsAnnotate(t *testing.T) {
+	t.Setenv("GITHUB_ACTIONS", "true")
+	for _, args := range []string{"-themes nord", "-tz Nope", "-start-of-week x"} {
+		out, code := runCLI(t, "-user octocat "+args, "sentinel-token")
+		if code != 2 || !strings.Contains(out, "::error title=ghglance::") {
+			t.Errorf("%q: exit %d, output %q; want exit 2 and an annotation", args, code, out)
+		}
+	}
+}
+
 // TestMain runs the CLI itself when a test re-executes this binary.
 func TestMain(m *testing.M) {
 	if args := os.Getenv("GHGLANCE_TEST_ARGS"); args != "" {

@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -187,9 +188,8 @@ func runWalk(t *testing.T, repos []*storeRepo, batch, maxPerRepo int, dateBy Com
 // repos (order and cap marks included) and warnings from each.
 func TestBatchedHistoryMatchesSerial(t *testing.T) {
 	rng := rand.New(rand.NewSource(20261209))
-	sawCapped, sawUncredited := false, false
-	for account := 0; account < 15; account++ {
-		repos := randomRepos(rng, account%2 == 1)
+	var sawCapped, sawUncredited atomic.Bool
+	check := func(t *testing.T, account int, repos []*storeRepo) {
 		for _, cap := range []int{0, 1, 100, 150, 500} {
 			for _, by := range []CommitDate{CommitterDate, AuthorDate} {
 				want := runWalk(t, repos, 1, cap, by)
@@ -202,9 +202,13 @@ func TestBatchedHistoryMatchesSerial(t *testing.T) {
 						total += n
 					}
 				}
-				sawUncredited = sawUncredited || want.withLang < total
+				if want.withLang < total {
+					sawUncredited.Store(true)
+				}
 				for _, r := range want.recent {
-					sawCapped = sawCapped || r.Capped
+					if r.Capped {
+						sawCapped.Store(true)
+					}
 				}
 				for _, k := range []int{2, 3, 7, 10} {
 					got := runWalk(t, repos, k, cap, by)
@@ -231,8 +235,18 @@ func TestBatchedHistoryMatchesSerial(t *testing.T) {
 			}
 		}
 	}
-	if !sawCapped || !sawUncredited {
-		t.Errorf("accounts covered capped repos: %v, commits without a language: %v; want both", sawCapped, sawUncredited)
+	// The group returns once its parallel subtests have finished.
+	t.Run("accounts", func(t *testing.T) {
+		for account := 0; account < 15; account++ {
+			repos := randomRepos(rng, account%2 == 1)
+			t.Run(strconv.Itoa(account), func(t *testing.T) {
+				t.Parallel()
+				check(t, account, repos)
+			})
+		}
+	})
+	if !sawCapped.Load() || !sawUncredited.Load() {
+		t.Errorf("accounts covered capped repos: %v, commits without a language: %v; want both", sawCapped.Load(), sawUncredited.Load())
 	}
 }
 
@@ -276,6 +290,50 @@ func TestBatchedHistoryRequestCount(t *testing.T) {
 	if got.punch != serial.punch || !reflect.DeepEqual(got.langs, serial.langs) ||
 		got.withLang != serial.withLang || !reflect.DeepEqual(got.recent, serial.recent) {
 		t.Error("batched walk changed the cards")
+	}
+}
+
+// TestBatchedHistoryStopsOnARateLimit: a limit that one wait does not lift
+// ends the walk with the serial walk's error, with no smaller batches sent
+// while GitHub is limiting.
+func TestBatchedHistoryStopsOnARateLimit(t *testing.T) {
+	var seeds []RepoInfo
+	for i := 0; i < 10; i++ {
+		seeds = append(seeds, RepoInfo{Owner: "tiennm99", Name: fmt.Sprintf("r%d", i)})
+	}
+	reset := strconv.FormatInt(time.Now().Add(40*time.Minute).Unix(), 10)
+	for name, tc := range map[string]struct {
+		reply         fakeReply
+		calls, sleeps int
+	}{
+		"primary, reset too far away": {fakeReply{Status: 403, Header: headers("X-RateLimit-Remaining", "0", "X-RateLimit-Reset", reset)}, 1, 0},
+		"secondary, persistent":       {fakeReply{Status: 403, Header: headers("Retry-After", "60"), Body: "slow down"}, 2, 1},
+		"RATE_LIMITED inside a 200":   {fakeReply{Body: `{"errors":[{"type":"RATE_LIMITED","message":"API rate limit exceeded"}]}`}, 2, 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			run := func(batch int) (string, *fakeGitHub) {
+				c, f := newFakeClient(t, func(fakeCall) fakeReply { return tc.reply })
+				c.historyBatch = batch
+				err := c.FetchProductive(context.Background(), &Profile{Login: "tiennm99", ID: "U_1"}, seeds, time.UTC, 0, CommitterDate)
+				if err == nil {
+					t.Fatalf("batch %d: want an error", batch)
+				}
+				return err.Error(), f
+			}
+			got, f := run(10)
+			if len(f.calls) != tc.calls || len(f.sleeps) != tc.sleeps {
+				t.Errorf("requests = %d, sleeps = %d; want %d and %d", len(f.calls), len(f.sleeps), tc.calls, tc.sleeps)
+			}
+			// The reset time is left out: the serial walk may read the clock a second
+			// later. The fake also repeats a GraphQL error once per repo.
+			want, _ := run(1)
+			if tc.sleeps == 0 {
+				want = "http 403: rate limit resets in "
+			}
+			if !strings.HasPrefix(got, want) {
+				t.Errorf("error = %q, want the serial walk's %q", got, want)
+			}
+		})
 	}
 }
 

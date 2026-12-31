@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -142,7 +143,23 @@ func (c *Client) queryHeader(ctx context.Context, q string, vars map[string]any,
 // Rate limits are still waited out as in query.
 func (c *Client) queryPartial(ctx context.Context, q string, vars map[string]any) (json.RawMessage, []gqlError, error) {
 	_, data, errs, err := c.exchange(ctx, q, vars, 1)
+	if err == nil && graphQLRateLimited(errs) {
+		err = &rateLimitError{(&GraphQLError{Errors: errs}).Error()}
+	}
 	return data, errs, err
+}
+
+// rateLimitError is a rate limit the client does not wait out, because the
+// reset is too far away or one wait did not lift it. Callers that split a
+// failed batch must stop on it: smaller requests only add to the traffic
+// GitHub is limiting.
+type rateLimitError struct{ msg string }
+
+func (e *rateLimitError) Error() string { return e.msg }
+
+func isRateLimitError(err error) bool {
+	var rl *rateLimitError
+	return errors.As(err, &rl)
 }
 
 // exchange posts a GraphQL query, sending it up to attempts times after
@@ -155,7 +172,7 @@ func (c *Client) exchange(ctx context.Context, q string, vars map[string]any, at
 	}
 
 	for attempt := 0; attempt < 2; attempt++ {
-		resp, raw, err := c.do(ctx, attempts, func() (*http.Request, error) {
+		resp, raw, err := c.do(ctx, attempts, graphQLServerFault, func() (*http.Request, error) {
 			req, err := c.newRequest(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 			if err != nil {
 				return nil, err
@@ -174,7 +191,11 @@ func (c *Client) exchange(ctx context.Context, q string, vars map[string]any, at
 			continue
 		}
 		if resp.StatusCode >= 400 {
-			return nil, nil, nil, fmt.Errorf("http %d: %s", resp.StatusCode, truncate(raw, 500))
+			msg := fmt.Sprintf("http %d: %s", resp.StatusCode, truncate(raw, 500))
+			if rateLimited(resp, raw) {
+				return nil, nil, nil, &rateLimitError{msg}
+			}
+			return nil, nil, nil, errors.New(msg)
 		}
 
 		var r gqlResponse
@@ -199,13 +220,23 @@ type GraphQLError struct {
 	Errors []gqlError
 }
 
+// Error joins the messages. Run logs may be public, so the org or repo that a
+// message refuses or misses is masked: it can be a membership the user hides.
 func (e *GraphQLError) Error() string {
 	msgs := make([]string, 0, len(e.Errors))
 	for _, x := range e.Errors {
-		msgs = append(msgs, x.Message)
+		msg := x.Message
+		if x.Type == "FORBIDDEN" || x.Type == "NOT_FOUND" && len(x.Path) > 0 && x.Path[0] != "user" {
+			msg = quotedName.ReplaceAllString(msg, "(hidden)")
+		}
+		msgs = append(msgs, msg)
 	}
 	return "graphql: " + strings.Join(msgs, "; ")
 }
+
+// quotedName matches an owner or owner/repo the way GitHub's messages quote
+// one: in backticks or single quotes.
+var quotedName = regexp.MustCompile("`[\\w.-]+(?:/[\\w.-]+)?`|'[\\w.-]+(?:/[\\w.-]+)?'")
 
 // repositoryNotFound reports whether err is a GraphQL error made only of
 // NOT_FOUND errors on the top-level repository field: the repo was deleted,
@@ -224,8 +255,10 @@ func repositoryNotFound(err error) bool {
 }
 
 // maxTransientAttempts bounds how often one request is sent when GitHub
-// answers 502, 503 or 504 (it returns these for queries that run past its
-// time limit), the connection fails, or a success arrives cut short. Queries only read, so a resend is safe.
+// answers 500, 502, 503 or 504 (it returns the last ones for queries that run
+// past its time limit) or reports a server fault inside a 200, the connection
+// fails, or a success arrives cut short. Queries only read, so a resend is
+// safe.
 const maxTransientAttempts = 3
 
 // transientBackoff is the wait before the nth resend (n from 1).
@@ -235,8 +268,10 @@ func transientBackoff(n int) time.Duration {
 
 // do sends the request that build makes and reads its body, resending it
 // after a transient failure up to attempts times in all. Rate limits are not
-// transient here: the callers wait those out themselves.
-func (c *Client) do(ctx context.Context, attempts int, build func() (*http.Request, error)) (*http.Response, []byte, error) {
+// transient here: the callers wait those out themselves. fault, when set,
+// reports a transient failure that a 200 carries in its body; the last attempt
+// returns such a body as it is, so the caller reports its errors.
+func (c *Client) do(ctx context.Context, attempts int, fault func(raw []byte) error, build func() (*http.Request, error)) (*http.Response, []byte, error) {
 	var lastErr error
 	for attempt := 1; ; attempt++ {
 		req, err := build()
@@ -257,6 +292,8 @@ func (c *Client) do(ctx context.Context, attempts int, build func() (*http.Reque
 				// A success whose body is cut short: the connection dropped
 				// mid-reply, so it is as transient as a dropped connection.
 				err = fmt.Errorf("http %d: body is not complete JSON (%d bytes)", resp.StatusCode, len(raw))
+			case attempt < attempts && fault != nil && fault(raw) != nil:
+				err = fault(raw)
 			default:
 				c.stats.observe(resp.Header)
 				return resp, raw, nil
@@ -280,9 +317,37 @@ func (c *Client) do(ctx context.Context, attempts int, build func() (*http.Reque
 }
 
 // transientStatus reports whether a status is one GitHub may clear on a
-// resend: a gateway error or a timeout on its side.
+// resend: an internal error, a gateway error or a timeout on its side.
 func transientStatus(code int) bool {
-	return code == http.StatusBadGateway || code == http.StatusServiceUnavailable || code == http.StatusGatewayTimeout
+	switch code {
+	case http.StatusInternalServerError, http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		return true
+	}
+	return false
+}
+
+// serverFaultMessage starts the error GitHub puts inside an HTTP 200 when a
+// query fails on its side, for no fault of the query.
+const serverFaultMessage = "Something went wrong while executing your query"
+
+// graphQLServerFault returns an error when raw is a GraphQL reply whose errors
+// are all server faults.
+func graphQLServerFault(raw []byte) error {
+	if !bytes.Contains(raw, []byte(serverFaultMessage)) {
+		return nil
+	}
+	var r struct {
+		Errors []gqlError `json:"errors"`
+	}
+	if err := json.Unmarshal(raw, &r); err != nil || len(r.Errors) == 0 {
+		return nil
+	}
+	for _, e := range r.Errors {
+		if (e.Type != "" && e.Type != "INTERNAL") || !strings.HasPrefix(e.Message, serverFaultMessage) {
+			return nil
+		}
+	}
+	return errors.New("graphql: " + serverFaultMessage)
 }
 
 // sleepFor waits d through the client's sleep hook, or for real.
@@ -311,7 +376,7 @@ func (c *Client) newRequest(ctx context.Context, method, url string, body io.Rea
 // in query: one wait within maxRateLimitSleep, then one retry.
 func (c *Client) restGet(ctx context.Context, path string, out any) error {
 	for attempt := 0; attempt < 2; attempt++ {
-		resp, raw, err := c.do(ctx, maxTransientAttempts, func() (*http.Request, error) {
+		resp, raw, err := c.do(ctx, maxTransientAttempts, nil, func() (*http.Request, error) {
 			req, err := c.newRequest(ctx, http.MethodGet, apiBase+path, nil)
 			if err != nil {
 				return nil, err
@@ -346,7 +411,7 @@ func (c *Client) restGet(ctx context.Context, path string, out any) error {
 func (c *Client) waitRateLimit(ctx context.Context, resp *http.Response, source string) error {
 	wait := rateLimitWait(resp)
 	if wait > maxRateLimitSleep {
-		return fmt.Errorf("%s: rate limit resets in %s (>%s max wait)", source, wait.Round(time.Second), maxRateLimitSleep)
+		return &rateLimitError{fmt.Sprintf("%s: rate limit resets in %s (>%s max wait)", source, wait.Round(time.Second), maxRateLimitSleep)}
 	}
 	c.warn("rate-limited, sleeping %s before retry", wait.Round(time.Second))
 	return c.sleepFor(ctx, wait)

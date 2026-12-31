@@ -139,7 +139,7 @@ built by `historyBatchQuery` (`history_batch.go`) and `oldYearCalendarQuery`
 
 | Query | Purpose | Cost estimate |
 | --- | --- | --- |
-| `profileQuery` | Profile identity + totals + owned repos + last-year calendar | 1–10 calls (100 repos/page × ≤10 pages safety cap) |
+| `profileQuery` | Profile identity + totals + owned repos + last-year calendar | 1–10 calls (100 repos/page × ≤10 pages safety cap, with a warning past it); the totals and calendar are asked for on the first page only |
 | `contributionYearQuery` | Per-quarter calendar, commit and review totals + seed list | 4 calls per year that ends within the last year, +3 per saturated quarter |
 | `oldYearCalendarQuery` | Calendar, commit total and review total of the quarters of years before the cutoff | 1 call per 8 old years |
 | `historyBatchQuery` / `commitHistoryQuery` | Authored commits on default branch, read back to the last-year boundary | per round, 1 call per 10 repos still paging; one page is 100 commits, plus one boundary page for a repo with older history; repos idle for a year are not seeds |
@@ -205,14 +205,14 @@ committed cards stay.
 | Unknown theme | Exit 2, lists the theme ids |
 | Unknown timezone | Exit 2. The binary embeds Go's IANA database (`time/tzdata`), so names the host lacks, such as the legacy `Asia/Saigon` on GitHub runners, still resolve |
 | Invalid `-start-of-week` | Exit 2 |
-| HTTP 502, 503, 504 or a network error | Resent up to twice (2 s, then 4 s apart) with a warning each time; a third failure is the stage's error |
+| HTTP 500, 502, 503, 504, a "Something went wrong while executing your query" error inside a 200, or a network error | Resent up to twice (2 s, then 4 s apart) with a warning each time; a third failure is the stage's error |
 | GraphQL 4xx/5xx | Error wrapped with HTTP status and truncated (UTF-8-safe) body |
-| Rate limit (429, primary or secondary 403, GraphQL `RATE_LIMITED`) | Wait once for `Retry-After`, else `X-RateLimit-Reset` when remaining=0, else 60 s, then retry; a wait over 5 min fails at once |
+| Rate limit (429, primary or secondary 403, GraphQL `RATE_LIMITED`) | Wait once for `Retry-After`, else `X-RateLimit-Reset` when remaining=0, else 60 s, then retry; a wait over 5 min, or a limit still there after the wait, fails at once, and a batch is not split and resent |
 | Any fetch stage fails, including a contribution window with no user | Exit 1 with the stage's error |
 | `FetchProductive`: a seed repo is `NOT_FOUND` (deleted or renamed since it was listed) | Skipped; the walk goes on and one warning gives the count, without names, since run logs may be public |
 | Org membership lookup fails | Warn only; the list cards treat every org but the public ones as hidden, and the outside-PRs exclusions retry the lookup once, then fall back to the login alone, so that card may overcount |
 | Public org lookup (REST) fails | Warn only; every org the user belongs to is treated as hidden |
-| Any warning or the fatal error in a GitHub Actions run | Also printed as a `::warning::` or `::error::` annotation |
+| Any warning or fatal error, a bad option included, in a GitHub Actions run | Also printed as a `::warning::` or `::error::` annotation |
 | Fetch deadline (30 m) or Ctrl-C | `ctx` cancels in-flight requests; the interrupted stage fails the run |
 | User with no data for a card | That card renders its `writeEmpty` placeholder |
 

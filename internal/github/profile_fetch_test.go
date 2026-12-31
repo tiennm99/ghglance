@@ -2,6 +2,7 @@ package github
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -58,8 +59,15 @@ func TestFetchProfileAggregatesFilteredReposAcrossPages(t *testing.T) {
 		if call.str("after") == "" {
 			return dataReply(t, map[string]any{"user": profileUser("tiennm99", "Tien", 10, page0, true, "cursor-1")})
 		}
-		return dataReply(t, map[string]any{"user": profileUser("tiennm99", "Overwritten", 999, page1, false, "")})
+		// $first is false here, so GitHub leaves the included fields out.
+		u := profileUser("tiennm99", "Overwritten", 999, page1, false, "")
+		for _, k := range []string{"followers", "pullRequests", "issues", "contributionsCollection"} {
+			delete(u, k)
+		}
+		return dataReply(t, map[string]any{"user": u})
 	})
+	var warned []string
+	c.warnf = func(f string, a ...any) { warned = append(warned, fmt.Sprintf(f, a...)) }
 
 	// The login is typed with different casing than the account's own.
 	p, err := c.FetchProfile(context.Background(), "TienNM99", FetchOptions{})
@@ -97,6 +105,36 @@ func TestFetchProfileAggregatesFilteredReposAcrossPages(t *testing.T) {
 	}
 	if calls[0].str("after") != "" || calls[1].str("after") != "cursor-1" {
 		t.Errorf("after cursors = %q, %q; want none then cursor-1", calls[0].str("after"), calls[1].str("after"))
+	}
+	if calls[0].Vars["first"] != true || calls[1].Vars["first"] != false {
+		t.Errorf("first = %v, %v; want true then false", calls[0].Vars["first"], calls[1].Vars["first"])
+	}
+	if n := strings.Count(profileQuery, "@include(if: $first)"); n != 4 {
+		t.Errorf("profileQuery limits %d fields to the first page, want 4", n)
+	}
+	if len(warned) > 0 {
+		t.Errorf("warnings = %q, want none", warned)
+	}
+}
+
+// TestFetchProfileWarnsPastTheRepoCeiling: the cards of an account with more
+// repos than the walk reads must not pass as complete.
+func TestFetchProfileWarnsPastTheRepoCeiling(t *testing.T) {
+	c, f := newFakeClient(t, func(fakeCall) fakeReply {
+		u := profileUser("tiennm99", "Tien", 1, nil, true, "next")
+		u["repositories"].(map[string]any)["totalCount"] = 1149
+		return dataReply(t, map[string]any{"user": u})
+	})
+	var warned []string
+	c.warnf = func(f string, a ...any) { warned = append(warned, fmt.Sprintf(f, a...)) }
+	if _, err := c.FetchProfile(context.Background(), "tiennm99", FetchOptions{}); err != nil {
+		t.Fatalf("FetchProfile: %v", err)
+	}
+	if n := len(f.callsFor(profileQuery)); n != 10 {
+		t.Errorf("profile requests = %d, want 10", n)
+	}
+	if len(warned) != 1 || !strings.Contains(warned[0], "1149") {
+		t.Errorf("warnings = %q, want one with the full count", warned)
 	}
 }
 

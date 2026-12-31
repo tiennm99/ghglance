@@ -78,7 +78,8 @@ type historyWalk struct {
 // Correctness comes before speed in every failure:
 //   - A batch that fails as a whole (an HTTP error, a dropped connection, or
 //     an error not tied to one repo) is sent again in halves, down to one
-//     repo per request, which is the serial query with its retries.
+//     repo per request, which is the serial query with its retries. A rate
+//     limit that one wait did not lift ends the walk instead.
 //   - A repo reported NOT_FOUND under its own alias is skipped, as in the
 //     serial walk.
 //   - Any other error on a repo, or a repo that comes back empty without an
@@ -239,6 +240,9 @@ func (c *Client) historyBatch1(
 	if err != nil {
 		if ctx.Err() != nil {
 			return false, ctx.Err()
+		}
+		if isRateLimitError(err) {
+			return false, err
 		}
 		// Split quietly: the smaller requests either succeed, giving the
 		// same pages, or reach one repo per request and report the

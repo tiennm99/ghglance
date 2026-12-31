@@ -72,7 +72,7 @@ func ownedByUser(r repoNode, login string) bool {
 
 // FetchProfile collects profile, stats and language-size data for the
 // given user. Owned repos are paginated up to 10 pages (1000 repos) as a
-// safety cap. Forks and private repos are filtered client-side per opts.
+// safety cap, with a warning past it. Forks and private repos are filtered client-side per opts.
 func (c *Client) FetchProfile(ctx context.Context, login string, opts FetchOptions) (*Profile, error) {
 	if login == "" {
 		return nil, errors.New("empty user")
@@ -88,6 +88,7 @@ func (c *Client) FetchProfile(ctx context.Context, login string, opts FetchOptio
 	for page := 0; page < maxPages; page++ {
 		vars := map[string]any{
 			"login": login,
+			"first": page == 0,
 		}
 		if cursor != nil {
 			vars["after"] = *cursor
@@ -173,6 +174,10 @@ func (c *Client) FetchProfile(ctx context.Context, login string, opts FetchOptio
 		}
 		end := u.Repositories.PageInfo.EndCursor
 		cursor = &end
+		if page == maxPages-1 {
+			c.warn("%s owns %d repos; the repo count, stars and languages cover only the %d with the most stars",
+				p.Login, u.Repositories.TotalCount, maxPages*100)
+		}
 	}
 
 	p.LanguagesBySize = sortLangStats(bytesPerLang, langColor)
