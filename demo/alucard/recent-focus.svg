@@ -75,8 +75,8 @@
   <rect x="242" y="133.00" width="6" height="2.00" fill="#644ac9"/>
   <rect x="249" y="131.50" width="6" height="3.50" fill="#644ac9"/>
   <rect x="256" y="129.50" width="6" height="5.50" fill="#644ac9"/>
-  <rect x="263" y="133.00" width="6" height="2.00" fill="#644ac9"/>
-  <text x="320" y="135" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">58</text>
+  <rect x="263" y="132.50" width="6" height="2.50" fill="#644ac9"/>
+  <text x="320" y="135" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">59</text>
   <circle cx="24" cy="151" r="4" fill="#00ADD8"/>
   <text x="34" y="155" font-size="12" fill="#1f1f1f">tiennm99bot</text>
   <rect x="186" y="143.00" width="6" height="12.00" fill="#644ac9"/>

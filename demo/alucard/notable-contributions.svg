@@ -6,7 +6,7 @@
   <circle cx="29" cy="51" r="4" fill="#3178c6"/>
   <text x="39" y="55" font-size="12" fill="#1f1f1f">stablyai/orca</text>
   <text x="320" y="55" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">228k ★</text>
-  <rect x="20" y="62" width="202.28" height="17" rx="3" fill="#dcd4e3"/>
+  <rect x="20" y="62" width="202.27" height="17" rx="3" fill="#dcd4e3"/>
   <circle cx="29" cy="71" r="4" fill="#89e051"/>
   <text x="39" y="75" font-size="12" fill="#1f1f1f">ohmyzsh/ohmyzsh</text>
   <text x="320" y="75" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">192k ★</text>
@@ -14,7 +14,7 @@
   <circle cx="29" cy="91" r="4" fill="#00ADD8"/>
   <text x="39" y="95" font-size="12" fill="#1f1f1f">gohugoio/hugo</text>
   <text x="320" y="95" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">91k ★</text>
-  <rect x="20" y="102" width="72.62" height="17" rx="3" fill="#dcd4e3"/>
+  <rect x="20" y="102" width="72.61" height="17" rx="3" fill="#dcd4e3"/>
   <circle cx="29" cy="111" r="4" fill="#4F5D95"/>
   <text x="39" y="115" font-size="12" fill="#1f1f1f">coollabsio/coolify</text>
   <text x="320" y="115" font-size="12" font-weight="600" fill="#1f1f1f" text-anchor="end">69k ★</text>

@@ -18,10 +18,10 @@
   <circle cx="29" cy="111" r="4" fill="#A97BFF"/>
   <text x="39" y="115" font-size="12" fill="#f8f8f2">loto</text>
   <text x="320" y="115" font-size="12" font-weight="600" fill="#f8f8f2" text-anchor="end">284</text>
-  <rect x="20" y="122" width="30.25" height="17" rx="3" fill="#484160"/>
+  <rect x="20" y="122" width="30.39" height="17" rx="3" fill="#484160"/>
   <circle cx="29" cy="131" r="4" fill="#00ADD8"/>
   <text x="39" y="135" font-size="12" fill="#f8f8f2">ghglance</text>
-  <text x="320" y="135" font-size="12" font-weight="600" fill="#f8f8f2" text-anchor="end">214</text>
+  <text x="320" y="135" font-size="12" font-weight="600" fill="#f8f8f2" text-anchor="end">215</text>
   <rect x="20" y="142" width="27.56" height="17" rx="3" fill="#484160"/>
   <circle cx="29" cy="151" r="3.25" fill="none" stroke="#6272a4" stroke-width="1.5"/>
   <text x="39" y="155" font-size="12" fill="#f8f8f2">tiennm99</text>
