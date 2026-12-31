@@ -4,9 +4,9 @@ What's planned next and what's intentionally out of scope. Completed work lives 
 
 ## Planned
 
-Nothing is planned. The Action keeps a small, fixed set of inputs, so ideas that need a new tuning flag (per-commit language classification, clone-based lifetime language stats, repo exclusion lists, wider repo affiliations) are out of scope below.
+No date is set for v5; the two number-changing fixes waiting for it are in [BACKLOG.md](../BACKLOG.md#for-v5). The Action keeps a small, fixed set of inputs, so ideas that need a new tuning flag (per-commit language classification, clone-based lifetime language stats, repo exclusion lists, wider repo affiliations) are out of scope below.
 
-More themes come back only on request: see [BACKLOG.md](../BACKLOG.md).
+More themes come back only on request, also in the backlog.
 
 ## Out of scope (by design)
 
