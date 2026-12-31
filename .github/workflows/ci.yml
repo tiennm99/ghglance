@@ -22,3 +22,12 @@ jobs:
       # breaks every caller.
       - name: Check that action.yml parses
         run: yq -e '.runs.image and .inputs.themes.default' action.yml
+
+  # What the Action really runs: the image's own sh, git and binary.
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - run: docker build -t ghglance:test .
+      - run: docker run --rm --entrypoint ghglance ghglance:test -list-themes
+      - run: docker run --rm --entrypoint sh -v "$PWD/scripts:/scripts:ro" ghglance:test /scripts/test-entrypoint.sh /entrypoint.sh

@@ -8,6 +8,8 @@ ghglance/
 ├── action.yml                           # GitHub Action metadata: inputs and the release image it runs
 ├── entrypoint.sh                        # Action runtime: maps INPUT_* env → CLI flags, commits the cards
 ├── Dockerfile                           # Multi-stage build of the Action image
+├── scripts/test-entrypoint.sh           # Runs entrypoint.sh against local remotes; CI runs it in the image
+├── scripts/is-newest-release.sh         # Tells release.yml whether a floating tag may move
 ├── go.mod                               # Module github.com/tiennm99/ghglance/v4; no external deps
 ├── internal/
 │   ├── github/                          # GraphQL client + fetchers + models

@@ -74,8 +74,26 @@ jobs:
             dir="demo/$theme"
             [ -d "$dir" ] || continue
             out="$dir/README.md"
+            # The alt texts of the README preview.
             img() {
-              printf '<img src="./%s.svg" alt="%s" />' "$1" "$1"
+              case "$1" in
+                profile-details)        alt="Profile: account age, repos, followers and links" ;;
+                stats)                  alt="All-time contributions, commits, PRs, issues, reviews and stars" ;;
+                languages-by-size)      alt="Languages by code size" ;;
+                most-commit-language)   alt="Languages by commits in the last year" ;;
+                contributions-heatmap)  alt="Contribution calendar of the last year" ;;
+                contributions-by-year)  alt="Contributions by year and month" ;;
+                top-commit-repos)       alt="Top repos by commits" ;;
+                top-starred-repos)      alt="Most-starred repos" ;;
+                outside-prs)            alt="Pull requests to other people's repos" ;;
+                streak)                 alt="Current and longest contribution streak" ;;
+                punch-card)             alt="Commits by weekday and hour" ;;
+                records)                alt="Best day, week and month" ;;
+                recent-focus)           alt="Repos worked on in the last 12 weeks" ;;
+                notable-contributions)  alt="Most-starred projects that merged my pull requests" ;;
+                *) echo "::error::no alt text for the $1 card" >&2; exit 1 ;;
+              esac
+              printf '<img src="./%s.svg" alt="%s" />' "$1" "$alt"
             }
             row_pair() {
               printf '<p align="center">\n'
@@ -100,6 +118,8 @@ jobs:
           done
 
       - name: Commit demo back to main
+        env:
+          BRANCH: ${{ github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -109,4 +129,8 @@ jobs:
             exit 0
           fi
           git commit -m "chore(demo): regenerate gallery"
-          git push origin HEAD:${{ github.ref_name }}
+          # A docs-only push during the render starts no Demo run of its own.
+          git push origin "HEAD:$BRANCH" || {
+            git pull --rebase origin "$BRANCH"
+            git push origin "HEAD:$BRANCH"
+          }

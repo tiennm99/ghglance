@@ -12,8 +12,9 @@ inputs:
     default: ${{ github.repository_owner }}
   token:
     description: |
-      Classic personal access token with `read:user` and `repo` scopes, so private
-      contributions and repos count. The default GITHUB_TOKEN sees public data only.
+      Classic personal access token with `read:user`, `repo` and `read:org` scopes, so
+      private contributions and repos count and private org memberships stay hidden.
+      The default GITHUB_TOKEN sees public data only.
     required: false
     default: ${{ github.token }}
   themes:

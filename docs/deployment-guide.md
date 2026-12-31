@@ -36,7 +36,8 @@ jobs:
 The inputs and their defaults are declared in `action.yml`: `user` defaults
 to the repository owner, `out` to `output`, and `commit_changes` is on, so
 the cards are committed to the checked-out branch as `github-actions[bot]`
-with the message `chore: update ghglance cards`. Set `commit_changes: "false"`
+with the message `chore: update ghglance cards`, together with anything else
+in that folder. With `out: .` only the cards are committed. Set `commit_changes: "false"`
 to handle the files yourself in a later step.
 
 ### Token
@@ -61,20 +62,20 @@ shares.
 ### Embedding in README
 
 ```md
-![profile-details](./output/dracula/profile-details.svg)
-![stats](./output/dracula/stats.svg)
-![languages-by-size](./output/dracula/languages-by-size.svg)
-![most-commit-language](./output/dracula/most-commit-language.svg)
-![contributions-heatmap](./output/dracula/contributions-heatmap.svg)
-![contributions-by-year](./output/dracula/contributions-by-year.svg)
-![top-commit-repos](./output/dracula/top-commit-repos.svg)
-![top-starred-repos](./output/dracula/top-starred-repos.svg)
-![outside-prs](./output/dracula/outside-prs.svg)
-![streak](./output/dracula/streak.svg)
-![punch-card](./output/dracula/punch-card.svg)
-![records](./output/dracula/records.svg)
-![recent-focus](./output/dracula/recent-focus.svg)
-![notable-contributions](./output/dracula/notable-contributions.svg)
+![Profile: account age, repos, followers and links](./output/dracula/profile-details.svg)
+![All-time contributions, commits, PRs, issues, reviews and stars](./output/dracula/stats.svg)
+![Languages by code size](./output/dracula/languages-by-size.svg)
+![Languages by commits in the last year](./output/dracula/most-commit-language.svg)
+![Contribution calendar of the last year](./output/dracula/contributions-heatmap.svg)
+![Contributions by year and month](./output/dracula/contributions-by-year.svg)
+![Top repos by commits](./output/dracula/top-commit-repos.svg)
+![Most-starred repos](./output/dracula/top-starred-repos.svg)
+![Pull requests to other people's repos](./output/dracula/outside-prs.svg)
+![Current and longest contribution streak](./output/dracula/streak.svg)
+![Commits by weekday and hour](./output/dracula/punch-card.svg)
+![Best day, week and month](./output/dracula/records.svg)
+![Repos worked on in the last 12 weeks](./output/dracula/recent-focus.svg)
+![Most-starred projects that merged my pull requests](./output/dracula/notable-contributions.svg)
 ```
 
 These are all 14 cards, in the order of `allCards` in `internal/card/card.go`.
@@ -99,7 +100,7 @@ docker run --rm -v "$PWD/output:/output" --entrypoint ghglance \
 
 ## Docker image
 
-Published to `ghcr.io/tiennm99/ghglance:<tag>` on each plain `vX.Y.Z` release (prerelease tags publish nothing) via `.github/workflows/release.yml` (buildx, multi-tag: exact version, major.minor, major, latest).
+Published to `ghcr.io/tiennm99/ghglance:<tag>` on each plain `vX.Y.Z` release (prerelease tags publish nothing) via `.github/workflows/release.yml` (buildx, multi-tag: exact version, major.minor, major, latest). A floating tag moves only when the release is the highest version it covers, so a patch to an older major leaves `latest` alone.
 
 The Action runs the image its own release published: `action.yml` names it
 by exact version (`image: docker://ghcr.io/tiennm99/ghglance:X.Y.Z`), so a
@@ -115,18 +116,26 @@ pinned to `@vX.Y.Z` runs exactly that release. Image tags drop the `v`
    `release.yml` runs `go vet` + `go test`, and checks that `action.yml`
    names this version's image, as a gate before the other jobs. If either
    fails, nothing ships.
-3. On green, the `docker` job pushes the image to GHCR, then the
+3. On green, the `docker` job builds the image, runs
+   `scripts/test-entrypoint.sh` in it and pushes it to GHCR, then the
    `github-release` job creates the GitHub release. Its generated notes list
    merged PRs only, so they are empty for work pushed straight to `main`;
    write them by hand with `gh release edit vX.Y.Z --notes-file <file>`.
 4. The `update-major-tag` job force-moves the floating major tag (e.g. `v4`)
-   to this release's commit after test, docker and github-release pass.
+   to this release's commit after test, docker and github-release pass. It is
+   skipped when a higher version of that major exists, as on a re-run of an
+   old release. Never re-run a release up to v4.0.1: a re-run uses the
+   workflow of its own commit, which lacks this check.
    Consumers pinned to `tiennm99/ghglance@v4` pick up the release on their
    next Action run without a workflow edit. The tag is named after the
    pushed tag's major, so the first release of a new major creates its tag
    and leaves the previous major's tag on its last release.
 5. Docker base images and third-party actions are SHA-pinned (with version
    comments) so mutable-tag changes upstream can't rewrite a released image.
+   The digests also hold back security fixes, so before a release refresh both
+   in the `Dockerfile` from
+   `docker buildx imagetools inspect golang:1.26-alpine` (and `alpine:3.25`),
+   and move to a newer line before the current one reaches end of life.
 6. **Marketplace:** the listing name comes from `name:` in `action.yml`.
    GitHub has no API for publishing, so each release needs a tick in the web
    UI: follow the link in the release run's summary and tick "Publish this
@@ -174,8 +183,10 @@ The client auto-handles rate-limit responses: a 429, a primary-limit 403 (`X-Rat
 | "no GitHub token" | The secret named in the workflow is missing or misspelled, or `GITHUB_TOKEN` is unset locally |
 | "http 401" | Token expired or lacks `read:user` |
 | "rate limit resets in 42m (>5m0s max wait)" | Client refused to sleep through a long window; reschedule the Action |
+| "no git checkout in the workspace" | `actions/checkout` is missing before the step, or it uses `path:` |
+| "the checkout is not on a branch" | The workflow ran on a tag or pull request; set `ref:` on `actions/checkout` |
 | "http 403" on non-rate-limit path | PAT scope too narrow |
 | Run fails with a fetch-stage error | No cards were written and the previous ones stay; rerun the workflow |
 | Blank contribution chart | User has 0 contributions in their window; expected |
 | Private activity missing | The token is the default `GITHUB_TOKEN` or lacks `repo` |
-| Nothing committed by the Action | Check `permissions: contents: write` in the workflow, and that `commit_changes` is not `"false"` |
+| Nothing committed by the Action | Check `permissions: contents: write` in the workflow, and that `commit_changes` is `true` |
